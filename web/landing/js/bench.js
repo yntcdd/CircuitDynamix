@@ -81,6 +81,31 @@
     const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
     const leg = (g, x, z, y) => g.add(mesh(cyl(.09, y + .5, 8), M.steel, x, (y - .5) / 2, z));
 
+    // the snap lead on the end of the 9 V battery: a soft black leatherette pad, a large petal snap (+) and a small round one (-)
+    let leather;
+    function snapCap(g, X) {
+      if (!leather) {
+        const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const k = c.getContext('2d');
+        k.fillStyle = '#999'; k.fillRect(0, 0, S, S);
+        for (let i = 0; i < 1500; i++) { const r = 3 + Math.random() * 6, x = Math.random() * S, y = Math.random() * S; k.strokeStyle = `rgba(20,20,20,${.25 + Math.random() * .4})`; k.fillStyle = 'rgba(190,190,190,.5)'; k.beginPath(); k.ellipse(x, y, r, r * .7, Math.random() * 3, 0, 7); k.fill(); k.stroke(); }
+        const bump = new T.CanvasTexture(c); bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(.32, .32);
+        leather = std('#1c1d1f', .72, 0, { bumpMap: bump, bumpScale: 1.6 }); shared.add(leather);
+      }
+      const nickel = std('#d6d2c8', .2, 1), brass = std('#c79a45', .3, 1), s = new T.Shape(), n = 40;
+      for (let i = 0; i <= n * 2; i++) {       // a long oval with a slight waist
+        const up = i <= n, x = up ? -4.6 + 9.2 * i / n : 4.6 - 9.2 * (i - n) / n;
+        const y = 2.75 * Math.sqrt(Math.max(0, 1 - Math.max(0, (Math.abs(x) - 1.8) / 2.8) ** 2.3)) - .3 * Math.exp(-((x / 1.15) ** 2));
+        s[i ? 'lineTo' : 'moveTo'](x, (up ? 1 : -1) * Math.max(0, y));
+      }
+      const cap = new T.Group(); cap.position.set(X, 1.6, -7.85); cap.rotation.y = Math.PI; g.add(cap);      // its face looks away from the battery
+      cap.add(mesh(new T.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 3, curveSegments: 1 }), leather, 0, 0, .1), mesh(new RoundedBox(1.5, 1.8, .6, 2, .2), leather, 4.75, 0, .4));
+      const turn = (prof, seg, mat, x, z) => { const m = mesh(new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), mat, x, 0, z); m.rotation.x = Math.PI / 2; mat.side = T.DoubleSide; cap.add(m); };
+      turn([[1.9, 0], [1.85, .1], [1.5, .1], [1.34, .2], [1.32, .75], [1.5, .98], [1.62, .92], [1.4, .8], [1.2, .7], [1.2, .1]], 6, nickel, -2.45, .74);
+      turn([[1.18, .4], [.55, .14], [.4, .3], [0, .3]], 24, brass, -2.45, .74);
+      turn([[1.65, 0], [1.6, .1], [1.15, .1], [.95, .2], [.92, .62], [1.02, .85], [.92, .98], [.76, .95], [.68, .35]], 32, nickel, 2.45, .74);
+      turn([[.72, .5], [.3, .3], [0, .3]], 20, brass, 2.45, .74);
+    }
+
     const sim = new CF.Sim([]);
     let parts = [], built = new Map(), dirty = true, dead = false, tick = 0;
 
@@ -107,12 +132,13 @@
           g.add(tube(c, .23, std(CF.WIRE[p.color], .45), 40)); path = c;
         } else if (p.type === 'battery') {
           const col = std('#25282b', .45), X = 22.6; // stands beside the board
-          g.add(mesh(new RoundedBox(10, 6.6, 13, 3, .5), col, X, 1.6, 1.7), mesh(new RoundedBox(10.02, 6.62, 4.4, 3, .5), M.copper, X, 1.6, -5.6), mesh(new RoundedBox(9.2, 5.6, .8, 2, .2), M.black, X, 1.6, -8.1));
+          g.add(mesh(new RoundedBox(10, 6.6, 13, 3, .5), col, X, 1.6, 1.7), mesh(new RoundedBox(10.02, 6.62, 4.4, 3, .5), M.copper, X, 1.6, -5.6));
+          snapCap(g, X);
           const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(X, 4.92, 2.4); g.add(lab);
           let shown;
           update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 215, 270); c.font = '600 110px sans-serif'; c.fillText('−', 75, 100); c.fillText('+', 355, 100); }); lab.material.needsUpdate = true; };
-          const lead = (x, hx, hz, colr) => { const c = new T.CubicBezierCurve3(v3(x, 2.4, -8.3), v3(x, 5, -14.5), v3(hx + 1, 6.5, hz - 2.5), v3(hx, -.1, hz)); g.add(tube(c, .26, std(CF.WIRE[colr], .45), 48)); return c; };
-          const plus = lead(24.6, ax, az, 'red'), minus = lead(20.4, bx, bz, 'black');
+          const lead = (y, hx, hz, colr) => { const c = new T.CubicBezierCurve3(v3(17.5, y, -8.35), v3(14.2, y + 1.4, -8.6), v3(hx + 1, 6.5, hz - 2.5), v3(hx, -.1, hz)); g.add(tube(c, .26, std(CF.WIRE[colr], .45), 48)); return c; };
+          const plus = lead(2.05, ax, az, 'red'), minus = lead(1.15, bx, bz, 'black');
           // out of the + terminal to the board, then from the board back into the - terminal
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
         } else if (p.type === 'resistor') {
