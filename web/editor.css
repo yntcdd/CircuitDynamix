@@ -383,8 +383,11 @@ body.wiring:not(.sim):not(.readonly) #toasts { bottom: 96px; }
 /* pointer shapes: buttons press, sliders slide, the parts list hands you a part */
 button:not(:disabled), select, summary, label:has(input), .part-card, .swatch { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-.rotate-btn, #inspector input[type=range] { cursor: grab; }
-.rotate-btn:active, #inspector input[type=range]:active { cursor: grabbing; }
+/* two arrows going round: the mouse pointer while something is being turned */
+:root { --turning: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2230%22 height=%2230%22 viewBox=%22-3 -3 30 30%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15%22 stroke=%22%23fff%22 stroke-width=%225.500%22/%3E%3Cpath d=%22M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15%22 stroke=%22%2317191b%22 stroke-width=%222.500%22/%3E%3C/svg%3E") 15 15, grabbing; }
+body button.rotate-btn.rotate-btn { cursor: var(--turning); }
+#inspector input[type=range] { cursor: grab; }
+#inspector input[type=range]:active { cursor: grabbing; }
 body:has(#guide:not(.hidden)):not(.guide-lost) #wire-bar { display: none; }
 
 /* the box you draw to select several things; it stays under the panels */

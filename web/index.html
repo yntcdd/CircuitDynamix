@@ -88,18 +88,22 @@
 </section>
 
 <section class="band" id="diagram">
-  <div class="wrap dia">
-    <div><h2>Start from a picture of a schematic</h2><p>Photograph a printed circuit diagram with your phone, or drop in a screenshot or a Tinkercad <b>.brd</b> file. The reader finds the parts and wires, then adds them to your board. In the editor, press the camera button.</p><a class="btn line" href="app.html">Open the editor</a></div>
-    <img src="assets/landing/diagram-output.webp" width="1150" height="810" loading="lazy" alt="A 74LS47 decoder circuit laid out on a breadboard, with its seven-segment display showing 5.">
+  <div class="wrap">
+    <div class="head"><div><h2>Start from a picture of a schematic</h2><p>Photograph a printed circuit diagram with your phone, or drop in a screenshot or a Tinkercad <b>.brd</b> file. The reader finds the parts and wires, then adds them to your board. In the editor, press the camera button.</p></div><a class="btn line" href="app.html">Open the editor</a></div>
+    <div class="turn">
+      <figure><div class="paper"><img src="landing/images/schematic.svg" width="680" height="500" loading="lazy" alt="A schematic: a 9 V battery feeding three branches, each with a 470 ohm resistor. The first branch has two LEDs in a row, the other two have one each."></div><figcaption>The picture you give it</figcaption></figure>
+      <svg class="to" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 24h34M27 11l13 13-13 13"/></svg>
+      <figure><div class="view3"><canvas id="diagramCanvas" role="img" aria-label="The same circuit built on a 3D breadboard, with its four LEDs lit"></canvas><p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p></div><figcaption>The same circuit in 3D</figcaption></figure>
+    </div>
   </div>
 </section>
 
 <section class="band" id="together">
   <div class="wrap">
-    <div class="head"><div><h2>Build together, double the fun</h2><p>Press Share and send the link. Everyone who opens it can place parts and run wires at the same time, and you can see each other’s pointers and what everyone has selected.</p></div><a class="btn main" href="app.html?new=1">Start a board to share</a></div>
+    <div class="head"><div><h2>Build together, double the fun</h2><p>Press Share and send the link. Everyone who opens it can place parts and run wires at the same time. Write in the group chat, or join voice and talk while you build.</p></div><a class="btn main" href="app.html?new=1">Start a board to share</a></div>
     <div class="duo">
-      <figure><img src="landing/images/together-1.webp?v=2" width="1280" height="822" loading="lazy" alt="The editor in one person’s browser, with an Arduino traffic light circuit. A friend’s pointer, labelled Maya, is on the board and the red LED Maya selected is outlined in pink."><figcaption>Your screen</figcaption></figure>
-      <figure><img src="landing/images/together-2.webp?v=2" width="1280" height="822" loading="lazy" alt="The same circuit in the friend’s browser, seen from another angle, with the first person’s blue pointer, labelled Leo, and the resistor Leo selected."><figcaption>Your friend’s screen</figcaption></figure>
+      <figure><img src="landing/images/together-1.webp?v=3" width="1680" height="1240" loading="lazy" alt="The editor in one person’s browser, with an Arduino traffic light circuit and a friend’s pointer, labelled Maya. The Group panel beside it shows who is in voice, and the chat."><figcaption>Your screen</figcaption></figure>
+      <figure><img src="landing/images/together-2.webp?v=3" width="1680" height="1240" loading="lazy" alt="The same circuit in Maya’s browser, seen from another angle, with the first person’s pointer, labelled Leo, and the same voice call and chat."><figcaption>Your friend’s screen</figcaption></figure>
     </div>
   </div>
 </section>

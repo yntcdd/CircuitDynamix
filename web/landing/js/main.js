@@ -58,6 +58,14 @@
     mount($('#heroCanvas'), { parts, view: view(), interactive: true, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.dropIn(() => power(true), narrow.matches ? .45 : 0); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
   }
 
+  /* ---- schematic to 3D: the parts drop in once the section is in view ---- */
+  {
+    const canvas = $('#diagramCanvas'), parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
+    mount(canvas, { parts: [], view: { target: [4.5, 0, -.5], az: -.25, el: .82, w: 53, h: 31 }, interactive: true }, b => {
+      const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); bat.off = true; b.setParts(parts); b.dropIn(() => { bat.off = false; b.refresh(); }); } }, { threshold: .6 }); io.observe(canvas);
+    });
+  }
+
   /* ---- build in 3D ---- */
   {
     const cams = { desk: { target: [3, 0, -1], az: -.3, el: .62, w: 76, h: 39 }, top: { target: [5, 0, -.5], az: 0, el: 1.5, w: 80, h: 42 }, low: { target: [4, 1.5, -2], az: -.25, el: .22, w: 70, h: 33 } };

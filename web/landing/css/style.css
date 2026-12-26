@@ -98,11 +98,12 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 /* guided builds, diagram reader */
 /* every section is its own full-width field: white, ink, white, grey, white, yellow, with a hard edge between the pale ones */
 #builds,#explore,#learn,#share{border-top:1.5px solid var(--ink)}
-#diagram{background:var(--ink);color:#fff}#diagram p{color:#c9ced0}#diagram p b{color:#fff}#diagram .dia img{border:0}#diagram :focus-visible{outline-color:var(--yellow)}
+#diagram{background:var(--ink);color:#fff}#diagram p{color:#c9ced0}#diagram p b{color:#fff}#diagram :focus-visible{outline-color:var(--yellow)}
 @media(hover:hover){#diagram .btn.line:hover{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}}
-.dia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(28px,5vw,88px);align-items:center}
-.dia p{color:var(--ink-2);margin-top:18px;max-width:32rem}.dia .btn{margin-top:26px}.dia img{width:100%;height:auto;border-radius:var(--r);border:1px solid var(--line)}
-@media(max-width:860px){.dia{grid-template-columns:1fr}}
+.turn{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1.25fr);gap:clamp(14px,2vw,28px);align-items:center}.turn figure{margin:0}.turn figcaption{margin-top:12px;color:#c9ced0}
+.turn .paper,.turn .view3{height:clamp(270px,33vw,460px);border-radius:var(--r);background:#fff;overflow:hidden}.turn .paper{padding:clamp(12px,2vw,28px)}.turn .paper img{display:block;width:100%;height:100%;object-fit:contain}.turn .view3{color:var(--ink)}#diagram .turn .view3 p{color:var(--ink)}
+.turn .to{color:var(--yellow);margin-bottom:34px}
+@media(max-width:860px){.turn{grid-template-columns:minmax(0,1fr)}.turn .to{justify-self:center;margin:0;transform:rotate(90deg)}.turn .paper,.turn .view3{height:clamp(240px,62vw,440px)}}
 
 /* together */
 #together{scroll-margin-top:-36px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2vw,32px)}.duo figure{margin:0}.duo img{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r)}.duo figcaption{margin-top:10px;color:var(--ink-2)}

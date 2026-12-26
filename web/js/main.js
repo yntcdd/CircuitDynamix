@@ -259,10 +259,12 @@ labelRenderer.setSize(window.innerWidth, window.innerHeight);
 labelRenderer.domElement.className = 'labels';
 host.appendChild(labelRenderer.domElement);
 
-const BG_DAY = new THREE.Color(EMBED_ANY ? 0x9eafb7 : 0xcfb893);
+// white around the table; the tone mapping dims it a touch and the last step of the drawing (whiteOut) lifts it back
+const WHITE = new THREE.Color(1.55, 1.55, 1.55);
+const BG_DAY = EMBED_ANY ? new THREE.Color(0x9eafb7) : WHITE;
 const BG_NIGHT = new THREE.Color(0x0c1018);
 // the flat view is a shade deeper so the pale part drawings read clearly
-const FLAT_BG_DAY = new THREE.Color(EMBED_ANY ? 0x5d6a76 : 0xa58a63);
+const FLAT_BG_DAY = EMBED_ANY ? new THREE.Color(0x5d6a76) : WHITE;
 const FLAT_BG_NIGHT = new THREE.Color(0x20262e);
 const scene = new THREE.Scene();
 scene.background = BG_DAY.clone();
@@ -317,55 +319,44 @@ const rimLamp = new THREE.PointLight(0xbcd4ff, 0, 0, 1.8);
 rimLamp.position.set(30, 36, 26);
 scene.add(rimLamp);
 
-// The table: light oak boards, with a grid for those who switch it on. Pages that embed the bench keep the blue-grey one.
-/** two boards of soft wood grain, side by side; every streak ends where it began, so the tiles join up */
-function woodGrain(g) {
-  let seed = 7;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, wave = Math.PI * 2 / 1024;
-  g.save();
-  g.fillStyle = 'rgba(255,238,205,.10)'; g.fillRect(0, 0, 1024, 512);
-  for (let board = 0; board < 2; board++) {
-    g.save();
-    g.beginPath(); g.rect(0, board * 512, 1024, 512); g.clip();
-    const p1 = rnd() * 6, p2 = rnd() * 6;
-    for (let i = 0; i < 150; i++) {
-      const y = board * 512 + rnd() * 512, sway = 5 + 9 * Math.sin((y - board * 512) / 512 * Math.PI);
-      g.strokeStyle = rnd() < 0.7 ? `rgba(98,66,28,${0.05 + rnd() * 0.12})` : `rgba(255,240,212,${0.05 + rnd() * 0.12})`;
-      g.lineWidth = 0.8 + rnd() * 2.6;
-      g.beginPath();
-      for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + sway * Math.sin(x * wave + p1) + sway * 0.4 * Math.sin(2 * x * wave + p2));
-      g.stroke();
-    }
-    g.restore();
-  }
-  g.restore();
-}
+// The table: long oak boards, with a grid for those who switch it on. Pages that embed the bench keep the blue-grey one.
 const GRID_KEY = 'circuitforge3d.grid';
 let showGrid = localStorage.getItem(GRID_KEY) === '1';
+const TILE = EMBED_ANY ? 40 : 60, GROUND = 480;      // bench units covered by one copy of the picture, and by the whole table
+let woodPicture = null;                              // tools/make_wood.py makes it; plain wood colour until it has loaded
 function workplaneTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
+  const c = document.createElement('canvas'), size = EMBED_ANY ? 1024 : 2048;
+  c.width = c.height = size;
   const g = c.getContext('2d');
-  g.fillStyle = EMBED_ANY ? '#8a9ca4' : '#bfa27a';
-  g.fillRect(0, 0, 1024, 1024);
-  if (!EMBED_ANY) woodGrain(g);
-  const cells = 10, step = 1024 / cells;
+  g.fillStyle = EMBED_ANY ? '#8a9ca4' : '#c4a075';
+  g.fillRect(0, 0, size, size);
+  if (woodPicture) g.drawImage(woodPicture, 0, 0, size, size);
+  const cells = TILE / 4, step = size / cells;
   for (let i = 0; (EMBED_ANY || showGrid) && i <= cells; i++) {
     const major = i % 5 === 0;
     g.strokeStyle = EMBED_ANY ? (major ? '#63777f' : '#7c9098') : (major ? '#84683f' : '#a18660');
     g.lineWidth = major ? 3 : 2;
-    g.beginPath(); g.moveTo(i * step, 0); g.lineTo(i * step, 1024); g.stroke();
-    g.beginPath(); g.moveTo(0, i * step); g.lineTo(1024, i * step); g.stroke();
+    g.beginPath(); g.moveTo(i * step, 0); g.lineTo(i * step, size); g.stroke();
+    g.beginPath(); g.moveTo(0, i * step); g.lineTo(size, i * step); g.stroke();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(12, 12);                         // 480 units / 12 = 40 units per tile, 4 per cell
+  t.repeat.set(GROUND / TILE, GROUND / TILE);
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(480, 480),
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND),
   new THREE.MeshStandardMaterial({ map: workplaneTexture(), roughness: 0.95 }));
+function redrawTable() {
+  ground.material.map.dispose();
+  ground.material.map = workplaneTexture();
+}
+if (!EMBED_ANY) {
+  const pic = new Image();
+  pic.onload = () => { woodPicture = pic; redrawTable(); };
+  pic.src = 'assets/table-wood.webp';
+}
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
@@ -385,7 +376,13 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.0, 0.35, 1.6);
 composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const output = new OutputPass();
+if (!EMBED_ANY) {      // whiteOut: anything within a shade of white becomes white
+  const end = output.material.fragmentShader.lastIndexOf('}');
+  output.material.fragmentShader = output.material.fragmentShader.slice(0, end)
+    + 'float low = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), smoothstep(0.95, 0.965, low));\n}';
+}
+composer.addPass(output);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -4216,14 +4213,15 @@ function click(hit) {
 
 // ---- the mouse pointer always says what a click or a drag will do here
 let zoomCursor = 0;
+const TURNING = 'var(--turning)';      // two arrows going round, drawn in editor.css
 function showCursor(e) {
   if (e.pointerType === 'touch') return;
   const held = e.target === el || el.hasPointerCapture?.(e.pointerId) ? e.buttons : 0;
   let c = 'default';                                                // empty bench: drag to slide the view
-  if (stage?.on) c = held & 6 || (held & 1 && e.altKey) ? 'grabbing' : held & 1 ? 'move' : 'default';
+  if (stage?.on) c = held & 6 || (held & 1 && e.altKey) ? TURNING : held & 1 ? 'move' : 'default';
   else if (drag || jointDrag || groupDrag) c = 'grabbing';
   else if (placing) c = 'copy';
-  else if ((held & 6) || ((held & 1) && controls.mouseButtons.LEFT === THREE.MOUSE.ROTATE)) c = view === 'flat' ? 'move' : 'grabbing';      // right button or the wheel: turn the view
+  else if ((held & 6) || ((held & 1) && controls.mouseButtons.LEFT === THREE.MOUSE.ROTATE)) c = view === 'flat' ? 'move' : TURNING;      // right button or the wheel: turn the view
   else if ((held & 1) && panning) c = 'move';                       // left button: slide the view
   else if (area) c = 'crosshair';
   else if (wireTool || wiringFrom) c = 'crosshair';
@@ -4561,8 +4559,7 @@ document.getElementById('btn-grid').onclick = () => {
   showGrid = !showGrid;
   toggleBtn('btn-grid', showGrid);
   localStorage.setItem(GRID_KEY, showGrid ? '1' : '0');
-  ground.material.map.dispose();
-  ground.material.map = workplaneTexture();
+  redrawTable();
 };
 const DARK_KEY = 'circuitforge3d.dark';
 let dark = localStorage.getItem(DARK_KEY) === '1';
