@@ -361,7 +361,7 @@
     on('pointerdown', e => {
       down = [e.clientX, e.clientY]; glide = turn = null;
       const r = canvas.getBoundingClientRect(), middle = .5 + (view.shift?.[1] || 0);   // the board can sit below the canvas centre
-      fromTop = e.pointerType !== 'touch' && e.clientY < r.top + r.height * middle;
+      if (e.isPrimary) fromTop = e.clientY < r.top + r.height * middle;
     });
     on('pointerup', e => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
