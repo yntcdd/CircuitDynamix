@@ -241,6 +241,7 @@ const EMBED_KIND = new URLSearchParams(location.search).get('embed') || '';
 const EMBED_MODE = EMBED_KIND === 'hero';
 const SNAPSHOT_MODE = EMBED_KIND === 'snapshot';
 const EMBED_ANY = EMBED_MODE || SNAPSHOT_MODE;
+const WOOD = !EMBED_MODE;            // the wooden table, in the editor and in gallery pictures
 if (EMBED_KIND) document.documentElement.classList.add(`embed-${EMBED_KIND}`);
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -261,10 +262,10 @@ host.appendChild(labelRenderer.domElement);
 
 // white around the table; the tone mapping dims it a touch and the last step of the drawing (whiteOut) lifts it back
 const WHITE = new THREE.Color(1.55, 1.55, 1.55);
-const BG_DAY = EMBED_ANY ? new THREE.Color(0x9eafb7) : WHITE;
+const BG_DAY = WOOD ? WHITE : new THREE.Color(0x9eafb7);
 const BG_NIGHT = new THREE.Color(0x0c1018);
 // the flat view is a shade deeper so the pale part drawings read clearly
-const FLAT_BG_DAY = EMBED_ANY ? new THREE.Color(0x5d6a76) : WHITE;
+const FLAT_BG_DAY = WOOD ? WHITE : new THREE.Color(0x5d6a76);
 const FLAT_BG_NIGHT = new THREE.Color(0x20262e);
 const scene = new THREE.Scene();
 scene.background = BG_DAY.clone();
@@ -322,19 +323,19 @@ scene.add(rimLamp);
 // The table: long oak boards, with a grid for those who switch it on. Pages that embed the bench keep the blue-grey one.
 const GRID_KEY = 'circuitforge3d.grid';
 let showGrid = localStorage.getItem(GRID_KEY) === '1';
-const TILE = EMBED_ANY ? 40 : 60, GROUND = 480;      // bench units covered by one copy of the picture, and by the whole table
+const TILE = WOOD ? 60 : 40, GROUND = 480;      // bench units covered by one copy of the picture, and by the whole table
 let woodPicture = null;                              // tools/make_wood.py makes it; plain wood colour until it has loaded
 function workplaneTexture() {
-  const c = document.createElement('canvas'), size = EMBED_ANY ? 1024 : 2048;
+  const c = document.createElement('canvas'), size = WOOD ? 2048 : 1024;
   c.width = c.height = size;
   const g = c.getContext('2d');
-  g.fillStyle = EMBED_ANY ? '#8a9ca4' : '#c4a075';
+  g.fillStyle = WOOD ? '#c4a075' : '#8a9ca4';
   g.fillRect(0, 0, size, size);
   if (woodPicture) g.drawImage(woodPicture, 0, 0, size, size);
   const cells = TILE / 4, step = size / cells;
-  for (let i = 0; (EMBED_ANY || showGrid) && i <= cells; i++) {
+  for (let i = 0; (WOOD ? showGrid && !SNAPSHOT_MODE : true) && i <= cells; i++) {
     const major = i % 5 === 0;
-    g.strokeStyle = EMBED_ANY ? (major ? '#63777f' : '#7c9098') : (major ? '#84683f' : '#a18660');
+    g.strokeStyle = WOOD ? (major ? '#84683f' : '#a18660') : (major ? '#63777f' : '#7c9098');
     g.lineWidth = major ? 3 : 2;
     g.beginPath(); g.moveTo(i * step, 0); g.lineTo(i * step, size); g.stroke();
     g.beginPath(); g.moveTo(0, i * step); g.lineTo(size, i * step); g.stroke();
@@ -352,17 +353,17 @@ function redrawTable() {
   ground.material.map.dispose();
   ground.material.map = workplaneTexture();
 }
-if (!EMBED_ANY) {
+const woodReady = !WOOD ? Promise.resolve() : new Promise(done => {
   const pic = new Image();
-  pic.onload = () => { woodPicture = pic; redrawTable(); };
+  pic.onload = () => { woodPicture = pic; redrawTable(); done(); };
+  pic.onerror = done;
   pic.src = 'assets/table-wood.webp';
-}
+});
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 // the Animate screen swaps the grid for one plain colour, floor and background alike, with only the shadows on it
 const STAGE_COLOR = new THREE.Color(0xffc928).multiplyScalar(1.1);     // the tone mapping takes it back down to the site's yellow
-const SNAPSHOT_COLOR = new THREE.Color(0xe3e6e5);                      // gallery pictures get the same plain floor, in pale grey
 const stageFloor = new THREE.Mesh(new THREE.PlaneGeometry(480, 480), new THREE.ShadowMaterial({ opacity: 0.5 }));
 stageFloor.rotation.x = -Math.PI / 2;
 stageFloor.receiveShadow = true;
@@ -377,7 +378,7 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.0, 0.35, 1.6);
 composer.addPass(bloom);
 const output = new OutputPass();
-if (!EMBED_ANY) {      // whiteOut: anything within a shade of white becomes white
+if (WOOD) {      // whiteOut: anything within a shade of white becomes white
   const end = output.material.fragmentShader.lastIndexOf('}');
   output.material.fragmentShader = output.material.fragmentShader.slice(0, end)
     + 'float low = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), smoothstep(0.95, 0.965, low));\n}';
@@ -1485,7 +1486,7 @@ function showHighlight(board, hole) {
 const MAX_DOTS = 4000;
 const FLOW_COLOR = new THREE.Color(0xffb43c);
 
-const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 14, 10), new THREE.MeshBasicMaterial({ color: EMBED_ANY ? 0xffc928 : 0xffffff, toneMapped: false }), MAX_DOTS);
+const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 14, 10), new THREE.MeshBasicMaterial({ color: !WOOD ? 0xffc928 : 0xffffff, toneMapped: false }), MAX_DOTS);
 beads.count = 0;
 beads.frustumCulled = false;
 beads.raycast = () => {};                 // clicks go to the wire underneath
@@ -4213,15 +4214,26 @@ function click(hit) {
 
 // ---- the mouse pointer always says what a click or a drag will do here
 let zoomCursor = 0;
-const TURNING = 'var(--turning)';      // two arrows going round, drawn in editor.css
+// turning the view: a wide loop of arrows while it goes left and right, a tall one for up and down (drawn in editor.css)
+let turnWay = 'ring', turnFrom = null;
+function turningCursor(e) {
+  if (e.type === 'pointerdown' || !turnFrom) { turnWay = 'ring'; turnFrom = { x: e.clientX, y: e.clientY }; }
+  const dx = Math.abs(e.clientX - turnFrom.x), dy = Math.abs(e.clientY - turnFrom.y);
+  if (Math.max(dx, dy) >= 8) {           // judged over a few pixels, and a slanted drag keeps the one it has, so it does not flicker
+    if (dx > dy * 1.4) turnWay = 'x'; else if (dy > dx * 1.4) turnWay = 'y'; else if (turnWay === 'ring') turnWay = dx >= dy ? 'x' : 'y';
+    turnFrom = { x: e.clientX, y: e.clientY };
+  }
+  return `var(--turn-${turnWay}${night && !stage?.on ? '-pale' : ''})`;
+}
 function showCursor(e) {
   if (e.pointerType === 'touch') return;
   const held = e.target === el || el.hasPointerCapture?.(e.pointerId) ? e.buttons : 0;
+  if (!held) turnFrom = null;
   let c = 'default';                                                // empty bench: drag to slide the view
-  if (stage?.on) c = held & 6 || (held & 1 && e.altKey) ? TURNING : held & 1 ? 'move' : 'default';
+  if (stage?.on) c = held & 6 || (held & 1 && e.altKey) ? turningCursor(e) : held & 1 ? 'move' : 'default';
   else if (drag || jointDrag || groupDrag) c = 'grabbing';
   else if (placing) c = 'copy';
-  else if ((held & 6) || ((held & 1) && controls.mouseButtons.LEFT === THREE.MOUSE.ROTATE)) c = view === 'flat' ? 'move' : TURNING;      // right button or the wheel: turn the view
+  else if ((held & 6) || ((held & 1) && controls.mouseButtons.LEFT === THREE.MOUSE.ROTATE)) c = view === 'flat' ? 'move' : turningCursor(e);      // right button or the wheel: turn the view
   else if ((held & 1) && panning) c = 'move';                       // left button: slide the view
   else if (area) c = 'crosshair';
   else if (wireTool || wiringFrom) c = 'crosshair';
@@ -5314,7 +5326,7 @@ function enterHeroEmbed() {
 let snapshotQueue = Promise.resolve('');
 function enterSnapshotMode() {
   document.body.classList.add('embed-snapshot');
-  document.documentElement.dataset.snapshotReady = '1';
+  woodReady.then(() => { document.documentElement.dataset.snapshotReady = '1'; });      // no picture before the table is there
 }
 
 function snapshotGalleryState(state) {
@@ -5364,10 +5376,10 @@ function snapshotGalleryState(state) {
     hemi.intensity = LIGHT_DAY.hemi;
     sun.intensity = LIGHT_DAY.sun;
     scene.environmentIntensity = LIGHT_DAY.env;
-    // a plain pale backdrop, floor and all, so the picture sits quietly on its card
-    scene.background.copy(SNAPSHOT_COLOR);
-    ground.visible = false;
-    stageFloor.visible = true;
+    scene.background.copy(BG_DAY);
+    ground.material.color.setScalar(1);
+    ground.visible = true;
+    stageFloor.visible = false;
     bloom.strength = .15;
     bloom.threshold = 1.6;
     for (const p of parts.values()) {

@@ -61,7 +61,7 @@
   /* ---- schematic to 3D: the parts drop in once the section is in view ---- */
   {
     const canvas = $('#diagramCanvas'), parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
-    mount(canvas, { parts: [], view: { target: [4.5, 0, -.5], az: -.25, el: .82, w: 53, h: 31 }, interactive: true }, b => {
+    mount(canvas, { table: true, parts: [], view: { target: [4.5, 0, -.5], az: -.25, el: .82, w: 53, h: 31 }, interactive: true }, b => {
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); bat.off = true; b.setParts(parts); b.dropIn(() => { bat.off = false; b.refresh(); }); } }, { threshold: .6 }); io.observe(canvas);
     });
   }
@@ -79,7 +79,7 @@
     $$('[data-cam]').forEach(b => { b.onclick = () => show(b.dataset.cam); b.onfocus = () => hold(b.matches(':focus-visible')); b.onblur = () => hold(false); });
     host.addEventListener('pointerdown', () => { hold(true); const off = () => { hold(false); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wait(); }, { threshold: .4 }).observe(host);
-    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: cams.desk, interactive: true }, b => { bench = b; wait(); });
+    mount($('#buildCanvas'), { table: true, parts: copyParts('dimmer'), view: cams.desk, interactive: true }, b => { bench = b; wait(); });
   }
 
   /* ---- gallery: four circuits to look at; searching, sorting and likes are on gallery.html ---- */
@@ -169,7 +169,7 @@
   };
   loadLesson(CF.lessons.find(l => !me.lessons.includes(l.id)) || CF.lessons[0]);
   let hov = null;
-  mount($('#lessonCanvas'), { parts, view: lessonView(les), interactive: true, onTick: s => showReads(s),
+  mount($('#lessonCanvas'), { table: true, parts, view: lessonView(les), interactive: true, onTick: s => showReads(s),
     onHover: h => { const st = les.steps[step]; if (!st.probe || h === hov) return; hov = h; lb?.mark(h ? [CF.net(h)] : st.hi, h ? [h] : []); } },
     b => { lb = b; apply(); b.setView(lessonView(les)); b.mark(les.steps[step].hi || []); });
 

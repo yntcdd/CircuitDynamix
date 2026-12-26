@@ -78,7 +78,7 @@ section{position:relative}#builds,#explore,#learn{scroll-margin-top:-36px}#lesso
 .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
 .seg button{transition:background-color .5s,color .5s;min-height:44px;padding:0 16px;font-weight:500;font-size:.97rem}.seg button+button{border-left:1.5px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}.seg :focus-visible{outline-offset:-4px}
-.view3{position:relative;background:var(--mist);overflow:hidden}
+.view3{position:relative;background:#fff;overflow:hidden}
 .view3 canvas{width:100%;height:100%;opacity:0;transition:opacity .5s}.view3 canvas.on{opacity:1}
 .view3 .fail{position:absolute;inset:0;padding:32px}.failed .fail{max-width:34rem}
 #builds .view3{height:clamp(320px,46vw,620px)}

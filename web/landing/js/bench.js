@@ -1,6 +1,7 @@
 /* Draws a circuit in 3D, runs its simulation, and reports back. Used by every 3D view on the site. */
 (function (CF) {
   const THREE_DIR = '../../vendor/three/'; // relative to this file
+  const WOOD = new URL('../../assets/table-wood.webp', document.currentScript.src).href;
   let lib;
   // a box whose edges are rounded to radius r: split a cube at its middle and push each corner out along a sphere
   const roundedBox = T => class extends T.BoxGeometry {
@@ -47,7 +48,7 @@
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   }
 
-  /* opts: parts, view {target,az,el,w,h,shift:[x,y]}, interactive, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
+  /* opts: parts, table (stand it on the wooden table), view {target,az,el,w,h,shift:[x,y]}, interactive, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
   CF.createBench = async function (canvas, opts) {
     const { T, OrbitControls, RoundedBox, Room, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.capture });
@@ -70,6 +71,10 @@
     const top = new T.Mesh(new T.PlaneGeometry(31.8, 19.8), std('#fff', .65, 0, { map: boardTexture(T) })); top.rotation.x = -Math.PI / 2; top.position.y = 0; top.receiveShadow = true;
     const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.72; floor.receiveShadow = true;
     scene.add(base, top, floor);
+    if (opts.table) {      // the editor's wooden table under the board
+      const map = new T.TextureLoader().load(WOOD, () => dirty = true); map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(8, 8); map.anisotropy = 16;
+      const wood = new T.Mesh(new T.PlaneGeometry(480, 480), std('#fff', .95, 0, { map })); wood.rotation.x = -Math.PI / 2; wood.position.y = -1.74; wood.raycast = () => { }; scene.add(wood);
+    }
     const root = new T.Group(), marks = new T.Group(); scene.add(root, marks);
 
     const v3 = (x, y, z) => new T.Vector3(x, y, z);
