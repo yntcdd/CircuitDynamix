@@ -1,7 +1,6 @@
 /* Draws a circuit in 3D, runs its simulation, and reports back. Used by every 3D view on the site. */
 (function (CF) {
   const THREE_DIR = '../../vendor/three/'; // relative to this file
-  const WOOD = new URL('../../assets/table-wood.webp', document.currentScript.src).href;
   let lib;
   // a box whose edges are rounded to radius r: split a cube at its middle and push each corner out along a sphere
   const roundedBox = T => class extends T.BoxGeometry {
@@ -14,8 +13,8 @@
       }
     }
   };
-  const load = () => lib || (lib = Promise.all([import(THREE_DIR + 'build/three.module.js'), import(THREE_DIR + 'addons/controls/OrbitControls.js'), import(THREE_DIR + 'addons/environments/RoomEnvironment.js'), import('../../js/flow.js')])
-    .then(([T, o, e, flowing]) => ({ T, flowing, OrbitControls: o.OrbitControls, Room: e.RoomEnvironment, RoundedBox: roundedBox(T) }))
+  const load = () => lib || (lib = Promise.all([import(THREE_DIR + 'build/three.module.js'), import(THREE_DIR + 'addons/controls/OrbitControls.js'), import(THREE_DIR + 'addons/environments/RoomEnvironment.js'), import('../../js/flow.js'), import('../../js/rewire.js')])
+    .then(([T, o, e, flowing, { tidyWires }]) => ({ T, flowing, tidyWires, OrbitControls: o.OrbitControls, Room: e.RoomEnvironment, RoundedBox: roundedBox(T) }))
     .catch(e => { lib = null; throw e; }));
 
   const ROWZ = { '+t': -9, '-t': -8, a: -5.5, b: -4.5, c: -3.5, d: -2.5, e: -1.5, f: 1.5, g: 2.5, h: 3.5, i: 4.5, j: 5.5, '-b': 8, '+b': 9 };
@@ -48,9 +47,9 @@
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   }
 
-  /* opts: parts, table (stand it on the wooden table), view {target,az,el,w,h,shift:[x,y]}, interactive, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
+  /* opts: parts, view {az,el, and either target,w,h,shift:[x,y] or fit: the space to leave on every side, as a share of the shorter side}, interactive, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
   CF.createBench = async function (canvas, opts) {
-    const { T, OrbitControls, RoundedBox, Room, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
+    const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.capture });
     renderer.setPixelRatio(opts.capture ? 1 : Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -71,38 +70,62 @@
     const top = new T.Mesh(new T.PlaneGeometry(31.8, 19.8), std('#fff', .65, 0, { map: boardTexture(T) })); top.rotation.x = -Math.PI / 2; top.position.y = 0; top.receiveShadow = true;
     const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.72; floor.receiveShadow = true;
     scene.add(base, top, floor);
-    if (opts.table) {      // the editor's wooden table under the board
-      const map = new T.TextureLoader().load(WOOD, () => dirty = true); map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(8, 8); map.anisotropy = 16;
-      const wood = new T.Mesh(new T.PlaneGeometry(480, 480), std('#fff', .95, 0, { map })); wood.rotation.x = -Math.PI / 2; wood.position.y = -1.74; wood.raycast = () => { }; scene.add(wood);
-    }
     const root = new T.Group(), marks = new T.Group(); scene.add(root, marks);
 
     const v3 = (x, y, z) => new T.Vector3(x, y, z);
     const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
     const leg = (g, x, z, y) => g.add(mesh(cyl(.09, y + .5, 8), M.steel, x, (y - .5) / 2, z));
 
-    // the snap lead on the end of the 9 V battery: a soft black leatherette pad, held a little off the battery by the metal terminals
-    let leather;
+    // the snap lead on the end of the 9 V battery, the same shape as the editor's (blender/remodel_parts.py): hard black plastic with
+    // round, notched ends. Between it and the battery is the metal: on the cap six-sided for + and round for -, on the battery the other way round
+    const CAP_GAP = 1.7, CAP_R = 2.65;
     function snapCap(g, X, Z) {
-      if (!leather) {
-        const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const k = c.getContext('2d');
-        k.fillStyle = '#999'; k.fillRect(0, 0, S, S);
-        for (let i = 0; i < 1500; i++) { const r = 3 + Math.random() * 6, x = Math.random() * S, y = Math.random() * S; k.strokeStyle = `rgba(20,20,20,${.25 + Math.random() * .4})`; k.fillStyle = 'rgba(190,190,190,.5)'; k.beginPath(); k.ellipse(x, y, r, r * .7, Math.random() * 3, 0, 7); k.fill(); k.stroke(); }
-        const bump = new T.CanvasTexture(c); bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(.32, .32);
-        leather = std('#1c1d1f', .72, 0, { bumpMap: bump, bumpScale: 1.6 }); shared.add(leather);
-      }
-      const s = new T.Shape(), n = 40;
-      for (let i = 0; i <= n * 2; i++) {       // a long oval with a slight waist
-        const up = i <= n, x = up ? -4.6 + 9.2 * i / n : 4.6 - 9.2 * (i - n) / n;
-        const y = 2.75 * Math.sqrt(Math.max(0, 1 - Math.max(0, (Math.abs(x) - 1.8) / 2.8) ** 2.3)) - .3 * Math.exp(-((x / 1.15) ** 2));
-        s[i ? 'lineTo' : 'moveTo'](x, (up ? 1 : -1) * Math.max(0, y));
-      }
-      const cap = new T.Group(); cap.position.set(X, 1.6, Z); cap.rotation.y = -Math.PI / 2; g.add(cap);      // its back looks at the board, the cable leaves at the far end
-      cap.add(mesh(new T.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 3, curveSegments: 1 }), leather, 0, 0, .1), mesh(new RoundedBox(1.5, 1.8, .6, 2, .2), leather, -4.75, 0, .4));
+      const outline = (cut, waist, lip) => {
+        const s = new T.Shape(), pts = [], E = 2.15, R = CAP_R;
+        [1, -1].forEach(k => {                 // right end going up, then left end coming down
+          for (let d = -90; d <= 90; d += 2) { const r = R - (Math.abs(d) >= 32 && Math.abs(d) <= 62 ? cut : 0), a = d * Math.PI / 180; pts.push([k * (E + r * Math.cos(a)), k * r * Math.sin(a)]); }
+          const side = [[1.45, R], [1.4, R - waist]];
+          if (k > 0) side.push([1.1, R - waist], [1.1, R + lip], [.7, R + lip], [.7, R - waist], [-.7, R - waist], [-.7, R + lip], [-1.1, R + lip], [-1.1, R - waist]);      // a small lip each side of the wires
+          side.push([-1.4, R - waist], [-1.45, R]); side.forEach(([x, y]) => pts.push([k * x, k * y]));
+        });
+        pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return s;
+      };
+      const cap = new T.Group(); cap.position.set(X, 1.6, Z); cap.rotation.y = -Math.PI / 2; g.add(cap);      // its back looks at the board, + is on the far side
+      const plastic = std('#212224', .4), nickel = std('#d6d2c8', .22, 1);
+      cap.add(mesh(new T.ExtrudeGeometry(outline(.42, .14, .2), { depth: .86, bevelEnabled: false }), plastic),
+        mesh(new T.ExtrudeGeometry(outline(0, .05, 0), { depth: .24, bevelEnabled: true, bevelSize: .05, bevelOffset: -.05, bevelThickness: .06, bevelSegments: 2 }), plastic, 0, 0, .9));
+      [[[[0, .05], [1.5, .05], [1.5, -.1], [1.3, -.16], [1.42, -.8], [1.6, -1], [1.58, -1.12], [1.44, -1.14], [1.22, -.98], [1.15, -.5], [0, -.5]], -2.45, 6],
+        [[[0, .05], [1.6, .05], [1.6, -.1], [1.24, -.16], [1.12, -.3], [1.12, -1.05], [1, -1.15], [0, -1.15]], 2.45, 40],
+        [[[0, -1.75], [1.5, -1.75], [1.5, -1.58], [1, -1.52], [.94, -1.2], [1, -.8], [0, -.75]], -2.45, 40],
+        [[[0, -1.75], [1.7, -1.75], [1.7, -1.58], [1.36, -1.52], [1.42, -1.08], [1.56, -.92], [1.42, -.84], [1.2, -1], [0, -1.1]], 2.45, 6]].forEach(([prof, x, seg]) => {
+        const geo = new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), flat = seg === 6 ? geo.toNonIndexed() : geo; if (seg === 6) flat.computeVertexNormals();
+        const m = mesh(flat, nickel, x, 0, 0); m.rotation.x = Math.PI / 2; nickel.side = T.DoubleSide; cap.add(m);
+      });
     }
 
     const sim = new CF.Sim([]);
     let parts = [], built = new Map(), dirty = true, dead = false, tick = 0;
+
+    // jumper wires lie the way the editor's Tidy wires lays them: flat, in straight runs with square corners, around the parts.
+    // An end may be drawn in another hole of the same strip, which is the same connection; the part itself keeps the hole it was given
+    const LOW = .4; let lanes = new Map();
+    function bent(pts) {                 // straight stretches with rounded corners
+      const c = new T.CurvePath(); let cur = pts[0];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p = pts[i], a = pts[i - 1].clone().sub(p), b = pts[i + 1].clone().sub(p), r = Math.min(.5, a.length() * .45, b.length() * .45);
+        a.setLength(r).add(p); b.setLength(r).add(p);
+        if (cur.distanceTo(a) > 1e-5) c.add(new T.LineCurve3(cur, a)); c.add(new T.QuadraticBezierCurve3(a, p, b)); cur = b;
+      }
+      c.add(new T.LineCurve3(cur, pts[pts.length - 1])); return c;
+    }
+    function layWires(rest) {            // rest: the parts already built, by id
+      const solid = [], legs = parts.filter(p => p.type !== 'wire').flatMap(CF.holes);
+      const strip = h => { const { row, col, rail } = CF.parse(h); return rail ? Array.from({ length: 30 }, (_, i) => row + (i + 1)).filter(CF.parse) : [...(row <= 'e' ? 'abcde' : 'fghij')].map(r => r + col); };
+      const end = h => { const all = strip(h); return { spots: all.map(k => { const [x, z] = pos(k); return { x, y: 0, z, key: k }; }), now: all.indexOf(h) }; };
+      rest.forEach(({ box }, id) => { if (box) solid.push({ id, onBoard: true, x1: box.min.x, x2: box.max.x, z1: box.min.z, z2: box.max.z, top: box.max.y }); });
+      const plan = tidyWires({ boards: [{ x1: -16.1, x2: 16.1, z1: -10.1, z2: 10.1 }], topY: 0, parts: solid, legs, wires: parts.filter(p => p.type === 'wire').map(p => ({ id: p.id, a: end(p.a), b: end(p.b) })) });
+      lanes = new Map([...plan].map(([id, r]) => [id, [[r.a.x, -.1, r.a.z], ...(r.joints.length ? r.joints : [r.a, r.b].map(s => ({ ...s, y: LOW }))).map(j => [j.x, j.y, j.z]), [r.b.x, -.1, r.b.z]]]));
+    }
 
     function build(p) {
       const g = new T.Group(); g.userData.part = p; let path = null, update = null;
@@ -123,28 +146,18 @@
         const [ax, az] = pos(p.a), [bx, bz] = pos(p.b), len = Math.hypot(bx - ax, bz - az) || 1, ang = -Math.atan2(bz - az, bx - ax);
         const mid = new T.Group(); mid.position.set((ax + bx) / 2, 0, (az + bz) / 2); mid.rotation.y = ang; g.add(mid);
         if (p.type === 'wire') {
-          const h = (.9 + Math.min(len, 18) * .2) * 1.33, c = new T.CubicBezierCurve3(v3(ax, -.1, az), v3(ax, h, az), v3(bx, h, bz), v3(bx, -.1, bz));
-          g.add(tube(c, .23, std(CF.WIRE[p.color], .45), 40)); path = c;
+          const c = bent((lanes.get(p.id) || [[ax, -.1, az], [ax, LOW, az], [bx, LOW, bz], [bx, -.1, bz]]).map(q => v3(...q)));
+          g.add(tube(c, .2, std(CF.WIRE[p.color], .45), Math.round(c.getLength() * 4) + 32)); path = c;
         } else if (p.type === 'battery') {
-          const col = std('#25282b', .45), X = 18.7, Z = .4, B = X + 1.3; // lies beside the board with its snap cap towards it
+          const col = std('#25282b', .45), X = 18.7, Z = .4, B = X + CAP_GAP; // lies beside the board with its snap cap towards it
           g.add(mesh(new RoundedBox(13, 6.6, 10, 3, .5), col, B + 9.5, 1.6, Z), mesh(new RoundedBox(4.4, 6.62, 10.02, 3, .5), M.copper, B + 2.2, 1.6, Z));
           snapCap(g, X, Z);
-          // the metal terminals in the gap: small and round for +, large and six-sided for -, each going into a ring on the cap
-          const nickel = std('#d6d2c8', .25, 1);
-          const turned = (prof, seg, z) => { const m = mesh(new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), nickel, B, 1.6, z); m.rotation.z = Math.PI / 2; g.add(m); };
-          [[-2.5, 1.05, 32], [2.5, 1.4, 6]].forEach(([z, r, seg]) => {
-            turned([[r + .4, -.05], [r + .4, .12], [r, .2], [r - .08, .6], [r, 1.3]], seg, Z + z);
-            turned([[0, .88], [r + .12, .88], [r + .25, .94], [r + .25, 1.16], [r + .45, 1.22], [r + .45, 1.3]], 40, Z + z);
-          });
           const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(B + 9.6, 4.92, Z); g.add(lab);
           let shown;
           update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 245, 275); c.font = '600 110px sans-serif'; c.fillText('+', 45, 110); c.fillText('−', 45, 400); }); lab.material.needsUpdate = true; };
-          // one cable leaves the cap and splits into + and - just before the board
-          const at = v3(X - .4, 1.6, Z - 5.3), split = v3(17.6, 5.2, -9.4), way = v3(-1.7, .5, 0);
-          g.add(tube(new T.CubicBezierCurve3(at, v3(at.x, 1.8, at.z - 3.4), split.clone().sub(way.clone().multiplyScalar(1.5)), split), .46, M.black, 32));
-          const collar = mesh(cyl(.56, .9, 20), M.black, split.x, split.y, split.z); collar.quaternion.setFromUnitVectors(v3(0, 1, 0), way.clone().normalize()); g.add(collar);
-          const lead = (off, up, hx, hz, colr) => { const o = split.clone().add(v3(0, 0, off)), c = new T.CubicBezierCurve3(o, o.clone().addScaledVector(way, 1.5), v3(hx + .3, up, hz), v3(hx, -.1, hz)); g.add(tube(c, .26, std(CF.WIRE[colr], .45), 48)); return c; };
-          const plus = lead(az < bz ? -.3 : .3, 7.6, ax, az, 'red'), minus = lead(az < bz ? .3 : -.3, 4.6, bx, bz, 'black');
+          // a thin red and a thin black wire leave the middle of the cap's long side, one to each rail of the board
+          const lead = (off, up, hx, hz, colr) => { const o = v3(X - .5, 1.6 + CAP_R - .5, Z + off), c = new T.CubicBezierCurve3(o, v3(o.x, up, o.z - 1.5), v3(hx + .3, up, hz), v3(hx, -.1, hz)); g.add(tube(c, .23, std(CF.WIRE[colr], .45), 56)); return c; };
+          const plus = lead(-.3, 9.4, ax, az, 'red'), minus = lead(.3, 8.2, bx, bz, 'black');
           // out of the + terminal to the board, then from the board back into the - terminal
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
         } else if (p.type === 'resistor') {
@@ -197,21 +210,24 @@
       }
       g.traverse(o => o.userData.part = p);
       update?.(true);
-      return { g, path, update, len: path ? path.getLength() : 0, flow: newFlow(), sig: sig(p) };
+      let box = null;                    // what the wires go around: the solid part, not the light an LED throws on the board
+      if (p.type !== 'wire' && p.type !== 'battery') { box = new T.Box3(); g.updateMatrixWorld(true); g.traverse(o => { if (o.isMesh && o.castShadow) box.union(new T.Box3().setFromObject(o)); }); }
+      return { g, box, path, update, len: path ? path.getLength() : 0, flow: newFlow(), sig: sig(p) };
     }
     // geometry only depends on these; value changes go through update()
-    const sig = p => [p.type, p.a, p.b, p.at, p.color, p.type === 'capacitor' && p.uF >= 470].join();
+    const sig = p => [p.type, p.a, p.b, p.at, p.color, p.type === 'capacitor' && p.uF >= 470, p.type === 'wire' && lanes.get(p.id)].join();
     const drop = o => o.traverse(m => { m.geometry?.dispose(); if (m.material && !shared.has(m.material)) { m.material.map?.dispose(); m.material.dispose(); } });
 
     function setParts(next) {
       parts = next; sim.load(parts);
       const keep = new Map();
-      parts.forEach(p => {
+      const wire = p => p.type === 'wire', add = p => {
         let b = built.get(p.id);
         if (b && b.sig === sig(p) && b.g.userData.part === p) built.delete(p.id);
         else b = build(p);
         root.add(b.g); keep.set(p.id, b);
-      });
+      };
+      parts.filter(p => !wire(p)).forEach(add); layWires(keep); parts.filter(wire).forEach(add);
       built.forEach(b => { root.remove(b.g); drop(b.g); });
       built = keep; findSteady(); sim.run(.02); dirty = true; tick = 0; if (selected) select(selected);
     }
@@ -335,16 +351,33 @@
       cam.position.set(view.target[0] + d * c * Math.sin(az), view.target[1] + d * Math.sin(view.el), view.target[2] + d * c * Math.cos(az));
       ctl.minDistance = d * .35; ctl.maxDistance = d * 1.8; ctl.update(); dirty = true;
     }
+    /* where to stand so the board and every part on it sit in the middle, with the same space left on each side */
+    function fitted(v) {
+      if (!v.fit || !W || !H) return v;
+      const pts = [], box = new T.Box3();
+      const add = o => { if (!o.isMesh || !o.castShadow) return; box.setFromObject(o); for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)); };
+      scene.updateMatrixWorld(true); add(base); root.traverse(add);
+      const eye = new T.PerspectiveCamera(cam.fov, W / H, 1, 900), aim = v3(6, 0, 0), dir = v3(Math.cos(v.el) * Math.sin(v.az), Math.sin(v.el), Math.cos(v.el) * Math.cos(v.az)), q = v3(0, 0, 0);
+      const pad = v.fit * Math.min(W, H), tan = Math.tan(cam.fov * Math.PI / 360); let d = 90;
+      for (let k = 0; k < 12; k++) {
+        eye.position.copy(aim).addScaledVector(dir, d); eye.lookAt(aim); eye.updateMatrixWorld(true);
+        let l = 9, r = -9, b = 9, t = -9; for (const p of pts) { q.copy(p).project(eye); l = Math.min(l, q.x); r = Math.max(r, q.x); b = Math.min(b, q.y); t = Math.max(t, q.y); }
+        aim.addScaledVector(q.setFromMatrixColumn(eye.matrixWorld, 0), (l + r) / 2 * d * tan * W / H).addScaledVector(q.setFromMatrixColumn(eye.matrixWorld, 1), (b + t) / 2 * d * tan);
+        d *= Math.max((r - l) / 2 * W / (W - 2 * pad), (t - b) / 2 * H / (H - 2 * pad));
+      }
+      return { ...v, target: aim.toArray(), w: 2 * d * tan * W / H, h: 2 * d * tan, shift: null };
+    }
     let glide = null;
     function setView(v, animate, secs) {   // secs: a slow move that also starts gently, for views that change by themselves
       const from = { ...view, az: Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z), el: Math.asin((cam.position.y - ctl.target.y) / cam.position.distanceTo(ctl.target)) };
-      const to = { ...view, ...v }; if (animate) turn = null;
+      const to = fitted({ ...view, ...v }); if (animate) turn = null;
       if (!animate || calm.matches) { glide = null; view = to; resize(true); return; }
       glide = { from, to, t: 0, secs };
     }
     let W = 0, H = 0;
     function resize(force) {
       const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (!force && w === W && h === H)) return;
+      const refit = view.fit && (w !== W || h !== H); if (refit) { W = w; H = h; glide = null; view = fitted(view); force = true; }
       const first = !W || force; const old = first ? 1 : cam.position.distanceTo(ctl.target) / distance();
       W = w; H = h; renderer.setSize(w, h, false); cam.aspect = w / h;
       const s = view.shift; if (s) cam.setViewOffset(w, h, -s[0] * w, -s[1] * h, w, h); else cam.clearViewOffset();

@@ -327,7 +327,13 @@ body.wiring:not(.sim):not(.readonly) #toasts { bottom: 96px; }
 /* photographing a diagram: frame it, then it is squared up before it is read */
 #diagram-scan { display: none; justify-content: center; padding: 14px; background: #17191b; border-radius: 5px; }
 #diagram-dialog.scanning #diagram-scan { display: flex; }
-#diagram-dialog.scanning #diagram-drop, .dhint.finger, #diagram-shoot { display: none; }
+#diagram-dialog.scanning #diagram-drop, #diagram-dialog.live #diagram-drop, #diagram-dialog.live > .dbox > .dbtns, .dhint.finger { display: none; }
+/* a computer's own camera, shown in the window */
+#diagram-live:not([hidden]) { display: grid; gap: 10px; }
+#diagram-live video { display: block; width: 100%; max-height: min(46vh, 440px); background: #17191b; border-radius: 5px; object-fit: contain; }
+#diagram-live p { margin: 0; font-size: 13.5px; color: var(--muted); }
+#diagram-live .dbtns { justify-content: flex-end; }
+#diagram-live #diagram-live-stop { order: -1; }
 #diagram-dialog.busy #diagram-scan { opacity: .6; pointer-events: none; }
 .scan-pic { position: relative; touch-action: none; user-select: none; }
 .scan-pic img { display: block; max-width: 100%; max-height: min(46vh, 440px); }
@@ -341,7 +347,6 @@ body.wiring:not(.sim):not(.readonly) #toasts { bottom: 96px; }
 @media (pointer: coarse) {
   .dhint.fine { display: none; }
   .dhint.finger { display: block; }
-  #diagram-shoot { display: block; }
 }
 @media (max-width: 760px) {
   #diagram-dialog .dbox { width: 100%; height: 100%; border-radius: 0; padding: 18px 16px max(16px, env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
@@ -363,6 +368,23 @@ body.wiring:not(.sim):not(.readonly) #toasts { bottom: 96px; }
   .lib-tools { width: 100%; margin: 0; }
   .lib-tools .field { flex: 1; min-width: 0; }
 }
+
+/* the parts read from a diagram, beside the picture they came from */
+#diagram-dialog.found #diagram-drop, #diagram-dialog.found #diagram-scan, #diagram-dialog.found #diagram-sample { display: none; }
+#diagram-found:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#diagram-found > img { width: 100%; max-height: 46vh; object-fit: contain; border: 1px solid var(--border); border-radius: 5px; background: #fff; }
+#diagram-found > img[hidden] { display: none; }
+#diagram-found > img[hidden] + .found-list, #diagram-found-notes { grid-column: 1 / -1; }
+.found-list { border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+#diagram-found-parts { list-style: none; margin: 0; padding: 0; max-height: max(40vh, 380px); overflow-y: auto; }
+#diagram-found-parts li { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 12px; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+#diagram-found-parts img { width: 44px; height: 38px; object-fit: contain; }
+#diagram-found-parts .id { font-weight: 700; }
+#diagram-found-parts .val { color: var(--muted); }
+#diagram-found-sum { margin: 0; padding: 10px 12px; text-align: center; font-weight: 700; font-size: 14.5px; }
+#diagram-found-notes { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+#diagram-found-notes:empty { display: none; }
+@media (max-width: 560px) { #diagram-found:not([hidden]) { grid-template-columns: minmax(0, 1fr); } #diagram-found > img { max-height: 26vh; } }
 
 /* the drawing standard the diagram reader expects */
 #diagram-dialog .dbox { max-height: calc(100% - 32px); overflow-y: auto; }

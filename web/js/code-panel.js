@@ -334,6 +334,7 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     setStatus('Starting…');
     const rt = new ArduinoRuntime({
       boardId: b.id, boardType: b.type, pins: boardPins(b),
+      onScreen: (id, lines) => app.showOnScreens?.(id, lines),
       getPinVoltage: (id, pin) => { flushPins(); return app.pinVoltage(id, pin); },
       onModeChange: (id, modes, pwm) => {
         const board = app.parts.get(id);

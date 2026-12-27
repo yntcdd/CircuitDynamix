@@ -1,7 +1,9 @@
-// Built-in example circuits shown in the public gallery: Arduino boards and a 555 timer. They live in
+// Built-in example circuits shown in the public gallery: the projects of tools/gallery, Arduino boards and a 555 timer. They live in
 // the app itself, so anyone can open, simulate, edit and copy them even when
 // the cloud is offline. Every Arduino example carries a real sketch in the board's
 // props: opening it from the gallery launches the sketch editor and runs it.
+
+import { PROJECTS } from './gallery_projects.js';
 
 const RED = '#e53935', DARK = '#222222', GREEN = '#2e9e44', BLUE = '#1e6fd9', ORANGE = '#ff7f00';
 
@@ -344,17 +346,13 @@ void loop() {
 
 const BUILT_AT = Date.UTC(2026, 11, 19, 18, 0, 0), ADDED_AT = Date.UTC(2026, 11, 25, 0, 0, 0);
 
-function example({ id, title, description, category, board, boardProps, parts, wires, publishedAt }) {
-  const state = makeState({ board, boardProps, parts, wires });
+function entry({ id, title, brief, description, category, arduino, state, publishedAt }) {
   return {
-    id,
-    title,
-    description,
-    category,
+    id, title, brief, description, category,
     ownerId: 'circuitforge-examples',
     ownerName: 'CircuitForge team',
     builtin: true,
-    arduino: !!board,
+    arduino,
     published: true,
     likeCount: 0,
     lastLikedAt: 0,
@@ -365,6 +363,9 @@ function example({ id, title, description, category, board, boardProps, parts, w
     wireCount: state.wires.length,
     state,
   };
+}
+function example({ id, title, description, category, board, boardProps, parts, wires, publishedAt }) {
+  return entry({ id, title, description, category, arduino: !!board, state: makeState({ board, boardProps, parts, wires }), publishedAt });
 }
 
 const WIRES_FLASHER = [
@@ -388,6 +389,8 @@ const WIRES_FLASHER = [
 ];
 
 export const GALLERY_EXAMPLES = [
+  // the most varied ones come first
+  ...PROJECTS.map((p, i) => entry({ ...p, publishedAt: Date.UTC(2026, 11, 27, 12, 0, 0) - i * 60000 })),
   example({
     id: 'arduino-blink',
     title: 'Arduino Blink: your first sketch',

@@ -1120,45 +1120,15 @@ def jumpers(k):
 
 
 # ------------------------------------------------------------------ power
-def soft_pad(outline, z0, z1, r, tile):
-    """a flat cushion with rounded rims; the grain covers its top and wraps evenly round its side"""
-    n = len(outline)
-    nrm, d = [], [0.0]
-    for i, (x, y) in enumerate(outline):
-        (ax, ay), (bx, by) = outline[i - 1], outline[(i + 1) % n]
-        q = math.hypot(bx - ax, by - ay) or 1
-        nrm.append(((by - ay) / q, (ax - bx) / q))
-        d.append(d[-1] + math.hypot(outline[(i + 1) % n][0] - x, outline[(i + 1) % n][1] - y))
-    if sum(outline[i - 1][0] * outline[i][1] - outline[i][0] * outline[i - 1][1] for i in range(n)) < 0:
-        nrm = [(-a, -b) for a, b in nrm]
-    rows = [(r * (1 - math.sin(math.radians(a))), z0 + r * (1 - math.cos(math.radians(a)))) for a in (0, 30, 60, 90)]
-    rows += [(r * (1 - math.cos(math.radians(a))), z1 - r * (1 - math.sin(math.radians(a)))) for a in (0, 22, 45, 67, 90)]
-    bm = bmesh.new()
-    la = bm.loops.layers.uv.new("UVMap")
-    rings = [[bm.verts.new((x - a * o, y - b * o, z)) for (x, y), (a, b) in zip(outline, nrm)] for o, z in rows]
-    for k, (lo, hi) in enumerate(zip(rings, rings[1:])):
-        for i in range(n):
-            j = (i + 1) % n
-            f = bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
-            for loop, (u, v) in zip(f.loops, ((d[i], k), (d[i + 1], k), (d[i + 1], k + 1), (d[i], k + 1))):
-                loop[la].uv = (u / tile, (rows[v][1] - rows[v][0]) / tile)
-    for ring in (rings[0], rings[-1]):
-        f = bm.faces.new(ring)
-        for loop in f.loops:
-            loop[la].uv = (loop.vert.co.x / tile, loop.vert.co.y / tile)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
-
-
 @builds("battery")
 def battery(k):
     """the same battery as on the home page (web/landing/js/bench.js): it lies on the table with its snap cap
-    towards the board, and one cable leaves the cap and splits into + and -"""
+    towards the board, and a red and a black wire leave the cap"""
     p = part(k)
-    Y = -5.0                                          # the middle of its body; the cable reaches back past it
+    Y = -5.0                                          # the middle of its body; the wires reach back past it
     body = material("Battery_Body", (0.0185, 0.0212, 0.0242), 0, 0.45)
     band = material("Battery_Band", (0.578, 0.216, 0.05), 0.7, 0.35)
-    G = 1.3                                           # the gap between the battery and its cap, where the terminals show
+    G = 1.7                                           # the gap between the battery and its cap, where the terminals show
     p.add(body, box(13, 10, 6.6, -9.5 - G, Y, 3.3, 0.5, 4))
     p.add(band, box(4.4, 10.02, 6.62, -2.2 - G, Y, 3.31, 0.5, 4))
     # the print on top is a picture, in the site's own typeface
@@ -1169,44 +1139,48 @@ def battery(k):
         lo[la].uv = uv
     p.add(material("Battery_Label", (1, 1, 1), 0, 0.45, image="battery_label"), label)
 
-    # the snap cap: a soft black leatherette pad held a little off the end by the metal terminals
-    leather = material("Snap_Leather", (0.025, 0.025, 0.028), 0, 0.72, image="leather", normal="leather_normal", bump=0.9)
-    n = 40
-    half = []
-    for i in range(1, n):                             # outline of the upper half, left to right
-        x = -4.7 + 9.4 * i / n
-        y = 2.9 * math.sqrt(max(0.0, 1 - max(0.0, (abs(x) - 1.8) / 2.92) ** 2.3)) - 0.3 * math.exp(-(x / 1.15) ** 2)
-        half.append((x, y))
-    outline = [(-4.72, 0.0)] + [(x, -y) for x, y in half] + [(4.72, 0.0)] + half[::-1]
+    # the snap cap: hard black plastic with round, notched ends. It is drawn lying flat, contacts down, then stood up against the battery
+    plastic = material("Snap_Plastic", (0.016, 0.016, 0.018), 0, 0.4)
+    E, R = 2.15, 2.65                                 # where the round ends are centred, and their radius
+
+    def outline(cut, waist, lip):
+        pts = []
+        for s in (1, -1):                             # right end going up, then left end coming down
+            for d in range(-90, 91, 2):
+                r = R - (cut if 32 <= abs(d) <= 62 else 0)
+                a = math.radians(d)
+                pts.append((s * (E + r * math.cos(a)), s * r * math.sin(a)))
+            side = [(1.45, R), (1.4, R - waist)]
+            if s > 0:                                 # two small lips stand either side of the wires
+                side += [(1.1, R - waist), (1.1, R + lip), (0.7, R + lip), (0.7, R - waist), (-0.7, R - waist), (-0.7, R + lip), (-1.1, R + lip), (-1.1, R - waist)]
+            side += [(-1.4, R - waist), (-1.45, R)]
+            pts += [(s * x, s * y) for x, y in side]
+        return pts
     face = Matrix(((0, 0, 1, 0), (1, 0, 0, Y), (0, 1, 0, 3.3), (0, 0, 0, 1)))      # its back looks along +x
-    pad = soft_pad(outline, -0.05, 0.78, 0.2, 3.4)
-    pad.transform(face)
-    p.add(leather, pad, name="Snap")
-    # the battery's own terminals, small and round for +, large and six-sided for -, each going into a metal ring on the cap
-    for y, r, seg in ((2.5, 1.05, 32), (-2.5, 1.4, 6)):
-        stud = lathe([(r + 0.4, -0.05), (r + 0.4, 0.12), (r, 0.2), (r - 0.08, 0.6), (r, G), (0, G)], y, 0, -G, seg=seg)
-        ring = lathe([(r + 0.12, G - 0.42), (r + 0.25, G - 0.36), (r + 0.25, G - 0.14), (r + 0.45, G - 0.08), (r + 0.45, G), (0, G), (0, G - 0.42)], y, 0, -G, seg=40)
-        for bm in (stud, ring):
-            bm.transform(face)
-        p.add(M["nickel"], stud, ring)
-    p.add(M["rubber"], box(0.6, 1.5, 1.8, 0.4, Y + 4.75, 3.3, 0.2, 3))
+    cap = [prism(outline(0.42, 0.14, 0.2), 0.0, 0.86, 0.04, 2), prism(outline(0.0, 0.05, 0.0), 0.84, 1.2, 0.08, 3)]
+    # the metal in the gap. On the cap: six-sided for +, round for -. On the battery it is the other way round
+    turned = [
+        ([(0, 0.05), (1.5, 0.05), (1.5, -0.1), (1.3, -0.16), (1.42, -0.8), (1.6, -1.0), (1.58, -1.12), (1.44, -1.14), (1.22, -0.98), (1.15, -0.5), (0, -0.5)], 2.45, 6),
+        ([(0, 0.05), (1.6, 0.05), (1.6, -0.1), (1.24, -0.16), (1.12, -0.3), (1.12, -1.05), (1.0, -1.15), (0, -1.15)], -2.45, 40),
+        ([(0, -G - 0.05), (1.5, -G - 0.05), (1.5, -G + 0.12), (1.0, -G + 0.18), (0.94, -G + 0.5), (1.0, -G + 0.9), (0, -G + 0.95)], 2.45, 40),
+        ([(0, -G - 0.05), (1.7, -G - 0.05), (1.7, -G + 0.12), (1.36, -G + 0.18), (1.42, -G + 0.62), (1.56, -G + 0.78), (1.42, -G + 0.86), (1.2, -G + 0.7), (0, -G + 0.6)], -2.45, 6),
+    ]
+    metal = [lathe(prof, y, 0, 0, seg=seg) for prof, y, seg in turned]
+    for bm in cap + metal:
+        bm.transform(face)
+    p.add(plastic, *cap, name="Snap")
+    p.add(M["nickel"], *metal)
 
-    # one cable, a collar, and a short + and - lead where the jumper wires carry on
-    cable = material("Cable_Black", (0.012, 0.0137, 0.0144), 0, 0.5)
-
-    def bezier(a, b, c, d, n=32):
+    # a thin red and a thin black wire leave the middle of its long side and sweep over to where the jumper wires carry on
+    def bezier(a, b, c, d, n=40):
         a, b, c, d = map(Vector, (a, b, c, d))
         return [a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t ** 3 for t in (i / n for i in range(n + 1))]
-    way = Vector((1.7, 0, 0.5))
-    split = Vector((2.3, Y + 9.8, 6.9))
-    p.add(cable, tube(bezier((0.4, Y + 5.3, 3.3), (0.4, Y + 8.7, 3.5), split - way * 1.5, split), 0.46, 14, 0))
-    collar = cyl(0.56, 0.9, 0, 0, -0.45, seg=24, b=0.06)
-    collar.transform(Matrix.Translation(split) @ way.to_track_quat("Z", "Y").to_matrix().to_4x4())
-    p.add(cable, collar)
+    way = Vector((1.7, 0, 0.5)).normalized()
+    middle = Vector((2.3, Y + 9.8, 6.9)) + way * 2.3
     for n_, side, mat in (("pos", 1, material("Lead_Red", (0.584, 0.03, 0.0137), 0, 0.45)), ("neg", -1, material("Lead_Black", (0.0194, 0.0212, 0.0252), 0, 0.45))):
-        tip = split + way.normalized() * 2.3 + Vector((0, side * 0.95, 0))
-        a = split + Vector((0, side * 0.26, 0))
-        p.add(mat, tube(bezier(a, a + way * 0.6, tip - way * 0.6, tip, 14), 0.24, 12, 0))
+        tip = middle + Vector((0, side * 0.95, 0))
+        a = Vector((0.5, Y + side * 0.3, 3.3 + R - 0.5))
+        p.add(mat, tube(bezier(a, a + Vector((0, 1.2, 4.6)), tip - way * 4.2 + Vector((0, -1.5, 0.9)), tip), 0.24, 12, 0))
         p.nodes[f"Battery9V_{n_}"].location = tip
     return p
 

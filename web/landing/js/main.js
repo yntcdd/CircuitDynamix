@@ -61,14 +61,14 @@
   /* ---- schematic to 3D: the parts drop in once the section is in view ---- */
   {
     const canvas = $('#diagramCanvas'), parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
-    mount(canvas, { table: true, parts: [], view: { target: [9, 0, -1], az: -.25, el: .82, w: 62, h: 38 }, interactive: true }, b => {
-      const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); bat.off = true; b.setParts(parts); b.dropIn(() => { bat.off = false; b.refresh(); }); } }, { threshold: .6 }); io.observe(canvas);
+    mount(canvas, { parts: [], view: { target: [9, 0, -1], w: 62, h: 38, az: -.62, el: .98, fit: .07 }, interactive: true }, b => {
+      const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); bat.off = true; b.setParts(parts); b.setView({}); b.dropIn(() => { bat.off = false; b.refresh(); }); } }, { threshold: .6 }); io.observe(canvas);
     });
   }
 
   /* ---- build in 3D ---- */
   {
-    const cams = { desk: { target: [7, 0, -1], az: -.3, el: .62, w: 76, h: 39 }, top: { target: [9.5, 0, -.5], az: 0, el: 1.5, w: 80, h: 42 }, low: { target: [8.5, 1.5, -2], az: -.25, el: .22, w: 70, h: 33 } };
+    const cams = { desk: { az: -.3, el: .62 }, top: { az: 0, el: 1.5 }, low: { az: -.25, el: .22 } };
     // the three views follow one another like slides; it waits while the board is held, off screen or being used from the keyboard
     const order = Object.keys(cams), host = $('#buildCanvas').parentElement, EVERY = 5200;
     let bench, now = order[0], timer = 0, seen = false, held = false;
@@ -79,20 +79,25 @@
     $$('[data-cam]').forEach(b => { b.onclick = () => show(b.dataset.cam); b.onfocus = () => hold(b.matches(':focus-visible')); b.onblur = () => hold(false); });
     host.addEventListener('pointerdown', () => { hold(true); const off = () => { hold(false); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wait(); }, { threshold: .4 }).observe(host);
-    mount($('#buildCanvas'), { table: true, parts: copyParts('dimmer'), view: cams.desk, interactive: true }, b => { bench = b; wait(); });
+    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: { target: [7, 0, -1], w: 76, h: 39, fit: .04, ...cams.desk }, interactive: true }, b => { bench = b; wait(); });
   }
 
-  /* ---- gallery: four circuits to look at; searching, sorting and likes are on gallery.html ---- */
+  /* ---- gallery: three circuits to look at; searching, sorting and likes are on gallery.html ---- */
   {
     const small = matchMedia('(max-width:760px)');                // a phone gets just two
     let all = [], still = {};
     const href = c => `app.html?${c.builtin ? 'example' : 'c'}=${encodeURIComponent(c.id)}`;
+    // what a circuit is built around, for the small line above its name
+    const BOARDS = { arduino: 'Arduino Uno', m2560: 'Arduino Mega', nano: 'Arduino Nano', leonardo: 'Arduino Leonardo', esp32: 'ESP32', esp8266: 'ESP8266', pico: 'Raspberry Pi Pico' };
+    const kind = c => BOARDS[c.state?.parts?.find(p => BOARDS[p.type])?.type] ?? c.category ?? '';
+    const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
     function card(c) {
       const src = still[c.id] || (c.thumb ? (/^\s*</.test(c.thumb) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.thumb) : c.thumb) : '');
-      const pic = el('a', { className: 'pic' + (still[c.id] ? '' : ' diagram'), href: href(c), tabIndex: -1 }, src ? el('img', { src, alt: '', loading: 'lazy' }) : null); pic.setAttribute('aria-hidden', 'true');
-      return el('article', { className: 'card' }, pic, el('div', { className: 'txt' }, el('h3', {}, el('a', { textContent: c.title, href: href(c) }))));
+      const go = el('span', { className: 'go' }, el('span', { textContent: 'Build this' })); go.insertAdjacentHTML('beforeend', ARROW);
+      return el('article', { className: 'card' }, el('div', { className: 'pic' }, src ? el('img', { src, alt: '', loading: 'lazy' }) : null),
+        el('p', { className: 'kind', textContent: kind(c) }), el('h3', {}, el('a', { textContent: c.title, href: href(c) })), el('p', { className: 'about', textContent: c.brief ?? c.description ?? '' }), go);
     }
-    const draw = () => $('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 4).map(card));      // 3D pictures first
+    const draw = () => $('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card));      // 3D pictures first
     small.addEventListener('change', () => all.length && draw());
     async function start() {
       try {
@@ -108,13 +113,13 @@
   }
 
   /* ---- lessons ---- */
-  // space around the lesson circuits: a bigger ROOM makes them smaller, up to the point where board and battery both fit
-  const ROOM = 1.9, lessonView = l => { const k = Math.min(ROOM, 48 / l.view.w); return { ...l.view, w: l.view.w * k, h: l.view.h * k }; };
+  // the whole circuit in the middle, with the same space on every side
+  const lessonView = l => ({ ...l.view, fit: .09 });
   let les = CF.lessons[0], step = 0, parts = [], pulled = new Set(), lb = null, lastTick = null;
   const label = (c, v) => c.unit === 'Ω' ? CF.fmtOhms(v) : c.unit === '%' ? Math.round(v * 100) + '%' : v + ' ' + c.unit;
   function apply() { if (!lb) return; lb.setParts(parts.filter(p => !pulled.has(p.id))); }
   function loadLesson(l, s = 0, focus) {
-    les = l; step = s; pulled.clear(); parts = l.circuit ? copyParts(l.circuit) : []; apply(); lb?.setView({ shift: null, ...lessonView(l) }, true); drawStep(focus);
+    les = l; step = s; pulled.clear(); parts = l.circuit ? copyParts(l.circuit) : []; apply(); lb?.setView(lessonView(l), true); drawStep(focus);
   }
   function drawStep(focus) {
     const st = les.steps[step], last = step === les.steps.length - 1;
@@ -169,7 +174,7 @@
   };
   loadLesson(CF.lessons.find(l => !me.lessons.includes(l.id)) || CF.lessons[0]);
   let hov = null;
-  mount($('#lessonCanvas'), { table: true, parts, view: lessonView(les), interactive: true, onTick: s => showReads(s),
+  mount($('#lessonCanvas'), { parts, view: lessonView(les), interactive: true, onTick: s => showReads(s),
     onHover: h => { const st = les.steps[step]; if (!st.probe || h === hov) return; hov = h; lb?.mark(h ? [CF.net(h)] : st.hi, h ? [h] : []); } },
     b => { lb = b; apply(); b.setView(lessonView(les)); b.mark(les.steps[step].hi || []); });
 

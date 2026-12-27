@@ -447,6 +447,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     handler = partial(Handler, directory=WEB)
+    ThreadingHTTPServer.request_queue_size = 128      # a page asks for many files at once; the default of 5 turns some away
     server = ThreadingHTTPServer((HOST, PORT), handler)
     shown = "localhost" if HOST in ("127.0.0.1", "0.0.0.0") else HOST
     print(f"CircuitForge 3D running at http://{shown}:{PORT}  (Ctrl+C to stop)", flush=True)

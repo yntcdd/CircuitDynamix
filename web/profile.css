@@ -14,7 +14,7 @@
 .prof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 24px; }
 .prof-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 5px; background: var(--panel); }
 .prof-card .thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; padding: 14px; border: 0; border-radius: 0; object-fit: contain; background: #f7f9fc; }
-.prof-card .thumb.board { padding: 0; object-fit: cover; }
+.prof-card .thumb.board { padding: 4%; background: #f1f2ef; }
 .prof-card .thumb.empty { display: grid; place-items: center; color: #4d5357; font-size: 15px; }
 .prof-card h3 { margin: 16px 18px 0; font: 700 19px/1.25 var(--display); overflow-wrap: anywhere; }
 .prof-card p { margin: 6px 18px 18px; color: var(--muted); font-size: 15px; }

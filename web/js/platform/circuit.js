@@ -86,6 +86,7 @@ export function normalizeState(raw, ctx) {
       x: +p.x.toFixed(3),
       z: +p.z.toFixed(3),
       rot: isNum(p.rot) ? p.rot : 0,
+      ...([1, 2, 3].includes(p.tip) ? { tip: p.tip } : {}),      // stood on its end or its back
       props: clean(isObj(p.props) ? p.props : {}),
       burnt: p.burnt === true,
       ...(sch ? { sch } : {}),

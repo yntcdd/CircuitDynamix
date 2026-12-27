@@ -79,31 +79,32 @@
   </div></div>
 </section>
 
+<section class="band" id="diagram">
+  <div class="wrap">
+    <div class="head"><div><h2>Start from a picture of a schematic</h2><p>Photograph a printed circuit diagram with your phone, or drop in a screenshot or a Tinkercad <b>.brd</b> file. The reader finds the parts and wires, then adds them to your board. In the editor, press the camera button.</p></div><a class="btn line" href="app.html">Open the editor</a></div>
+    <div class="turn">
+      <figure class="snap"><figcaption>The picture you give it</figcaption><div class="phone"><div class="shot"><img src="landing/images/schematic.svg" width="680" height="500" loading="lazy" alt="A schematic: a 9 V battery feeding three branches, each with a 470 ohm resistor. The first branch has two LEDs in a row, the other two have one each."></div><i class="shutter" aria-hidden="true"></i></div></figure>
+      <figure class="found"><figcaption>The parts it finds</figcaption><div class="bill"><ul><li><img src="assets/thumbs/battery.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">B1</div><div>9 V battery</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R1</div><div>470 Ω</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R2</div><div>470 Ω</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R3</div><div>470 Ω</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D1</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D2</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D3</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D4</div><div>red LED</div></li></ul><p>8 parts, 6 connections</p></div></figure>
+      <figure class="made"><figcaption>The same circuit in 3D</figcaption><div class="view3"><canvas id="diagramCanvas" role="img" aria-label="The same circuit built on a 3D breadboard, with its four LEDs lit"></canvas><p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p></div></figure>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="builds">
   <div class="wrap">
-    <div class="head"><div><h2>Parts go where your hands would put them</h2><p>Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied straight to your desk.</p></div>
+    <div class="head"><div><h2>See your board from every side</h2><p>Look from your desk, from straight above or right down at board level. Every hole and rail matches a real breadboard, so you can copy it to your desk.</p></div>
       <div class="seg" role="group" aria-label="Camera"><button aria-pressed="true" data-cam="desk">Desk</button><button aria-pressed="false" data-cam="top">Top</button><button aria-pressed="false" data-cam="low">Board level</button></div></div>
     <div class="view3"><canvas id="buildCanvas" role="img" aria-label="A 3D breadboard circuit, shown from the desk, from above and from board level in turn"></canvas><p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p></div>
   </div>
 </section>
 
-<section class="band" id="diagram">
-  <div class="wrap">
-    <div class="head"><div><h2>Start from a picture of a schematic</h2><p>Photograph a printed circuit diagram with your phone, or drop in a screenshot or a Tinkercad <b>.brd</b> file. The reader finds the parts and wires, then adds them to your board. In the editor, press the camera button.</p></div><a class="btn line" href="app.html">Open the editor</a></div>
-    <div class="turn">
-      <figure><div class="paper"><img src="landing/images/schematic.svg" width="680" height="500" loading="lazy" alt="A schematic: a 9 V battery feeding three branches, each with a 470 ohm resistor. The first branch has two LEDs in a row, the other two have one each."></div><figcaption>The picture you give it</figcaption></figure>
-      <svg class="to" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 24h34M27 11l13 13-13 13"/></svg>
-      <figure><div class="view3"><canvas id="diagramCanvas" role="img" aria-label="The same circuit built on a 3D breadboard, with its four LEDs lit"></canvas><p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p></div><figcaption>The same circuit in 3D</figcaption></figure>
-    </div>
-  </div>
-</section>
-
 <section class="band" id="together">
   <div class="wrap">
-    <div class="head"><div><h2>Build together, double the fun</h2><p>Press Share and send the link. Everyone who opens it can place parts and run wires at the same time. Write in the group chat, or join voice and talk while you build.</p></div><a class="btn main" href="app.html?new=1">Start a board to share</a></div>
+    <div class="head"><h2>Build together, double the fun</h2></div>
     <div class="duo">
-      <figure><img src="landing/images/together-1.webp?v=4" width="1680" height="1240" loading="lazy" alt="The editor in one person’s browser, with an Arduino traffic light circuit and a friend’s pointer, labelled Maya. The Group panel beside it shows who is in voice, and the chat."><figcaption>Your screen</figcaption></figure>
-      <figure><img src="landing/images/together-2.webp?v=4" width="1680" height="1240" loading="lazy" alt="The same circuit in Maya’s browser, seen from another angle, with the first person’s pointer, labelled Leo, and the same voice call and chat."><figcaption>Your friend’s screen</figcaption></figure>
+      <figure class="art"><img src="landing/images/build-together.webp?v=2" width="2000" height="857" loading="lazy" alt="Two friends on their laptops in different parts of the world, building the same circuit together."></figure>
+      <figure><img src="landing/images/together-1.webp?v=5" width="1680" height="1240" loading="lazy" alt="The editor in one person’s browser, with an Arduino traffic light circuit and a friend’s pointer, labelled Maya. The Group panel beside it shows who is in voice, and the chat."></figure>
+      <figure><img src="landing/images/together-2.webp?v=5" width="1680" height="1240" loading="lazy" alt="The same circuit in Maya’s browser, seen from another angle, with the first person’s pointer, labelled Leo, and the same voice call and chat."></figure>
     </div>
   </div>
 </section>

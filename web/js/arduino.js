@@ -3,7 +3,8 @@
 // It understands the C/C++ subset used by beginner sketches (setup/loop, variables,
 // if/for/while, user functions, arrays, Serial, pinMode, digitalWrite/Read,
 // analogRead/Write, delay, millis ...), turns it into async JavaScript and runs it
-// against a board in the current circuit.
+// against a board in the current circuit. LiquidCrystal_I2C and Adafruit_SSD1306 write to the screens
+// wired to A4 (SDA) and A5 (SCL), and Servo turns a servo.
 
 const TYPES = new Set([
   'void', 'int', 'long', 'short', 'float', 'double', 'bool', 'boolean', 'byte', 'char',
@@ -17,7 +18,7 @@ const LIB_NAMES = [
   'DEC', 'HEX', 'OCT', 'BIN', 'PI', 'TWO_PI', 'HALF_PI', 'DEG_TO_RAD', 'RAD_TO_DEG',
   'pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'analogWrite', 'millis', 'micros', 'tone', 'noTone',
   'map', 'constrain', 'min', 'max', 'abs', 'sq', 'sqrt', 'pow', 'round', 'floor', 'ceil', 'random', 'randomSeed',
-  'bitRead', 'bitSet', 'bitClear', 'bitWrite', 'lowByte', 'highByte', 'Serial', '__sizeof',
+  'bitRead', 'bitSet', 'bitClear', 'bitWrite', 'lowByte', 'highByte', 'Serial', '__sizeof', 'Wire', 'SSD1306_SWITCHCAPVCC', 'SSD1306_WHITE',
   'int', 'float', 'byte', 'char', 'String', 'boolean',
 ];
 
@@ -41,6 +42,15 @@ function preprocess(src) {
     return line;
   });
   return defines.join('\n') + '\n' + out.join('\n');
+}
+
+// library objects a sketch can declare, such as  LiquidCrystal_I2C lcd(0x27, 16, 2);
+const DEVICE = /^([ \t]*)(LiquidCrystal_I2C|Adafruit_SSD1306|Servo)[ \t]+([A-Za-z_]\w*)[ \t]*(\([^;]*\))?[ \t]*;/gm;
+/** take those declarations out of the source; they become ready-made objects instead */
+function takeDevices(src) {
+  const found = [];
+  const rest = String(src ?? '').replace(/\r\n?/g, '\n').replace(DEVICE, (_, pad, kind, name) => { found.push({ kind, name }); return pad; });
+  return { rest, found };
 }
 
 function tokenize(src) {
@@ -380,6 +390,7 @@ function generate(program, functions) {
           if (functions.has(c.name)) return `(await ${c.name}(${args}))`;
           return `${c.name}(${args})`;
         }
+        if (c.kind === 'member' && c.prop === 'length' && !args) return `${expr(c.object)}.length`;      // String::length()
         return `${expr(c)}(${args})`;
       }
       default: throw new SketchError(`unsupported expression ${e.kind}`, e.line);
@@ -443,13 +454,14 @@ function generate(program, functions) {
 
 /** Parse and compile Arduino source into an async runner function factory. */
 export function compileSketch(source) {
-  const tokens = tokenize(source);
+  const { rest, found } = takeDevices(source);
+  const tokens = tokenize(rest);
   const parser = new Parser(tokens);
   const program = parser.parseProgram();
   if (!parser.functions.has('setup') && !parser.functions.has('loop')) {
     throw new SketchError('Add a setup() or loop() function so the board has something to run.');
   }
-  const body = `const { ${LIB_NAMES.join(', ')} } = __host;\n` + generate(program, parser.functions);
+  const body = `const { ${LIB_NAMES.join(', ')} } = __host;\n` + found.map(d => `const ${d.name} = __host.device('${d.kind}');\n`).join('') + generate(program, parser.functions);
   // Build an async function that receives the host API and returns the sketch runner.
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
   let factory;
@@ -465,7 +477,7 @@ export function compileSketch(source) {
 const DEFAULT_INPUTS = () => ({});
 
 export class ArduinoRuntime {
-  constructor({ boardId, boardType, pins, getPinVoltage, onModeChange, onSerial, onStatus }) {
+  constructor({ boardId, boardType, pins, getPinVoltage, onModeChange, onSerial, onStatus, onScreen }) {
     this.boardId = boardId;
     this.boardType = boardType;
     this.pins = pins;
@@ -473,6 +485,7 @@ export class ArduinoRuntime {
     this.onModeChange = onModeChange;
     this.onSerial = onSerial;
     this.onStatus = onStatus;
+    this.onScreen = onScreen;       // (board id, lines of text) for the screens on the board's SDA and SCL pins
     this.modes = {};
     this.pwm = {};
     this.running = false;
@@ -559,6 +572,7 @@ export class ArduinoRuntime {
     this.runToken++;
     this.startClock();
     this.resetPins();
+    this.onScreen?.(this.boardId, null);
     const host = this.makeHost();
     const lib = makeArduinoLib(this);
     let runner;
@@ -674,6 +688,50 @@ function makeArduinoLib(rt) {
     __sizeof: x => Array.isArray(x) ? x.length : (typeof x === 'string' ? x.length : 1),
   };
   lib.Serial = Serial;
+  lib.Wire = { begin() {}, setClock() {} };
+  lib.SSD1306_SWITCHCAPVCC = 2;
+  lib.SSD1306_WHITE = 1;
+  lib.device = kind => {
+    if (kind === 'Servo') {
+      let pin = null, angle = 90;
+      return {
+        attach(p) { pin = p; },
+        detach() { pin = null; },
+        attached: () => pin != null,
+        // the servo in the simulator follows the average voltage on its signal pin: 0 V is 0°, 5 V is 180°
+        write(a) { angle = clamp(num(a), 0, 180); if (pin != null) rt.setMode(pin, 'H', Math.round(angle / 180 * 255)); },
+        read: () => angle,
+      };
+    }
+    // a screen: a grid of characters with a cursor
+    let rows = [], x = 0, y = 0, size = 1, due = false;
+    const oled = kind === 'Adafruit_SSD1306';
+    // several prints in a row reach the screen together
+    const send = () => {
+      if (due) return;
+      due = true;
+      setTimeout(() => { due = false; if (rt.running) rt.onScreen?.(rt.boardId, Array.from(rows, r => (r ?? '').trimEnd())); }, 15);
+    };
+    const put = text => {
+      for (const ch of text) {
+        if (ch === '\n') { y++; x = 0; continue; }
+        rows[y] = (rows[y] ?? '').padEnd(x).slice(0, x) + ch + (rows[y] ?? '').slice(x + 1);
+        x++;
+      }
+      if (!oled) send();                                  // an OLED shows its picture only at display()
+    };
+    const wipe = () => { rows = []; x = y = 0; };
+    return {
+      begin: () => 1, init() {}, backlight() {}, noBacklight() {}, setTextColor() {}, setRotation() {},
+      clear() { wipe(); send(); }, clearDisplay() { wipe(); }, display() { send(); },
+      setTextSize(s) { size = Math.max(1, num(s, 1)); },
+      setCursor(cx, cy) { x = Math.max(0, Math.floor(num(cx) / (oled ? 6 * size : 1))); y = clamp(Math.floor(num(cy) / (oled ? 8 * size : 1)), 0, 7); },
+      home() { x = y = 0; },
+      print(v = '', fmt) { put(typeof fmt === 'number' && typeof v === 'number' ? v.toFixed(clamp(fmt, 0, 6)) : serialText(v)); },
+      println(v = '', fmt) { this.print(v, fmt); put('\n'); },
+      write(v) { put(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+    };
+  };
   return lib;
 }
 
