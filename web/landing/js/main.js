@@ -46,8 +46,8 @@
   {
     const parts = copyParts('wigwag'), rt = parts.find(p => p.id === 'rt'), bat = parts.find(p => p.type === 'battery'), tempo = $('#tempo');
     const narrow = matchMedia('(max-width:760px)');
-    const view = () => narrow.matches ? { target: [3, 0, .5], az: -.32, el: .74, w: 49.3, h: 30.9, shift: [0, .02] }
-      : innerWidth < 1100 ? { target: [5, 0, 0], az: -.36, el: .72, w: 76.6, h: 50.7, shift: [.13, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [5, 0, 0], az: -.42, el: .7, w: 74.1, h: 48.1, shift: [.2, .07] } : { target: [5, 0, 0], az: -.42, el: .7, w: 66.7, h: 40.8, shift: [.17, .04] };
+    const view = () => narrow.matches ? { target: [8.5, 0, -.5], az: -.32, el: .74, w: 58, h: 34, shift: [0, .02] }
+      : innerWidth < 1100 ? { target: [8, 0, 0], az: -.36, el: .72, w: 82, h: 54.3, shift: [.13, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [8, 0, 0], az: -.42, el: .7, w: 80, h: 51.9, shift: [.18, .07] } : { target: [8, 0, 0], az: -.42, el: .7, w: 72, h: 44, shift: [.155, .04] };
     let bench;
     const show = () => { fill(tempo); $('#tempoOut').textContent = CF.fmtOhms(rt.ohms); $('#rate').textContent = bat.off ? '0' : CF.blinkRate(rt.ohms).toFixed(1); };
     tempo.oninput = () => { rt.ohms = +tempo.value; bench?.refresh(); show(); };
@@ -61,14 +61,14 @@
   /* ---- schematic to 3D: the parts drop in once the section is in view ---- */
   {
     const canvas = $('#diagramCanvas'), parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
-    mount(canvas, { table: true, parts: [], view: { target: [4.5, 0, -.5], az: -.25, el: .82, w: 53, h: 31 }, interactive: true }, b => {
+    mount(canvas, { table: true, parts: [], view: { target: [9, 0, -1], az: -.25, el: .82, w: 62, h: 38 }, interactive: true }, b => {
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); bat.off = true; b.setParts(parts); b.dropIn(() => { bat.off = false; b.refresh(); }); } }, { threshold: .6 }); io.observe(canvas);
     });
   }
 
   /* ---- build in 3D ---- */
   {
-    const cams = { desk: { target: [3, 0, -1], az: -.3, el: .62, w: 76, h: 39 }, top: { target: [5, 0, -.5], az: 0, el: 1.5, w: 80, h: 42 }, low: { target: [4, 1.5, -2], az: -.25, el: .22, w: 70, h: 33 } };
+    const cams = { desk: { target: [7, 0, -1], az: -.3, el: .62, w: 76, h: 39 }, top: { target: [9.5, 0, -.5], az: 0, el: 1.5, w: 80, h: 42 }, low: { target: [8.5, 1.5, -2], az: -.25, el: .22, w: 70, h: 33 } };
     // the three views follow one another like slides; it waits while the board is held, off screen or being used from the keyboard
     const order = Object.keys(cams), host = $('#buildCanvas').parentElement, EVERY = 5200;
     let bench, now = order[0], timer = 0, seen = false, held = false;

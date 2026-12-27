@@ -83,7 +83,7 @@
 
     // the snap lead on the end of the 9 V battery: a soft black leatherette pad, a large petal snap (+) and a small round one (-)
     let leather;
-    function snapCap(g, X) {
+    function snapCap(g, X, Z) {
       if (!leather) {
         const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const k = c.getContext('2d');
         k.fillStyle = '#999'; k.fillRect(0, 0, S, S);
@@ -97,8 +97,8 @@
         const y = 2.75 * Math.sqrt(Math.max(0, 1 - Math.max(0, (Math.abs(x) - 1.8) / 2.8) ** 2.3)) - .3 * Math.exp(-((x / 1.15) ** 2));
         s[i ? 'lineTo' : 'moveTo'](x, (up ? 1 : -1) * Math.max(0, y));
       }
-      const cap = new T.Group(); cap.position.set(X, 1.6, -7.85); cap.rotation.y = Math.PI; g.add(cap);      // its face looks away from the battery
-      cap.add(mesh(new T.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 3, curveSegments: 1 }), leather, 0, 0, .1), mesh(new RoundedBox(1.5, 1.8, .6, 2, .2), leather, 4.75, 0, .4));
+      const cap = new T.Group(); cap.position.set(X, 1.6, Z); cap.rotation.y = -Math.PI / 2; g.add(cap);      // its face looks at the board, the cable leaves at the back
+      cap.add(mesh(new T.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 3, curveSegments: 1 }), leather, 0, 0, .1), mesh(new RoundedBox(1.5, 1.8, .6, 2, .2), leather, -4.75, 0, .4));
       const turn = (prof, seg, mat, x, z) => { const m = mesh(new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), mat, x, 0, z); m.rotation.x = Math.PI / 2; mat.side = T.DoubleSide; cap.add(m); };
       turn([[1.9, 0], [1.85, .1], [1.5, .1], [1.34, .2], [1.32, .75], [1.5, .98], [1.62, .92], [1.4, .8], [1.2, .7], [1.2, .1]], 6, nickel, -2.45, .74);
       turn([[1.18, .4], [.55, .14], [.4, .3], [0, .3]], 24, brass, -2.45, .74);
@@ -131,14 +131,18 @@
           const h = (.9 + Math.min(len, 18) * .2) * 1.33, c = new T.CubicBezierCurve3(v3(ax, -.1, az), v3(ax, h, az), v3(bx, h, bz), v3(bx, -.1, bz));
           g.add(tube(c, .23, std(CF.WIRE[p.color], .45), 40)); path = c;
         } else if (p.type === 'battery') {
-          const col = std('#25282b', .45), X = 22.6; // stands beside the board
-          g.add(mesh(new RoundedBox(10, 6.6, 13, 3, .5), col, X, 1.6, 1.7), mesh(new RoundedBox(10.02, 6.62, 4.4, 3, .5), M.copper, X, 1.6, -5.6));
-          snapCap(g, X);
-          const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(X, 4.92, 2.4); g.add(lab);
+          const col = std('#25282b', .45), X = 19.9, Z = .4; // lies beside the board with its snap cap towards it
+          g.add(mesh(new RoundedBox(13, 6.6, 10, 3, .5), col, X + 9.5, 1.6, Z), mesh(new RoundedBox(4.4, 6.62, 10.02, 3, .5), M.copper, X + 2.2, 1.6, Z));
+          snapCap(g, X, Z);
+          const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(X + 9.6, 4.92, Z); g.add(lab);
           let shown;
-          update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 215, 270); c.font = '600 110px sans-serif'; c.fillText('−', 75, 100); c.fillText('+', 355, 100); }); lab.material.needsUpdate = true; };
-          const lead = (y, hx, hz, colr) => { const c = new T.CubicBezierCurve3(v3(17.5, y, -8.35), v3(14.2, y + 1.4, -8.6), v3(hx + 1, 6.5, hz - 2.5), v3(hx, -.1, hz)); g.add(tube(c, .26, std(CF.WIRE[colr], .45), 48)); return c; };
-          const plus = lead(2.05, ax, az, 'red'), minus = lead(1.15, bx, bz, 'black');
+          update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 245, 275); c.font = '600 110px sans-serif'; c.fillText('+', 45, 110); c.fillText('−', 45, 400); }); lab.material.needsUpdate = true; };
+          // one cable leaves the cap and splits into + and - just before the board
+          const at = v3(X - .4, 1.6, Z - 5.3), split = v3(17.6, 5.2, -9.4), way = v3(-1.7, .5, 0);
+          g.add(tube(new T.CubicBezierCurve3(at, v3(at.x, 1.8, at.z - 3.4), split.clone().sub(way.clone().multiplyScalar(1.5)), split), .46, M.black, 32));
+          const collar = mesh(cyl(.56, .9, 20), M.black, split.x, split.y, split.z); collar.quaternion.setFromUnitVectors(v3(0, 1, 0), way.clone().normalize()); g.add(collar);
+          const lead = (off, up, hx, hz, colr) => { const o = split.clone().add(v3(0, 0, off)), c = new T.CubicBezierCurve3(o, o.clone().addScaledVector(way, 1.5), v3(hx + .3, up, hz), v3(hx, -.1, hz)); g.add(tube(c, .26, std(CF.WIRE[colr], .45), 48)); return c; };
+          const plus = lead(az < bz ? -.3 : .3, 7.6, ax, az, 'red'), minus = lead(az < bz ? .3 : -.3, 4.6, bx, bz, 'black');
           // out of the + terminal to the board, then from the board back into the - terminal
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
         } else if (p.type === 'resistor') {
