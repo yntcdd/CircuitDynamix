@@ -151,6 +151,7 @@ async function worker(port, jobs) {
     // the older examples only need pictures, taken while their sketches run
     for (let e; (e = older.shift());) {
       const live = await pg.run(`const q = window.circuitforge; q.loadState(${JSON.stringify(e.state)});
+        if (${e.arduino}) { document.getElementById('btn-tidy').click(); await new Promise(r => setTimeout(r, 300)); }
         const board = [...q.parts.values()].find(x => x.props.sketch);
         if (board) { q.app.openCode(board.id); q.app.runCode(); }
         await new Promise(r => setTimeout(r, 1300));
@@ -158,6 +159,7 @@ async function worker(port, jobs) {
         if (board) document.getElementById('code-stop').click();
         return live;`);
       results.set(e.id, live);
+      if (e.arduino) tidied[e.id] = live.wires;
     }
     // pictures, through the same renderer the gallery uses
     await pg.send('Emulation.setDeviceMetricsOverride', { width: 900, height: 600, deviceScaleFactor: 1, mobile: false });
@@ -167,6 +169,8 @@ async function worker(port, jobs) {
   } catch (e) { pg.close(); throw e; }
 }
 
+globalThis.RAW_EXAMPLES = true;
+const tidied = {};
 const older = only.length ? [] : (await import('../../web/js/gallery_examples.js')).GALLERY_EXAMPLES.filter(e => !PROJECTS.some(p => p.id === e.id));
 const jobs = [...list];
 const shots = [...list, ...older];
@@ -174,12 +178,12 @@ const pages = await Promise.all([9361, 9362, 9363].map(port => worker(port, jobs
 const round = v => (typeof v === 'number' ? +v.toFixed(3) : v);
 const compact = s => JSON.stringify(s, (k, v) => round(v));
 const file = join(ROOT, 'web/js/gallery_projects.js');
-const old = existsSync(file) ? (await import('file:///' + file.replaceAll('\\', '/'))).PROJECTS : [];
+const before = existsSync(file) ? await import('file:///' + file.replaceAll('\\', '/')) : {}, old = before.PROJECTS ?? [];
 const all = PROJECTS.map(p => {
   const state = results.get(p.id) ?? old.find(o => o.id === p.id)?.state;
   return state && { id: p.id, title: p.title, brief: p.brief, description: p.about, category: p.category, arduino: !!p.sketch, state };
 }).filter(Boolean);
-writeFileSync(file, `// Written by tools/gallery/build.mjs from tools/gallery/projects.mjs. Change those, not this file.\nexport const PROJECTS = [\n${all.map(p => compact(p)).join(',\n')},\n];\n`);
+writeFileSync(file, `// Written by tools/gallery/build.mjs from tools/gallery/projects.mjs. Change those, not this file.\nexport const PROJECTS = [\n${all.map(p => compact(p)).join(',\n')},\n];\n// the wires of the Arduino examples in gallery_examples.js, tidied\nexport const EXAMPLE_WIRES = ${compact({ ...before.EXAMPLE_WIRES, ...tidied })};\n`);
 
 const out = join(ROOT, 'web/assets/gallery');
 mkdirSync(out, { recursive: true });

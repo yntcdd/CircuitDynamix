@@ -3,7 +3,7 @@
 // the cloud is offline. Every Arduino example carries a real sketch in the board's
 // props: opening it from the gallery launches the sketch editor and runs it.
 
-import { PROJECTS } from './gallery_projects.js';
+import { PROJECTS, EXAMPLE_WIRES } from './gallery_projects.js';
 
 const RED = '#e53935', DARK = '#222222', GREEN = '#2e9e44', BLUE = '#1e6fd9', ORANGE = '#ff7f00';
 
@@ -365,7 +365,10 @@ function entry({ id, title, brief, description, category, arduino, state, publis
   };
 }
 function example({ id, title, description, category, board, boardProps, parts, wires, publishedAt }) {
-  return entry({ id, title, description, category, arduino: !!board, state: makeState({ board, boardProps, parts, wires }), publishedAt });
+  const state = makeState({ board, boardProps, parts, wires });
+  // the builder tidies the wires of the Arduino examples; it asks for the plain ones by setting RAW_EXAMPLES
+  if (EXAMPLE_WIRES[id] && !globalThis.RAW_EXAMPLES) state.wires = EXAMPLE_WIRES[id];
+  return entry({ id, title, description, category, arduino: !!board, state, publishedAt });
 }
 
 const WIRES_FLASHER = [
@@ -396,7 +399,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino Blink: your first sketch',
     description: 'An Arduino Uno, a 330 Ω resistor and a red LED. Open it, press Run sketch and D13 blinks once a second. Edit the delays to change the rhythm.',
     category: 'Beginner',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_BLINK },
     parts: [
       mount(3, 'resistor', 18, 'b', 0, { ohms: 330 }),
@@ -414,7 +417,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino pushbutton controls an LED',
     description: 'D2 uses INPUT_PULLUP to read a pushbutton wired to GND. While the button is held, the sketch lights the LED on D13 and logs each press to the Serial monitor.',
     category: 'Beginner',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_BUTTON },
     parts: [
       mount(3, 'pushbutton', 22, 'e', 0, { pressed: false }),
@@ -435,7 +438,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino potentiometer PWM dimmer',
     description: 'A 10 kΩ potentiometer feeds A0 through a voltage divider. The sketch maps the reading to PWM on D9 so the LED dims and brightens as you turn the knob, and prints values to Serial.',
     category: 'Analog Electronics',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_POT },
     parts: [
       mount(3, 'pot', 20, 'd', 0, { ohms: 10000, turn: 0.5 }),
@@ -457,7 +460,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino traffic light',
     description: 'Two LEDs, two resistors and two digital pins. D12 drives the red LED and D13 drives the green one; the loop swaps them on a timer, and you can slow the delay down or add a yellow phase.',
     category: 'Intermediate',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_TRAFFIC },
     parts: [
       mount(3, 'resistor', 14, 'b', 0, { ohms: 330 }),
@@ -480,7 +483,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino two-tone buzzer alarm',
     description: 'A piezo buzzer on D8 plays a repeating two-note beep. The sketch uses tone() and noTone(); change the frequencies to tune your own alarm or doorbell.',
     category: 'Beginner',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_BUZZER },
     parts: [
       mount(3, 'buzzer', 30, 'b', 0, {}),
@@ -514,7 +517,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino LED chaser',
     description: 'Five LEDs on D3 to D7 light one after another, there and back. The sketch walks through the pins with two for loops, so changing one number changes the speed.',
     category: 'Beginner',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_CHASER },
     parts: [
       mount(3, 'resistor', 10, 'h', 0, { ohms: 330 }),
@@ -548,7 +551,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino night light',
     description: 'A photoresistor on A0 tells the sketch how bright the room is. In the dark the LED on D9 turns on. Select the photoresistor and slide the light up to see it switch off.',
     category: 'Beginner',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_NIGHT },
     parts: [
       mount(3, 'ldr', 12, 'h', 0, { light: 20 }),
@@ -572,7 +575,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino temperature warning',
     description: 'A thermistor on A0 changes with heat. The blue LED means normal and the red one means hot. Select the thermistor and raise the temperature past about 35 °C.',
     category: 'Intermediate',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_TEMP },
     parts: [
       mount(3, 'thermistor', 12, 'h', 0, { temp: 25 }),
@@ -600,7 +603,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino motion alarm',
     description: 'A PIR motion sensor on D2 watches the room. When it sees motion, the LED on D13 flashes and the buzzer on D8 beeps. Select the sensor to switch motion on and off.',
     category: 'Intermediate',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_MOTION },
     parts: [
       mount(3, 'pir', 14, 'h', 0, { motion: false }),
@@ -626,7 +629,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino RGB colour mixer',
     description: 'One RGB LED, three resistors and three PWM pins. The sketch steps through red, yellow, green, cyan, blue, magenta and white by mixing the three colours.',
     category: 'Intermediate',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_RGB },
     parts: [
       mount(3, 'rgbled', 32, 'g', 0, {}),
@@ -648,7 +651,7 @@ export const GALLERY_EXAMPLES = [
     title: 'Arduino digit counter',
     description: 'A 7-segment display counts from 0 to 9 and starts again. Each segment has its own resistor and pin, D2 to D8, and one number per digit says which segments to light.',
     category: 'Digital Logic',
-    board: { type: 'arduino', x: -6, z: -22, rot: 0 },
+    board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_DIGITS },
     parts: [
       mount(3, 'sevenseg', 31, 'h', 0, { common: 'cathode', color: 'red' }),
