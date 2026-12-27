@@ -12,7 +12,7 @@ export const TUTORIAL_TEXT = {
   'first-led': {
     goal: 'You will make one loop: out of the battery, through a resistor, through an LED, and back to the battery. Current only flows when the loop is complete.',
     parts: {
-      1: 'The battery pushes the current around. The small round post is +, the larger one is −.',
+      1: 'The battery pushes the current around. Its red lead is +, the black one is −.',
       2: 'The resistor holds the current down to a safe level. Without it the LED would burn out.',
       3: 'The LED is the light. It has a + leg (anode) and a − leg (cathode), and only works one way round.',
     },

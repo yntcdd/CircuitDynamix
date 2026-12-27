@@ -1152,52 +1152,54 @@ def soft_pad(outline, z0, z1, r, tile):
 
 @builds("battery")
 def battery(k):
+    """the same battery as on the home page (web/landing/js/bench.js): it lies on the table with its snap cap
+    towards the board, and one cable leaves the cap and splits into + and -"""
     p = part(k)
-    W, D, H = 10.4, 6.9, 18.2
-    ring = round_rect(W, D, 0.62, n=6)
-    # start halfway up the left side and run round the front, so the label's picture lands right
-    i0 = min(range(len(ring)), key=lambda i: abs(ring[i][0] + W / 2) + abs(ring[i][1]))
-    ring = [(-W / 2, 0.0)] + [q for q in sorted(ring, key=lambda q: (math.atan2(q[1], q[0]) - math.pi) % math.tau) if q != (-W / 2, 0.0)]
-    wrap = material("Battery_Wrap", (0.7, 0.5, 0.05), 0, 0.3, image="battery_wrap")
-    d = [0.0]
-    for a, b in zip(ring, ring[1:] + ring[:1]):
-        d.append(d[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-    bm = bmesh.new()
-    la = bm.loops.layers.uv.new("UVMap")
-    zs = [(0.0, 0.18, 0.0), (0.0, 0.3, 0.012), (0.0, 17.75, 0.99), (0.14, 17.95, 1.0)]
-    cols = []
-    for i in range(len(ring) + 1):
-        x, y = ring[i % len(ring)]
-        q = math.hypot(x, y)
-        cols.append([(bm.verts.new((x - x / q * ins, y - y / q * ins, z)), d[i] / d[-1], v) for ins, z, v in zs])
-    for a, b in zip(cols, cols[1:]):
-        for j in range(len(zs) - 1):
-            f = bm.faces.new((a[j][0], b[j][0], b[j + 1][0], a[j + 1][0]))
-            for lo, (_, u, v) in zip(f.loops, (a[j], b[j], b[j + 1], a[j + 1])):
-                lo[la].uv = (u, v)
-    p.add(wrap, bm, name="Wrap")
-    p.add(M["steel"], prism(round_rect(W - 0.1, D - 0.1, 0.58), 0.0, 0.2, 0.05, 2), *frame((W - 0.16, D - 0.16), (W - 0.7, D - 0.7), 0, 17.8, 18.12, r=0.08))
-    p.add(M["black"], prism(round_rect(W - 0.6, D - 0.6, 0.35), 17.8, 18.0))
-    # ---- the snap connector: a soft black leatherette pad pressed right down onto the battery. Its metal snaps are
-    # underneath, so only the plain back shows, with a rubber sleeve for each wire
+    Y = -5.0                                          # the middle of its body; the cable reaches back past it
+    body = material("Battery_Body", (0.0185, 0.0212, 0.0242), 0, 0.45)
+    band = material("Battery_Band", (0.578, 0.216, 0.05), 0.7, 0.35)
+    p.add(body, box(13, 10, 6.6, -9.5, Y, 3.3, 0.5, 4))
+    p.add(band, box(4.4, 10.02, 6.62, -2.2, Y, 3.31, 0.5, 4))
+    # the print on top is a picture, in the site's own typeface
+    label = bmesh.new()
+    la = label.loops.layers.uv.new("UVMap")
+    f = label.faces.new([label.verts.new((-9.6 + 4.3 * x, Y + 4.3 * y, 6.606)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        lo[la].uv = uv
+    p.add(material("Battery_Label", (1, 1, 1), 0, 0.45, image="battery_label"), label)
+
+    # the snap cap: a soft black leatherette pad pressed onto the end. Its metal snaps are underneath, out of sight
     leather = material("Snap_Leather", (0.025, 0.025, 0.028), 0, 0.72, image="leather", normal="leather_normal", bump=0.9)
-    n = 26
+    n = 40
     half = []
-    for i in range(n + 1):                            # outline of the upper half, left to right
-        x = -4.75 + 9.5 * i / n
-        ends = 2.95 * math.sqrt(max(0.0, 1 - max(0.0, (abs(x) - 1.8) / 2.95) ** 2.3))
-        half.append((x, ends - 0.34 * math.exp(-(x / 1.15) ** 2)))
-    up = [q for q in half if -4.7 < q[0] < 4.7]
-    outline = [(-4.76, 0.0)] + [(x, -y) for x, y in up] + [(4.76, 0.0)] + [(x, y) for x, y in up[::-1]]
-    z0, z1 = 18.06, 19.0
-    p.add(leather, soft_pad(outline, z0, z1, 0.26, 3.4), name="Snap")
-    # the pressed seam that runs round the edge
-    seam = [(x * 0.93, y * 0.88, z1 + 0.004) for x, y in outline]
-    p.add(M["rubber"], tube(seam + [seam[0]], 0.045, 6, 0))
-    for n_, x, sign, ink in (("pos", 2.5, "+", "inkr"), ("neg", -2.5, "\u2212", "ink")):
-        p.add(M["rubber"], lathe([(0.78, z1 - 0.05), (0.76, z1 + 0.08), (0.52, z1 + 0.16), (0.46, z1 + 0.42), (0.38, z1 + 0.48), (0.28, z1 + 0.46), (0.26, z1 + 0.2), (0, z1 + 0.2)], x, 0, 0, seg=36, close=False))
-        p.add(M[ink], text(sign, 1.5, 0.95 if x > 0 else -0.95, 0, z1 + 0.01))
-        p.nodes[f"Battery9V_{n_}"].location.z = z1 + 0.3
+    for i in range(1, n):                             # outline of the upper half, left to right
+        x = -4.7 + 9.4 * i / n
+        y = 2.9 * math.sqrt(max(0.0, 1 - max(0.0, (abs(x) - 1.8) / 2.92) ** 2.3)) - 0.3 * math.exp(-(x / 1.15) ** 2)
+        half.append((x, y))
+    outline = [(-4.72, 0.0)] + [(x, -y) for x, y in half] + [(4.72, 0.0)] + half[::-1]
+    face = Matrix(((0, 0, 1, 0), (1, 0, 0, Y), (0, 1, 0, 3.3), (0, 0, 0, 1)))      # its back looks along +x
+    pad = soft_pad(outline, -0.05, 0.78, 0.2, 3.4)
+    pad.transform(face)
+    p.add(leather, pad, name="Snap")
+    p.add(M["rubber"], box(0.6, 1.5, 1.8, 0.4, Y + 4.75, 3.3, 0.2, 3))
+
+    # one cable, a collar, and a short + and - lead where the jumper wires carry on
+    cable = material("Cable_Black", (0.012, 0.0137, 0.0144), 0, 0.5)
+
+    def bezier(a, b, c, d, n=32):
+        a, b, c, d = map(Vector, (a, b, c, d))
+        return [a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t ** 3 for t in (i / n for i in range(n + 1))]
+    way = Vector((1.7, 0, 0.5))
+    split = Vector((2.3, Y + 9.8, 6.9))
+    p.add(cable, tube(bezier((0.4, Y + 5.3, 3.3), (0.4, Y + 8.7, 3.5), split - way * 1.5, split), 0.46, 14, 0))
+    collar = cyl(0.56, 0.9, 0, 0, -0.45, seg=24, b=0.06)
+    collar.transform(Matrix.Translation(split) @ way.to_track_quat("Z", "Y").to_matrix().to_4x4())
+    p.add(cable, collar)
+    for n_, side, mat in (("pos", 1, material("Lead_Red", (0.584, 0.03, 0.0137), 0, 0.45)), ("neg", -1, material("Lead_Black", (0.0194, 0.0212, 0.0252), 0, 0.45))):
+        tip = split + way.normalized() * 2.3 + Vector((0, side * 0.95, 0))
+        a = split + Vector((0, side * 0.26, 0))
+        p.add(mat, tube(bezier(a, a + way * 0.6, tip - way * 0.6, tip, 14), 0.24, 12, 0))
+        p.nodes[f"Battery9V_{n_}"].location = tip
     return p
 
 

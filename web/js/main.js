@@ -815,7 +815,7 @@ function createPart(type, opts = {}) {
 
   // invisible, generous click targets on every pin / terminal
   for (const [name, node] of Object.entries(part.pins)) {
-    const r = type === 'battery' ? 1.4 : type === 'supply' || type === 'isource' ? 1.0 : 0.42;
+    const r = type === 'battery' ? 0.85 : type === 'supply' || type === 'isource' ? 1.0 : 0.42;
     const hit = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ visible: false }));
     hit.userData.pinRef = { part: id, pin: name };
     node.add(hit);
@@ -1255,10 +1255,15 @@ function createWire(a, b, opts = {}) {
   return w;
 }
 /** a lead to a part off the board (a supply post): a loose cable */
-function cableCurve(p0, p3) {
+function cableCurve(p0, p3, out0 = UP, out3 = UP) {
   const d = Math.hypot(p3.x - p0.x, p3.z - p0.z);
   const h = THREE.MathUtils.clamp(1.0 + d * 0.16, 1.4, 12);
-  return new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(UP, h), p3.clone().addScaledVector(UP, h), p3);
+  return new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(out0, h), p3.clone().addScaledVector(out3, h), p3);
+}
+/** which way a cable sets off from an end: straight up, or on along the leads of the 9 V battery */
+function wayOut(ep) {
+  const p = ep.kind === 'pin' && parts.get(ep.part);
+  return p?.type === 'battery' ? new THREE.Vector3(0.96, 0.28, 0).applyQuaternion(p.group.getWorldQuaternion(new THREE.Quaternion())) : UP;
 }
 /** a jumper between two breadboard holes: down into each hole, then lying flat and straight
  *  just above the board, like a pre-bent jumper wire (not an arch) */
@@ -1313,7 +1318,7 @@ function liftOver(p0, p3) {
   }
   return top > -Infinity ? top - Math.max(p0.y, p3.y) + 0.45 : JUMPER_LIFT;
 }
-function wireCurve(p0, p3, flat) { return flat ? jumperCurve(p0, p3, liftOver(p0, p3)) : cableCurve(p0, p3); }
+function wireCurve(p0, p3, flat, a, b) { return flat ? jumperCurve(p0, p3, liftOver(p0, p3)) : cableCurve(p0, p3, wayOut(a), b ? wayOut(b) : UP); }
 /** a custom-routed wire: a smooth, bendable polyline through the endpoints and route joints */
 function routedCurve(points) {
   const pts = [];
@@ -1356,7 +1361,7 @@ function buildWire(w) {
   const flat = w.a.kind === 'hole' && w.b.kind === 'hole';
   const routed = w.joints.length > 0;
   if (routed) w.curve = routedCurve([p0, ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3]);
-  else w.curve = wireCurve(p0, p3, flat);
+  else w.curve = wireCurve(p0, p3, flat, w.a, w.b);
   w.length = w.curve.getLength();
   w.mesh.geometry.dispose();
   const segs = routed ? Math.max(48, Math.min(360, Math.round(w.length * 4) + 32))
@@ -1449,7 +1454,7 @@ scene.add(preview);
 function wiringCurve(fromEp, target, joints = []) {
   const p0 = epWorld(fromEp);
   if (joints.length) return routedCurve([p0, ...joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), target]);
-  return wireCurve(p0, target, fromEp.kind === 'hole');
+  return wireCurve(p0, target, fromEp.kind === 'hole', fromEp);
 }
 function updatePreview(target) {
   if (!wiringFrom || !target) { preview.visible = false; return; }
@@ -3598,7 +3603,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     const card = document.createElement('div');
     card.className = 'part-card';
     card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=3" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
+    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=4" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
     const activate = () => {
       document.activeElement?.blur?.();       // or the search box keeps the keyboard and Esc never reaches the table
       if (type === 'wire') { if (wireTool) cancelModes(); else startWireTool(); return; }      // press it again to put the wire down
@@ -5433,7 +5438,7 @@ const GUIDE_TWINS = {                  // legs that work the same either way rou
 };
 const GUIDE_555 = { 1: 'pin 1 (GND)', 2: 'pin 2 (TRIGGER)', 3: 'pin 3 (OUTPUT)', 4: 'pin 4 (RESET)', 8: 'pin 8 (VCC)' };
 const GUIDE_PIN = {
-  battery: { pos: '+ post', neg: '− post' }, supply: { pos: '+ post (red)', neg: '− post (black)' },
+  battery: { pos: '+ lead (red)', neg: '− lead (black)' }, supply: { pos: '+ post (red)', neg: '− post (black)' },
   resistor: { p1: 'left leg', p2: 'right leg' }, ldr: { p1: 'left leg', p2: 'right leg' },
   led: { anode: '+ leg (anode)', cathode: '− leg (cathode)' }, buzzer: { pos: '+ leg', neg: '− leg' },
   switch: { left: 'left leg', common: 'middle leg', right: 'right leg' }, pot: { end1: 'end 1', wiper: 'middle leg (wiper)', end2: 'end 2' },
@@ -5799,7 +5804,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=3" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=4" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -5946,9 +5951,8 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=3`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=4`);
     loadProgress(++arrived / TYPES.length);
-    if (type === 'battery') gltf.scene.scale.setScalar(2 / 3);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);
     templates[type] = { scene: gltf.scene, box: new THREE.Box3().setFromObject(gltf.scene) };
