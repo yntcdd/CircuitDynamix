@@ -469,7 +469,7 @@ export default {
  "White": "Balta",
  "White · turns on at 3 V": "Balta · iedegas pie 3 V",
  "Wire": "Vads",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Savieno mazo apaļo kontaktu ([#]) un lielo ligzdu ([#]) ar maketa plates barošanas sliedēm.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Savieno baterijas [#] un [#] ar maketa plates barošanas sliedēm.",
  "Workplane cleared. Ctrl+Z to undo.": "Darba plakne notīrīta. Ctrl+Z, lai atsauktu.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR vārti (7486)",

@@ -469,7 +469,7 @@ export default {
  "White": "Bílá",
  "White · turns on at 3 V": "Bílá · rozsvítí se při 3 V",
  "Wire": "Vodič",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Zapojte malý kulatý vývod ([#]) a velkou zdířku ([#]) do napájecích lišt nepájivého pole.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Zapojte [#] a [#] baterie do napájecích lišt nepájivého pole.",
  "Workplane cleared. Ctrl+Z to undo.": "Pracovní plocha vyprázdněna. Ctrl+Z vrátí zpět.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Hradlo XOR (7486)",

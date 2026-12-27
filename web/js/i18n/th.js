@@ -469,7 +469,7 @@ export default {
  "White": "ขาว",
  "White · turns on at 3 V": "ขาว · ติดที่ 3 V",
  "Wire": "สายไฟ",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "ต่อหมุดกลมเล็ก ([#]) และซ็อกเก็ตใหญ่ ([#]) เข้ากับรางไฟของเบรดบอร์ด",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "ต่อขั้ว [#] และ [#] ของแบตเตอรี่เข้ากับรางไฟของเบรดบอร์ด",
  "Workplane cleared. Ctrl+Z to undo.": "ล้างพื้นที่ทำงานแล้ว กด Ctrl+Z เพื่อเลิกทำ",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "เกต XOR (7486)",

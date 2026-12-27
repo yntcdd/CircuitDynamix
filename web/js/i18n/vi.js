@@ -469,7 +469,7 @@ export default {
  "White": "Trắng",
  "White · turns on at 3 V": "Trắng · bật ở 3 V",
  "Wire": "Dây",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Nối chốt tròn nhỏ ([#]) và ổ cắm lớn ([#]) với thanh nguồn của breadboard.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Nối cực [#] và [#] của pin với thanh nguồn của breadboard.",
  "Workplane cleared. Ctrl+Z to undo.": "Đã xóa mặt phẳng làm việc. Ctrl+Z để hoàn tác.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Cổng XOR (7486)",

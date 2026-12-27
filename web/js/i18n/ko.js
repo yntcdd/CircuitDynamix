@@ -469,7 +469,7 @@ export default {
  "White": "흰색",
  "White · turns on at 3 V": "흰색 · 3 V에서 켜짐",
  "Wire": "배선",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "작은 둥근 스터드([#])와 큰 소켓([#])을 브레드보드 전원 레일에 연결하세요.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "배터리의 [#]와 [#]를 브레드보드 전원 레일에 연결하세요.",
  "Workplane cleared. Ctrl+Z to undo.": "작업면을 지웠습니다. Ctrl+Z로 되돌릴 수 있습니다.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR 게이트 (7486)",

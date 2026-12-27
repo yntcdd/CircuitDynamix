@@ -469,7 +469,7 @@ export default {
  "White": "Balta",
  "White · turns on at 3 V": "Balta · įsijungia prie 3 V",
  "Wire": "Laidas",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Sujunk mažą apvalų kontaktą ([#]) ir didelį lizdą ([#]) su bandymų lentos maitinimo juostomis.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Sujunk baterijos [#] ir [#] su bandymų lentos maitinimo juostomis.",
  "Workplane cleared. Ctrl+Z to undo.": "Darbinė plokštuma išvalyta. Ctrl+Z — atšaukti.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR elementas (7486)",

@@ -81,7 +81,7 @@
     const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
     const leg = (g, x, z, y) => g.add(mesh(cyl(.09, y + .5, 8), M.steel, x, (y - .5) / 2, z));
 
-    // the snap lead on the end of the 9 V battery: a soft black leatherette pad, a large petal snap (+) and a small round one (-)
+    // the snap lead on the end of the 9 V battery: a soft black leatherette pad. Its metal snaps are pressed onto the battery, so only its back shows
     let leather;
     function snapCap(g, X, Z) {
       if (!leather) {
@@ -91,19 +91,14 @@
         const bump = new T.CanvasTexture(c); bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(.32, .32);
         leather = std('#1c1d1f', .72, 0, { bumpMap: bump, bumpScale: 1.6 }); shared.add(leather);
       }
-      const nickel = std('#d6d2c8', .2, 1), brass = std('#c79a45', .3, 1), s = new T.Shape(), n = 40;
+      const s = new T.Shape(), n = 40;
       for (let i = 0; i <= n * 2; i++) {       // a long oval with a slight waist
         const up = i <= n, x = up ? -4.6 + 9.2 * i / n : 4.6 - 9.2 * (i - n) / n;
         const y = 2.75 * Math.sqrt(Math.max(0, 1 - Math.max(0, (Math.abs(x) - 1.8) / 2.8) ** 2.3)) - .3 * Math.exp(-((x / 1.15) ** 2));
         s[i ? 'lineTo' : 'moveTo'](x, (up ? 1 : -1) * Math.max(0, y));
       }
-      const cap = new T.Group(); cap.position.set(X, 1.6, Z); cap.rotation.y = -Math.PI / 2; g.add(cap);      // its face looks at the board, the cable leaves at the back
+      const cap = new T.Group(); cap.position.set(X, 1.6, Z); cap.rotation.y = -Math.PI / 2; g.add(cap);      // its back looks at the board, the cable leaves at the far end
       cap.add(mesh(new T.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 3, curveSegments: 1 }), leather, 0, 0, .1), mesh(new RoundedBox(1.5, 1.8, .6, 2, .2), leather, -4.75, 0, .4));
-      const turn = (prof, seg, mat, x, z) => { const m = mesh(new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), mat, x, 0, z); m.rotation.x = Math.PI / 2; mat.side = T.DoubleSide; cap.add(m); };
-      turn([[1.9, 0], [1.85, .1], [1.5, .1], [1.34, .2], [1.32, .75], [1.5, .98], [1.62, .92], [1.4, .8], [1.2, .7], [1.2, .1]], 6, nickel, -2.45, .74);
-      turn([[1.18, .4], [.55, .14], [.4, .3], [0, .3]], 24, brass, -2.45, .74);
-      turn([[1.65, 0], [1.6, .1], [1.15, .1], [.95, .2], [.92, .62], [1.02, .85], [.92, .98], [.76, .95], [.68, .35]], 32, nickel, 2.45, .74);
-      turn([[.72, .5], [.3, .3], [0, .3]], 20, brass, 2.45, .74);
     }
 
     const sim = new CF.Sim([]);

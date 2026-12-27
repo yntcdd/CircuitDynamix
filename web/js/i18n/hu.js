@@ -469,7 +469,7 @@ export default {
  "White": "Fehér",
  "White · turns on at 3 V": "Fehér · 3 V-nál kapcsol be",
  "Wire": "Vezeték",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Kösse a kis kerek pöcköt ([#]) és a nagy foglalatot ([#]) a próbapanel tápvezetékéhez.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Kösse az elem [#] és [#] pólusát a próbapanel tápvezetékéhez.",
  "Workplane cleared. Ctrl+Z to undo.": "Munkasík kitakarítva. Ctrl+Z a visszavonáshoz.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR kapu (7486)",

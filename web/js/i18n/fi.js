@@ -469,7 +469,7 @@ export default {
  "White": "Valkoinen",
  "White · turns on at 3 V": "Valkoinen · syttyy 3 V:lla",
  "Wire": "Johdin",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Kytke pieni pyöreä nasta ([#]) ja iso pistoke ([#]) koekytkentälevyn syöttökiskoihin.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Kytke pariston [#] ja [#] koekytkentälevyn syöttökiskoihin.",
  "Workplane cleared. Ctrl+Z to undo.": "Työtaso tyhjennetty. Ctrl+Z kumoaa.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR-portti (7486)",

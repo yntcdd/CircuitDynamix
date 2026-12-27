@@ -469,7 +469,7 @@ export default {
  "White": "Blanco",
  "White · turns on at 3 V": "Blanco · se enciende a 3 V",
  "Wire": "Cable",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Conecta el pequeño perno redondo ([#]) y el zócalo grande ([#]) a los raíles de alimentación de la placa.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Conecta el [#] y el [#] de la pila a los raíles de alimentación de la placa.",
  "Workplane cleared. Ctrl+Z to undo.": "Área de trabajo borrada. Ctrl+Z para deshacer.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Puerta XOR (7486)",

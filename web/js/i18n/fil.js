@@ -469,7 +469,7 @@ export default {
  "White": "Puti",
  "White · turns on at 3 V": "Puti · sisindi sa 3 V",
  "Wire": "Wire",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "I-wire ang maliit na bilog na stud ([#]) at ang malaking socket ([#]) sa power rails ng breadboard.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "I-wire ang [#] at [#] ng baterya sa power rails ng breadboard.",
  "Workplane cleared. Ctrl+Z to undo.": "Nalinis ang workplane. Ctrl+Z para i-undo.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR gate (7486)",

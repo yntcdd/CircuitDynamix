@@ -1178,10 +1178,8 @@ def battery(k):
     p.add(wrap, bm, name="Wrap")
     p.add(M["steel"], prism(round_rect(W - 0.1, D - 0.1, 0.58), 0.0, 0.2, 0.05, 2), *frame((W - 0.16, D - 0.16), (W - 0.7, D - 0.7), 0, 17.8, 18.12, r=0.08))
     p.add(M["black"], prism(round_rect(W - 0.6, D - 0.6, 0.35), 17.8, 18.0))
-    # the battery's own two studs, mostly hidden once the cap is snapped on
-    p.add(M["nickel"], lathe([(1.2, 18.0), (0.95, 18.3), (0.95, 18.7), (0, 18.7)], 2.5, 0, 0, seg=28), lathe([(1.6, 18.0), (1.45, 18.3), (1.45, 18.7), (0, 18.7)], -2.5, 0, 0, seg=6))
-
-    # ---- the snap connector: a soft black leatherette pad with a tab, a big petal snap and a small round one
+    # ---- the snap connector: a soft black leatherette pad pressed right down onto the battery. Its metal snaps are
+    # underneath, so only the plain back shows, with a rubber sleeve for each wire
     leather = material("Snap_Leather", (0.025, 0.025, 0.028), 0, 0.72, image="leather", normal="leather_normal", bump=0.9)
     n = 26
     half = []
@@ -1189,43 +1187,17 @@ def battery(k):
         x = -4.75 + 9.5 * i / n
         ends = 2.95 * math.sqrt(max(0.0, 1 - max(0.0, (abs(x) - 1.8) / 2.95) ** 2.3))
         half.append((x, ends - 0.34 * math.exp(-(x / 1.15) ** 2)))
-    tab = [(-5.75, 0.62), (-5.95, 0.4)]
-    up = tab[::-1] + [(-4.6, 0.95)] + [q for q in half if q[0] > -4.5 and q[1] > 0.96]
-    outline = [(x, -y) for x, y in up] + [(4.76, 0.0)] + [(x, y) for x, y in up[::-1]]
-    z0, z1 = 18.66, 19.5
+    up = [q for q in half if -4.7 < q[0] < 4.7]
+    outline = [(-4.76, 0.0)] + [(x, -y) for x, y in up] + [(4.76, 0.0)] + [(x, y) for x, y in up[::-1]]
+    z0, z1 = 18.06, 19.0
     p.add(leather, soft_pad(outline, z0, z1, 0.26, 3.4), name="Snap")
     # the pressed seam that runs round the edge
-    seam = [(x * 0.93, y * 0.88, z1 + 0.004) for x, y in outline if x > -4.7]
+    seam = [(x * 0.93, y * 0.88, z1 + 0.004) for x, y in outline]
     p.add(M["rubber"], tube(seam + [seam[0]], 0.045, 6, 0))
-    # + : large, six split petals curling outwards round a brass cup
-    x = 2.5
-    p.add(M["nickel"], lathe([(1.95, z1 - 0.02), (1.95, z1 + 0.06), (1.86, z1 + 0.1), (1.5, z1 + 0.1), (1.46, z1 + 0.16)], x, 0, 0, seg=48, close=False))
-    for i in range(6):
-        a = math.tau * (i + 0.5) / 6
-        q = bmesh.new()
-        rows = []
-        for r, h, w in ((1.34, 0.08, 0.68), (1.3, 0.5, 0.64), (1.36, 0.86, 0.62), (1.52, 1.02, 0.6), (1.66, 0.98, 0.54), (1.6, 0.9, 0.5), (1.42, 0.92, 0.52), (1.24, 0.8, 0.56), (1.2, 0.5, 0.58), (1.22, 0.08, 0.6)):
-            rows.append([q.verts.new((r + (0.0 if abs(t) < 0.9 else -0.07), t * w, h)) for t in (-1, -0.5, 0, 0.5, 1)])
-        for u, v in zip(rows, rows[1:]):
-            for j in range(4):
-                q.faces.new((u[j], u[j + 1], v[j + 1], v[j]))
-        for e in (0, 4):
-            q.faces.new([r[e] for r in rows])
-        bmesh.ops.recalc_face_normals(q, faces=q.faces)
-        p.add(M["nickel"], move(q, (x, 0, z1), rz=math.degrees(a)))
-    p.add(M["brass"], lathe([(1.2, z1 + 0.42), (1.12, z1 + 0.2), (0.55, z1 + 0.14), (0.5, z1 + 0.26), (0.36, z1 + 0.3), (0, z1 + 0.3)], x, 0, 0, seg=36, close=False))
-    # - : small round stud socket with a brass cup
-    x = -2.5
-    p.add(M["nickel"], lathe([(1.72, z1 - 0.02), (1.72, z1 + 0.06), (1.62, z1 + 0.1), (1.18, z1 + 0.1), (1.0, z1 + 0.18), (0.94, z1 + 0.62), (1.02, z1 + 0.78), (1.03, z1 + 0.9), (0.94, z1 + 1.0), (0.8, z1 + 1.0), (0.72, z1 + 0.92)], x, 0, 0, seg=44, close=False))
-    p.add(M["brass"], lathe([(0.74, z1 + 0.95), (0.68, z1 + 0.4), (0.3, z1 + 0.32), (0, z1 + 0.32)], x, 0, 0, seg=32, close=False))
-    p.add(M["inkr"], text("+", 1.4, 0.62, -1.95, z1 + 0.01))
-    p.add(M["ink"], text("\u2212", 1.4, -0.75, -1.95, z1 + 0.01))
-    for n_, z in (("pos", z1 + 0.45), ("neg", z1 + 0.45)):
-        p.nodes[f"Battery9V_{n_}"].location.z = z
-    # the two lead wires are crimped under the tab
-    p.add(M["red"], tube([(-5.2, 0.3, z0 + 0.3), (-6.05, 0.3, z0 + 0.3), (-6.25, 0.3, z0 - 0.1)], 0.2, 10, 0.2))
-    p.add(M["black"], tube([(-5.2, -0.3, z0 + 0.3), (-6.05, -0.3, z0 + 0.3), (-6.25, -0.3, z0 - 0.1)], 0.2, 10, 0.2))
-    p.add(M["copper"], *[cyl(0.12, 0.2, -6.27, s * 0.3, z0 - 0.3, seg=10) for s in (-1, 1)])
+    for n_, x, sign, ink in (("pos", 2.5, "+", "inkr"), ("neg", -2.5, "\u2212", "ink")):
+        p.add(M["rubber"], lathe([(0.78, z1 - 0.05), (0.76, z1 + 0.08), (0.52, z1 + 0.16), (0.46, z1 + 0.42), (0.38, z1 + 0.48), (0.28, z1 + 0.46), (0.26, z1 + 0.2), (0, z1 + 0.2)], x, 0, 0, seg=36, close=False))
+        p.add(M[ink], text(sign, 1.5, 0.95 if x > 0 else -0.95, 0, z1 + 0.01))
+        p.nodes[f"Battery9V_{n_}"].location.z = z1 + 0.3
     return p
 
 

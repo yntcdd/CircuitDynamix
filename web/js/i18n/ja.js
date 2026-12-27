@@ -469,7 +469,7 @@ export default {
  "White": "白",
  "White · turns on at 3 V": "白 · 3 V で点灯",
  "Wire": "配線",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "小さな丸いスタッド（[#]）と大きなソケット（[#]）をブレッドボードの電源レールにつなぎます。",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "電池の [#] と [#] をブレッドボードの電源レールにつなぎます。",
  "Workplane cleared. Ctrl+Z to undo.": "作業面を消去しました。Ctrl+Z で元に戻せます。",
  "XNOR (7486 + 7404)": "XNOR（7486 + 7404）",
  "XOR gate (7486)": "XOR ゲート（7486）",

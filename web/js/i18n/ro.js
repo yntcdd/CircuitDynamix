@@ -469,7 +469,7 @@ export default {
  "White": "Alb",
  "White · turns on at 3 V": "Alb · pornește la 3 V",
  "Wire": "Fir",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Conectați știftul mic rotund ([#]) și soclul mare ([#]) la șinele de alimentare ale breadboard-ului.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Conectați [#] și [#] ale bateriei la șinele de alimentare ale breadboard-ului.",
  "Workplane cleared. Ctrl+Z to undo.": "Plan de lucru golit. Ctrl+Z pentru anulare.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Poarta XOR (7486)",

@@ -469,7 +469,7 @@ export default {
  "White": "Wit",
  "White · turns on at 3 V": "Wit · gaat aan bij 3 V",
  "Wire": "Draad",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Verbind het kleine ronde pennetje ([#]) en de grote bus ([#]) met de voedingsrails van het breadboard.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Verbind de [#] en [#] van de batterij met de voedingsrails van het breadboard.",
  "Workplane cleared. Ctrl+Z to undo.": "Werkvlak gewist. Ctrl+Z om ongedaan te maken.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR-poort (7486)",

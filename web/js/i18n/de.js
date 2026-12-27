@@ -469,7 +469,7 @@ export default {
  "White": "Weiß",
  "White · turns on at 3 V": "Weiß · leuchtet ab 3 V",
  "Wire": "Kabel",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Verbinde den kleinen runden Kontakt ([#]) und die große Buchse ([#]) mit den Versorgungsschienen des Steckbretts.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Verbinde [#] und [#] der Batterie mit den Versorgungsschienen des Steckbretts.",
  "Workplane cleared. Ctrl+Z to undo.": "Arbeitsfläche geleert. Ctrl+Z zum Rückgängigmachen.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR-Gatter (7486)",

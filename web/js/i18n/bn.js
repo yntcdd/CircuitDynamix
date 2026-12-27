@@ -469,7 +469,7 @@ export default {
  "White": "সাদা",
  "White · turns on at 3 V": "সাদা · 3 V-এ চালু",
  "Wire": "তার",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "ছোট গোল স্টাড ([#]) ও বড় সকেট ([#]) ব্রেডবোর্ডের পাওয়ার রেলে লাগান।",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "ব্যাটারির [#] ও [#] ব্রেডবোর্ডের পাওয়ার রেলে লাগান।",
  "Workplane cleared. Ctrl+Z to undo.": "ওয়ার্কপ্লেন পরিষ্কার করা হয়েছে। আনডু করতে Ctrl+Z।",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR গেট (7486)",

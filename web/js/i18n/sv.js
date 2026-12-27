@@ -469,7 +469,7 @@ export default {
  "White": "Vit",
  "White · turns on at 3 V": "Vit · tänds vid 3 V",
  "Wire": "Kabel",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Koppla den lilla runda piggen ([#]) och det stora uttaget ([#]) till kopplingsbrädans strömskenor.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Koppla batteriets [#] och [#] till kopplingsbrädans strömskenor.",
  "Workplane cleared. Ctrl+Z to undo.": "Arbetsytan rensad. Ctrl+Z för att ångra.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR-grind (7486)",

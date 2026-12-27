@@ -469,7 +469,7 @@ export default {
  "White": "白色",
  "White · turns on at 3 V": "白色 · 3 V 点亮",
  "Wire": "导线",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "把小圆凸点（[#]）和大插孔（[#]）接到面包板的电源轨。",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "把电池的 [#] 和 [#] 接到面包板的电源轨。",
  "Workplane cleared. Ctrl+Z to undo.": "工作区已清空。按 Ctrl+Z 撤销。",
  "XNOR (7486 + 7404)": "同或（7486 + 7404）",
  "XOR gate (7486)": "异或门（7486）",

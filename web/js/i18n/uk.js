@@ -469,7 +469,7 @@ export default {
  "White": "Білий",
  "White · turns on at 3 V": "Білий · вмикається при 3 V",
  "Wire": "Дріт",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Під'єднайте маленький круглий контакт ([#]) і велике гніздо ([#]) до шин живлення плати.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Під'єднайте [#] і [#] батареї до шин живлення плати.",
  "Workplane cleared. Ctrl+Z to undo.": "Робочу область очищено. Ctrl+Z — скасувати.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Елемент XOR (7486)",

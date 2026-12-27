@@ -469,7 +469,7 @@ export default {
  "White": "Beyaz",
  "White · turns on at 3 V": "Beyaz · 3 V'ta yanar",
  "Wire": "Tel",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Küçük yuvarlak çıkıntıyı ([#]) ve büyük yuvayı ([#]) breadboard'un güç raylarına bağlayın.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Pilin [#] ve [#] uçlarını breadboard'un güç raylarına bağlayın.",
  "Workplane cleared. Ctrl+Z to undo.": "Çalışma düzlemi temizlendi. Geri almak için Ctrl+Z.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR kapısı (7486)",

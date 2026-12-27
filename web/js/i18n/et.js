@@ -469,7 +469,7 @@ export default {
  "White": "Valge",
  "White · turns on at 3 V": "Valge · süttib 3 V juures",
  "Wire": "Traat",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Ühenda väike ümmargune nupp ([#]) ja suur pesa ([#]) makettplaadi toitesiinidega.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Ühenda patarei [#] ja [#] makettplaadi toitesiinidega.",
  "Workplane cleared. Ctrl+Z to undo.": "Töölaud tühjendatud. Tagasi võtmiseks Ctrl+Z.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR-värav (7486)",

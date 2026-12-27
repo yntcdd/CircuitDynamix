@@ -469,7 +469,7 @@ export default {
  "White": "Biały",
  "White · turns on at 3 V": "Biały · świeci od 3 V",
  "Wire": "Przewód",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Podłącz mały okrągły bolec ([#]) i duże gniazdo ([#]) do szyn zasilania płytki.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Podłącz [#] i [#] baterii do szyn zasilania płytki.",
  "Workplane cleared. Ctrl+Z to undo.": "Obszar roboczy wyczyszczony. Ctrl+Z, aby cofnąć.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Bramka XOR (7486)",

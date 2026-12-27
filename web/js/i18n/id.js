@@ -469,7 +469,7 @@ export default {
  "White": "Putih",
  "White · turns on at 3 V": "Putih · menyala pada 3 V",
  "Wire": "Kabel",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Hubungkan stud bulat kecil ([#]) dan soket besar ([#]) ke rel daya breadboard.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Hubungkan [#] dan [#] baterai ke rel daya breadboard.",
  "Workplane cleared. Ctrl+Z to undo.": "Area kerja dibersihkan. Ctrl+Z untuk mengurungkan.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Gerbang XOR (7486)",

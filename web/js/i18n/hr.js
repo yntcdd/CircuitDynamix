@@ -469,7 +469,7 @@ export default {
  "White": "Bijela",
  "White · turns on at 3 V": "Bijela · uključuje se na 3 V",
  "Wire": "Žica",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Spojite mali okrugli izvod ([#]) i veliku utičnicu ([#]) na sabirnice napajanja pločice.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Spojite [#] i [#] baterije na sabirnice napajanja pločice.",
  "Workplane cleared. Ctrl+Z to undo.": "Radna ploča je očišćena. Ctrl+Z za poništavanje.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "XOR vrata (7486)",

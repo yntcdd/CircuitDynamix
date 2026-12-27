@@ -469,7 +469,7 @@ export default {
  "White": "Λευκό",
  "White · turns on at 3 V": "Λευκό · ανάβει στα 3 V",
  "Wire": "Καλώδιο",
- "Wire the small round stud ([#]) and the big socket ([#]) to the breadboard's power rails.": "Συνδέστε το μικρό στρογγυλό καρφί ([#]) και τη μεγάλη υποδοχή ([#]) στις ράγες τροφοδοσίας της πλακέτας.",
+ "Wire the battery's [#] and [#] to the breadboard's power rails.": "Συνδέστε το [#] και το [#] της μπαταρίας στις ράγες τροφοδοσίας της πλακέτας.",
  "Workplane cleared. Ctrl+Z to undo.": "Ο χώρος εργασίας καθαρίστηκε. Ctrl+Z για αναίρεση.",
  "XNOR (7486 + 7404)": "XNOR (7486 + 7404)",
  "XOR gate (7486)": "Πύλη XOR (7486)",
