@@ -285,16 +285,16 @@ controls.maxDistance = 440;
 const MOUSE_3D = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
 const MOUSE_FLAT = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // seen from above there is nothing to turn
 controls.mouseButtons = { ...MOUSE_3D };
-controls.rotateSpeed = -1;   // orbit follows the mouse: drag right -> camera right, drag up -> camera up
+controls.rotateSpeed = -1;   // orbit follows the mouse: drag right -> camera right (up and down are flipped below)
 // turning sideways goes with the hand, like spinning a turntable: grab the lower half of the screen and the near
 // side of the bench follows the mouse, grab the upper half and the far side does, which is the opposite turn.
 // Which half counts is settled when the button goes down, so crossing the middle mid-drag does not jerk the view.
-let turnFromTop = false, turnByTouch = false;
+let turnFromTop = false;
 const baseRotateLeft = controls._rotateLeft.bind(controls);
 controls._rotateLeft = angle => baseRotateLeft(turnFromTop ? angle : -angle);
-// a finger pushes the bench itself: drag down and it tips towards you, the opposite of the mouse
+// up and down push the bench itself, with a mouse or a finger: drag down and it tips towards you
 const baseRotateUp = controls._rotateUp.bind(controls);
-controls._rotateUp = angle => baseRotateUp(turnByTouch ? -angle : angle);
+controls._rotateUp = angle => baseRotateUp(-angle);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -3978,7 +3978,6 @@ el.addEventListener('pointerdown', e => {
   freeCamera();
   aim(e);
   const box = el.getBoundingClientRect();
-  turnByTouch = e.pointerType === 'touch';
   turnFromTop = e.clientY < box.top + box.height / 2;
   panning = false;
   // Alt with the left button turns the view too, for touchpads where a right drag is awkward
