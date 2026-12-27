@@ -6,6 +6,17 @@
   const copyParts = id => structuredClone(CF.byId(id).parts);
   let toastT; const toast = (m, link) => { const t = $('#toast'); t.replaceChildren(m, ...(link ? [' ', el('a', { href: link.href, textContent: link.text })] : [])); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), link ? 6000 : 2600); };
 
+  /* ---- things rise into place the first time they are scrolled to ---- */
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const riseIO = new IntersectionObserver(es => {
+    es.filter(e => e.isIntersecting).forEach((e, i) => {          // those that arrive together follow one another
+      riseIO.unobserve(e.target); e.target.style.opacity = '';
+      if (!still.matches) e.target.animate([{ opacity: 0, transform: `translateY(${e.target.dataset.rise}px)` }, { opacity: 1, transform: 'none' }], { duration: 750, delay: i * 90, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    });
+  }, { rootMargin: '0px 0px -7% 0px' });
+  const rise = (nodes, by = 44) => { if (!still.matches) nodes.forEach(n => { n.dataset.rise = by; n.style.opacity = 0; riseIO.observe(n); }); };
+  rise($$('.band .head, .pals h2')); rise($$('.turn figure, .duo figure')); rise($$('.lesson'), 60); rise($$('.bill li, .bill p'), 18);
+
   /* ---- what this browser remembers ---- */
   const KEY = 'circuitforge3d.landing';
   let me = { saved: [], lessons: [] };
@@ -97,7 +108,7 @@
       return el('article', { className: 'card' }, el('div', { className: 'pic' }, src ? el('img', { src, alt: '', loading: 'lazy' }) : null),
         el('p', { className: 'kind', textContent: kind(c) }), el('h3', {}, el('a', { textContent: c.title, href: href(c) })), el('p', { className: 'about', textContent: c.brief ?? c.description ?? '' }), go);
     }
-    const draw = () => $('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card));      // 3D pictures first
+    const draw = () => ($('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card)), rise($$('#grid .card')));      // 3D pictures first
     small.addEventListener('change', () => all.length && draw());
     async function start() {
       try {
@@ -110,6 +121,25 @@
       } catch (e) { console.warn('[landing] gallery:', e); $('#explore').hidden = true; }
     }
     const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '900px' }); io.observe($('#explore'));
+  }
+
+  /* ---- a picture of a diagram: chosen here, read in the editor ---- */
+  {
+    const send = async file => {
+      if (!file) return;
+      try {
+        await new Promise((ok, no) => {
+          const q = indexedDB.open('circuitforge-handoff', 1);
+          q.onupgradeneeded = () => q.result.createObjectStore('files'); q.onerror = () => no(q.error);
+          q.onsuccess = () => { const t = q.result.transaction('files', 'readwrite'); t.objectStore('files').put(file, 'diagram'); t.oncomplete = () => { q.result.close(); ok(); }; t.onerror = () => no(t.error); };
+        });
+        location.href = 'app.html?diagram=file';
+      } catch (e) { console.warn('[landing] could not hand the picture over:', e); location.href = 'app.html?diagram=open'; }      // the editor asks for it again
+    };
+    for (const id of ['#takeFileIn', '#takePhotoIn']) $(id).onchange = e => { send(e.target.files[0]); e.target.value = ''; };
+    $('#takeFile').onclick = () => $('#takeFileIn').click();
+    // a phone hands over to its own camera; a computer's camera is shown in the editor
+    $('#takePhoto').onclick = () => { if (matchMedia('(pointer:coarse)').matches) $('#takePhotoIn').click(); else location.href = 'app.html?diagram=camera'; };
   }
 
   /* ---- lessons ---- */

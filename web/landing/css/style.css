@@ -9,6 +9,7 @@ body{margin:0;min-width:450px;background:var(--white);color:var(--ink);font:400 
 ::selection{background:var(--ink);color:var(--yellow)}
 img,canvas{display:block;max-width:100%}
 h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.05;letter-spacing:-.022em;margin:0;text-wrap:balance}
+:is(h1,h2,h3):lang(zh){word-break:keep-all;overflow-wrap:anywhere;letter-spacing:0;line-height:1.16}
 h2{font-size:clamp(2.1rem,4.2vw,3.5rem)}h3{font-size:1.25rem;letter-spacing:-.01em;line-height:1.2}
 p{margin:0;text-wrap:pretty}a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
@@ -101,30 +102,37 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 
 /* guided builds, diagram reader */
 /* every section is its own full-width field: yellow, ink, white, grey, white, grey, with a hard edge between the pale ones */
-#builds,#together,#explore,#learn,#share{border-top:1.5px solid var(--ink)}
-#diagram{background:var(--ink);color:#fff}#diagram p{color:#c9ced0}#diagram p b{color:#fff}#diagram :focus-visible{outline-color:var(--yellow)}
-@media(hover:hover){#diagram .btn.line:hover{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}}
+#together,#explore,#learn,#share{border-top:1px solid var(--line)}
+#diagram{background:var(--white)}#diagram p{color:var(--ink-2)}#diagram p b{color:var(--ink)}
+
 .turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,24px)}
 .turn figure{margin:0;display:flex;flex-direction:column;gap:22px;padding:var(--pad);border-radius:var(--round);background:#f1f2ef;color:var(--ink)}
-.turn figcaption{font:700 1.4rem/1.15 var(--display);letter-spacing:-.015em}
-.turn figure>div{margin-block:auto}.turn .made .view3{flex:1;min-height:clamp(260px,30vw,420px);margin:calc(var(--pad)*-1);margin-top:0;background:none}.turn .view3 canvas{position:absolute;inset:0}
+.turn figure>div{margin-block:auto}.turn .made .view3{flex:1;min-height:clamp(260px,30vw,420px);margin:calc(var(--pad)*-1);background:none}.turn .view3 canvas{position:absolute;inset:0}
 /* a phone about to photograph the printed diagram: the paper lies a little crooked on a table, as it would */
-.phone{position:relative;width:clamp(210px,17vw,236px);aspect-ratio:1/1.94;margin-inline:auto;border:6px solid #0c0e0f;border-radius:36px;background:#17191b;box-shadow:0 0 0 1.5px #565d61,0 14px 28px rgb(0 0 0/.22)}
+.phone{position:relative;width:clamp(210px,17vw,236px);aspect-ratio:1/1.94;margin-inline:auto;border:7px solid #fff;border-radius:36px;background:#fff;box-shadow:0 0 0 1.5px #c9cdcd,0 14px 28px rgb(0 0 0/.16)}
 .phone .shot{position:absolute;inset:22% 0 auto;aspect-ratio:1/.86;display:grid;place-items:center;overflow:hidden;background:linear-gradient(160deg,#b98a5e,#8f6a43)}
 .phone .shot img{display:block;width:89%;height:auto;padding:3%;background:#fff;filter:sepia(.07) brightness(.985);box-shadow:2px 5px 12px rgb(50 28 8/.5);transform:perspective(900px) rotateX(5deg) rotate(-1.6deg)}
-.phone .shutter{position:absolute;left:50%;bottom:8%;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#c3c5c7;border:4px solid #17191b;box-shadow:0 0 0 3px #fff}
+.phone .shutter{position:absolute;left:50%;bottom:8%;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#e4e6e6;border:4px solid #fff;box-shadow:0 0 0 3px #aeb4b5}
 .turn .view3{color:var(--ink)}#diagram .turn .view3 p{color:var(--ink)}
 #diagram .turn .view3 p{color:var(--ink)}
-.bill{border-radius:var(--r);background:#fff;color:var(--ink);overflow:hidden}.bill ul{list-style:none;margin:0;padding:0}
-.bill li{display:grid;grid-template-columns:44px 34px minmax(0,1fr);gap:10px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--line)}.bill li img{width:44px;height:36px;object-fit:contain}.bill .id{font-weight:700}
-#diagram .bill p{margin:0;padding:11px 14px;text-align:center;font-weight:700;color:var(--ink)}
+.bill{color:var(--ink)}.bill ul{list-style:none;margin:0;padding:0}
+.bill li{display:grid;grid-template-columns:44px 34px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0}.bill li img{width:44px;height:36px;object-fit:contain}.bill .id{font-weight:700}
+#diagram .bill p{margin:14px 0 0;font-weight:700;color:var(--ink)}
 @media(max-width:1000px){.turn{grid-template-columns:repeat(2,minmax(0,1fr))}.turn .made{grid-column:1/-1}.turn .made .view3{min-height:clamp(260px,48vw,460px)}}
 @media(max-width:680px){.turn{grid-template-columns:minmax(0,1fr)}.turn .made .view3{min-height:62vw}}
 
+.take{display:flex;flex-wrap:wrap;gap:12px}
+/* scrolling past turns the phone upright and lets the big picture settle */
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+.phone{animation:upright linear both;animation-timeline:view();animation-range:entry 0% cover 48%}
+.pals img{animation:arrive linear both;animation-timeline:view();animation-range:entry 0% cover 42%}.pals img:first-child{--from:-90px}}}
+@keyframes upright{from{transform:translateY(46px) rotate(-9deg)}to{transform:none}}
+@keyframes arrive{from{transform:translateX(var(--from,90px))}to{transform:none}}
+
 /* together */
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.6vw,24px)}.duo figure{margin:0;padding:clamp(12px,1.5vw,22px);border-radius:var(--round);background:var(--white)}.duo img{width:100%;height:auto;border-radius:calc(var(--round) - clamp(12px,1.5vw,22px) + 4px)}
-.duo .art{grid-column:1/-1;padding:0;overflow:hidden}.duo .art img{display:block;border-radius:0}
-@media(max-width:760px){.duo{grid-template-columns:1fr}}
+.pals{display:grid;grid-template-columns:clamp(180px,21vw,290px) 1fr clamp(180px,21vw,290px);align-items:center;gap:20px;margin-bottom:clamp(26px,3.4vw,44px);text-align:center}.pals img{width:100%;height:auto;border-radius:var(--round)}
+@media(max-width:760px){.duo{grid-template-columns:1fr}.pals{grid-template-columns:1fr 1fr;gap:18px 14px}.pals h2{grid-column:1/-1;grid-row:1}}
 
 /* learn */
 .lesson{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);border-radius:var(--round);background:var(--white);overflow:hidden}
@@ -143,10 +151,10 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 #share{background:var(--yellow)}
 .link{display:flex;margin-top:28px;max-width:520px}.link input{border-radius:var(--r) 0 0 var(--r);border-color:var(--ink);border-right:0;text-overflow:ellipsis}.link .btn{border-radius:0 var(--r) var(--r) 0}
 
-.foot{background:var(--ink);color:#fff;padding-block:56px 40px}
-.foot .wrap{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:36px}.foot .brand{margin-bottom:14px}.foot p{color:#bfc5c8;max-width:25rem}
-.foot nav{display:grid;align-content:start}.foot nav a,.foot nav button{padding:7px 0;text-align:left;text-decoration:none;color:#fff}.foot nav a:hover,.foot nav button:hover{text-decoration:underline}
-.foot :focus-visible{outline-color:var(--yellow)}
+.foot{background:var(--yellow);color:var(--ink);padding-block:56px 40px}
+.foot .wrap{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:36px}.foot .brand{margin-bottom:14px}.foot p{color:#3b3516;max-width:25rem}
+.foot nav{display:grid;align-content:start}.foot nav a,.foot nav button{padding:7px 0;text-align:left;text-decoration:none;color:inherit}.foot nav a:hover,.foot nav button:hover{text-decoration:underline}
+
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:var(--r);opacity:0;visibility:hidden;transition:.3s var(--ease);z-index:60;max-width:calc(100vw - 32px)}.toast a{color:var(--yellow);font-weight:600}.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 

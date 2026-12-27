@@ -5020,6 +5020,25 @@ window.addEventListener('paste', e => {
   if (item) loadDiagramFile(item.getAsFile());
 });
 dlgBuild.onclick = sendDiagram;
+
+/** a picture chosen on the home page waits in this browser until the editor is open: take it, and leave nothing behind */
+const takeHandoff = () => new Promise((ok, no) => {
+  const q = indexedDB.open('circuitforge-handoff', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('files');
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => {
+    const t = q.result.transaction('files', 'readwrite'), files = t.objectStore('files'), got = files.get('diagram');
+    files.delete('diagram');
+    t.oncomplete = () => { q.result.close(); ok(got.result); };
+    t.onerror = () => no(t.error);
+  };
+});
+/** ?diagram=file or ?diagram=camera, from the buttons on the home page */
+async function openDiagramLink(how) {
+  openDiagram();
+  if (how === 'camera') takePhoto();
+  else if (how === 'file') loadDiagramFile(await takeHandoff().catch(() => null));
+}
 document.getElementById('diagram-sample').onclick = () => {
   stopLive();
   dlg.classList.add('hidden');
@@ -6233,6 +6252,8 @@ async function boot() {
   const params = new URLSearchParams(location.search);
   let openedTutorial = false;
   const freshStart = !EMBED_ANY && params.has('new');
+  const diagramLink = EMBED_ANY ? null : params.get('diagram');
+  if (diagramLink) history.replaceState(null, '', location.pathname);
   const tut = EMBED_ANY ? null : TUTORIALS.find(t => t.id === params.get('tutorial'));
   if (tut) {
     openedTutorial = true;
@@ -6262,6 +6283,7 @@ async function boot() {
     if (linked) await Promise.race([opened.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
   }
   revealBench();
+  if (diagramLink) openDiagramLink(diagramLink);
 }
 boot().catch(err => {
   console.error(err);

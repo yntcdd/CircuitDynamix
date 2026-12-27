@@ -2621,4 +2621,11 @@ export default {
  "Drives forward on two motors and turns away when it sees a wall.": "Avance avec deux moteurs et tourne quand il voit un mur.",
  "A square of light that grows and shrinks on 64 LEDs.": "Un carré de lumière qui grandit et rétrécit sur 64 LED.",
  "Build this": "Construire",
+ "Photograph a printed circuit diagram with your phone, or drop in a screenshot or a Tinkercad [#] file. The reader finds the parts and wires, then adds them to your board.": "Photographiez un schéma imprimé avec votre téléphone, ou déposez une capture d'écran ou un fichier Tinkercad [#]. Le lecteur trouve les composants et les fils, puis les ajoute à votre plaque.",
+ "Import image": "Importer une image",
+ "Open camera": "Ouvrir l'appareil photo",
+ "Two friends on their laptops in different parts of the world, building the same circuit together.": "Deux amis sur leurs ordinateurs portables, dans deux régions du monde, construisent ensemble le même circuit.",
+ "Type 2-5-8 on the keypad and the lock solenoid switches on for three seconds. A MOSFET switches the 9 V solenoid, a diode protects it, and a 20×4 LCD says what is going on.": "Tapez 2-5-8 sur le clavier et le solénoïde de la serrure s'active pendant trois secondes. Un MOSFET commute le solénoïde 9 V, une diode le protège et un écran LCD 20×4 affiche ce qui se passe.",
+ "A friend on a laptop in Toronto, in daylight.": "Un ami sur un ordinateur portable à Toronto, en plein jour.",
+ "Another friend on a laptop in Tokyo, at night.": "Un autre ami sur un ordinateur portable à Tokyo, la nuit.",
 };
