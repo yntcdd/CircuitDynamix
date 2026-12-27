@@ -192,8 +192,8 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 @media(min-width:521px){.links .only{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .acts .star{gap:8px;white-space:nowrap}
-@media(max-width:1340px){.acts .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(max-width:1100px){.acts .star{display:none}.links .only.star{display:block}}
+@media(max-width:1340px){.top .wrap{gap:14px}.links a{padding-inline:9px}.acts{gap:2px}.acts .text{padding-inline:9px}}
+@media(max-width:760px){.acts .star{display:none}.links .only.star{display:block}}
 /* signed in: your picture and name in place of "Sign in" */
 .acts .me{gap:8px}.me .avatar{flex:none;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;object-fit:cover;color:#fff;font-size:12px;font-weight:700}
 .me .acc-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
