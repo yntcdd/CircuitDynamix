@@ -81,7 +81,7 @@
     const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
     const leg = (g, x, z, y) => g.add(mesh(cyl(.09, y + .5, 8), M.steel, x, (y - .5) / 2, z));
 
-    // the snap lead on the end of the 9 V battery: a soft black leatherette pad. Its metal snaps are pressed onto the battery, so only its back shows
+    // the snap lead on the end of the 9 V battery: a soft black leatherette pad, held a little off the battery by the metal terminals
     let leather;
     function snapCap(g, X, Z) {
       if (!leather) {
@@ -126,10 +126,17 @@
           const h = (.9 + Math.min(len, 18) * .2) * 1.33, c = new T.CubicBezierCurve3(v3(ax, -.1, az), v3(ax, h, az), v3(bx, h, bz), v3(bx, -.1, bz));
           g.add(tube(c, .23, std(CF.WIRE[p.color], .45), 40)); path = c;
         } else if (p.type === 'battery') {
-          const col = std('#25282b', .45), X = 19.9, Z = .4; // lies beside the board with its snap cap towards it
-          g.add(mesh(new RoundedBox(13, 6.6, 10, 3, .5), col, X + 9.5, 1.6, Z), mesh(new RoundedBox(4.4, 6.62, 10.02, 3, .5), M.copper, X + 2.2, 1.6, Z));
+          const col = std('#25282b', .45), X = 18.7, Z = .4, B = X + 1.3; // lies beside the board with its snap cap towards it
+          g.add(mesh(new RoundedBox(13, 6.6, 10, 3, .5), col, B + 9.5, 1.6, Z), mesh(new RoundedBox(4.4, 6.62, 10.02, 3, .5), M.copper, B + 2.2, 1.6, Z));
           snapCap(g, X, Z);
-          const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(X + 9.6, 4.92, Z); g.add(lab);
+          // the metal terminals in the gap: small and round for +, large and six-sided for -, each going into a ring on the cap
+          const nickel = std('#d6d2c8', .25, 1);
+          const turned = (prof, seg, z) => { const m = mesh(new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), nickel, B, 1.6, z); m.rotation.z = Math.PI / 2; g.add(m); };
+          [[-2.5, 1.05, 32], [2.5, 1.4, 6]].forEach(([z, r, seg]) => {
+            turned([[r + .4, -.05], [r + .4, .12], [r, .2], [r - .08, .6], [r, 1.3]], seg, Z + z);
+            turned([[0, .88], [r + .12, .88], [r + .25, .94], [r + .25, 1.16], [r + .45, 1.22], [r + .45, 1.3]], 40, Z + z);
+          });
+          const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(B + 9.6, 4.92, Z); g.add(lab);
           let shown;
           update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 245, 275); c.font = '600 110px sans-serif'; c.fillText('+', 45, 110); c.fillText('−', 45, 400); }); lab.material.needsUpdate = true; };
           // one cable leaves the cap and splits into + and - just before the board

@@ -3611,7 +3611,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     const card = document.createElement('div');
     card.className = 'part-card';
     card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=4" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
+    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=5" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
     const activate = () => pickFromList(type);
     card.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
@@ -3641,7 +3641,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
 
 createPartsGuide(PART_GROUPS, {
   info: INFO, add: pickFromList,
-  image: type => `assets/thumbs/${type}.png?v=4`,
+  image: type => `assets/thumbs/${type}.png?v=5`,
   words: type => `${INFO[type].name} ${INFO[type].spec} ${type} ${SEARCH_HINTS[type] ?? ''}`,
 });
 
@@ -5822,7 +5822,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=4" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=5" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -5969,7 +5969,7 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=4`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=5`);
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);

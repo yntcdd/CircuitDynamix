@@ -1158,17 +1158,18 @@ def battery(k):
     Y = -5.0                                          # the middle of its body; the cable reaches back past it
     body = material("Battery_Body", (0.0185, 0.0212, 0.0242), 0, 0.45)
     band = material("Battery_Band", (0.578, 0.216, 0.05), 0.7, 0.35)
-    p.add(body, box(13, 10, 6.6, -9.5, Y, 3.3, 0.5, 4))
-    p.add(band, box(4.4, 10.02, 6.62, -2.2, Y, 3.31, 0.5, 4))
+    G = 1.3                                           # the gap between the battery and its cap, where the terminals show
+    p.add(body, box(13, 10, 6.6, -9.5 - G, Y, 3.3, 0.5, 4))
+    p.add(band, box(4.4, 10.02, 6.62, -2.2 - G, Y, 3.31, 0.5, 4))
     # the print on top is a picture, in the site's own typeface
     label = bmesh.new()
     la = label.loops.layers.uv.new("UVMap")
-    f = label.faces.new([label.verts.new((-9.6 + 4.3 * x, Y + 4.3 * y, 6.606)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    f = label.faces.new([label.verts.new((-9.6 - G + 4.3 * x, Y + 4.3 * y, 6.606)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         lo[la].uv = uv
     p.add(material("Battery_Label", (1, 1, 1), 0, 0.45, image="battery_label"), label)
 
-    # the snap cap: a soft black leatherette pad pressed onto the end. Its metal snaps are underneath, out of sight
+    # the snap cap: a soft black leatherette pad held a little off the end by the metal terminals
     leather = material("Snap_Leather", (0.025, 0.025, 0.028), 0, 0.72, image="leather", normal="leather_normal", bump=0.9)
     n = 40
     half = []
@@ -1181,6 +1182,13 @@ def battery(k):
     pad = soft_pad(outline, -0.05, 0.78, 0.2, 3.4)
     pad.transform(face)
     p.add(leather, pad, name="Snap")
+    # the battery's own terminals, small and round for +, large and six-sided for -, each going into a metal ring on the cap
+    for y, r, seg in ((2.5, 1.05, 32), (-2.5, 1.4, 6)):
+        stud = lathe([(r + 0.4, -0.05), (r + 0.4, 0.12), (r, 0.2), (r - 0.08, 0.6), (r, G), (0, G)], y, 0, -G, seg=seg)
+        ring = lathe([(r + 0.12, G - 0.42), (r + 0.25, G - 0.36), (r + 0.25, G - 0.14), (r + 0.45, G - 0.08), (r + 0.45, G), (0, G), (0, G - 0.42)], y, 0, -G, seg=40)
+        for bm in (stud, ring):
+            bm.transform(face)
+        p.add(M["nickel"], stud, ring)
     p.add(M["rubber"], box(0.6, 1.5, 1.8, 0.4, Y + 4.75, 3.3, 0.2, 3))
 
     # one cable, a collar, and a short + and - lead where the jumper wires carry on
