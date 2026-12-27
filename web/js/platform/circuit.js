@@ -30,6 +30,19 @@ export function clean(value, depth = 0) {
   return null;                                        // functions, undefined, symbols
 }
 
+/** comments written on a part before its circuit was shared. They travel with the part */
+export function cleanComments(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(c => isObj(c) && typeof c.text === 'string' && c.text.trim()).slice(-100).map((c, i) => ({
+    id: typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : `c${i}`,
+    name: typeof c.name === 'string' ? c.name.slice(0, 60) : '',
+    text: c.text.slice(0, 1000),
+    at: isNum(c.at) && Math.abs(c.at) < 8e15 ? Math.round(c.at) : 0,
+  }));
+}
+/** the circuit without those comments: online, comments have a place of their own that follows who may read them */
+export const withoutComments = state => ({ ...state, parts: state.parts.map(({ comments, ...p }) => p) });
+
 function cleanEndpoint(ep, ctx) {
   if (!isObj(ep)) return null;
   if (ep.kind === 'hole') {
@@ -66,6 +79,7 @@ export function normalizeState(raw, ctx) {
     const sch = isObj(p.sch) && isNum(p.sch.x) && isNum(p.sch.y) && Math.abs(p.sch.x) < 1e5 && Math.abs(p.sch.y) < 1e5
       ? { x: +p.sch.x.toFixed(2), y: +p.sch.y.toFixed(2), r: isNum(p.sch.r) ? ((Math.round(p.sch.r) % 4) + 4) % 4 : 0 }
       : null;
+    const comments = cleanComments(p.comments);
     parts.push({
       id,
       type: p.type,
@@ -75,6 +89,7 @@ export function normalizeState(raw, ctx) {
       props: clean(isObj(p.props) ? p.props : {}),
       burnt: p.burnt === true,
       ...(sch ? { sch } : {}),
+      ...(comments.length ? { comments } : {}),
     });
   }
   const byId = new Map(parts.map(p => [p.id, p]));
@@ -111,7 +126,10 @@ export async function readCircuitFile(file, ctx) {
   if (file.size > MAX_FILE_BYTES) return { ok: false, error: 'That file is too big to be a circuit.' };
   let raw;
   try { raw = JSON.parse(await file.text()); } catch { return { ok: false, error: 'That file is not a CircuitForge circuit.' }; }
-  return normalizeState(raw, ctx);
+  const res = normalizeState(raw, ctx);
+  // a comment without a name is the reader's own only as long as it stays in their browser
+  for (const p of res.state?.parts ?? []) for (const c of p.comments ?? []) c.name ||= 'Someone';
+  return res;
 }
 
 export const emptyState = () => ({ version: 3, parts: [], wires: [] });

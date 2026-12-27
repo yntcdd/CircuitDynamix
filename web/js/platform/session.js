@@ -6,7 +6,7 @@ import * as collab from './collab.js';
 import { ensureGuest } from './account.js';
 import { nameFor } from './names.js';
 import { pictureOf } from './pictures.js';
-import { normalizeState, stableStringify } from './circuit.js';
+import { normalizeState, stableStringify, withoutComments } from './circuit.js';
 import { thumbSvg } from '../schematic/layout.js';
 
 const AUTOSAVE_MS = 700;
@@ -59,7 +59,7 @@ export function createSession(app) {
       const before = synced?.parts.find(p => p.id === running)?.props ?? {};
       for (const k of ['modes', 'pwm']) { if (before[k] === undefined) delete board.props[k]; else board.props[k] = before[k]; }
     }
-    return state;
+    return kind === 'cloud' ? withoutComments(state) : state;
   }
 
   /** every state that comes from outside the app is checked before it is loaded */
@@ -328,11 +328,23 @@ export function createSession(app) {
     } catch { await leave(); }                 // the circuit stays on the bench as a draft
   }
 
+  /** a circuit that goes online takes the comments on its parts along */
+  async function createOnline(state, name, thumb) {
+    const cid = await cloud.createCircuit({ uid: who().uid, name: myName(), title: name, state: withoutComments(state), thumb });
+    const said = state.parts.flatMap(p => (p.comments ?? []).map(c => ({ part: p.id, type: p.type, text: c.text, at: c.at }))).sort((a, b) => a.at - b.at);
+    let lost = 0;
+    for (const { part, type, text } of said) {
+      try { await collab.sendComment(cid, { uid: who().uid, name: myName(), guest: !user, text, part, type }); } catch { lost++; }
+    }
+    if (lost) app.toast(`${lost} comment${lost === 1 ? '' : 's'} could not be put online.`, 'warn', 9000);
+    return cid;
+  }
+
   async function saveToCloud(name) {
     await identify();
     if (kind === 'cloud' && id) { title = name || title; await flush(); return id; }
     const state = snapshot();
-    const cid = await cloud.createCircuit({ uid: who().uid, name: myName(), title: name || title, state, thumb: thumbSvg(state) });
+    const cid = await createOnline(state, name || title, thumbSvg(state));
     await openCloud(cid);
     return cid;
   }
@@ -382,7 +394,7 @@ export function createSession(app) {
     for (const item of list) {
       const rec = await getLocal(item.id);
       if (!rec) continue;
-      await cloud.createCircuit({ uid: user.uid, name: myName(), title: rec.title, state: rec.state, thumb: rec.thumb ?? '' });
+      await createOnline(rec.state, rec.title, rec.thumb ?? '');
       copied++;
     }
     return copied;

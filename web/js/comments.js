@@ -1,5 +1,6 @@
-// Comments on single parts of a shared circuit: a numbered bubble above the part, and a small
-// card with what people wrote about it. The comments live in the cloud next to the group chat.
+// Comments on single parts: a numbered bubble above the part, and a small card with what was
+// written about it. In a circuit that is online they live in the cloud next to the group chat.
+// In any other circuit they are kept with the part itself, and go online when the circuit does.
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { h, avatar } from './platform/ui.js';
@@ -14,9 +15,9 @@ export function createComments(app, session, world, collab = collabApi) {
   const bubbles = new Map(), at = new THREE.Vector3();
 
   /** what people wrote about one part. An id can be used again by another kind of part, so the kind has to match too */
-  const about = p => (p ? all.filter(c => c.part === p.id && c.type === p.type) : []);
+  const about = p => (!p ? [] : cid ? all.filter(c => c.part === p.id && c.type === p.type) : p.comments);
   const meId = () => info.me?.uid;
-  const mayWrite = () => !!cid && collabApi.mayTalk(info.meta?.ownerId, info.members ?? [], meId());
+  const mayWrite = () => !cid || collabApi.mayTalk(info.meta?.ownerId, info.members ?? [], meId());
 
   // ---------------------------------------------------------------- the card
   const title = h('h2', {});
@@ -24,10 +25,9 @@ export function createComments(app, session, world, collab = collabApi) {
   const input = h('input', { type: 'text', class: 'field', maxlength: collabApi.MAX_MESSAGE, placeholder: 'Write a comment', 'aria-label': 'Write a comment', autocomplete: 'off', enterkeyhint: 'send' });
   const form = h('form', { class: 'g-form' }, input, h('button', { type: 'submit', class: 'primary' }, 'Send'));
   const note = h('p', { class: 'g-note' });
-  const shareBtn = h('button', { type: 'button', class: 'primary', onclick: () => { close(); document.getElementById('btn-share')?.click(); } }, 'Share this circuit');
   const card = h('section', { id: 'comment-card', 'aria-label': 'Comments on this part', hidden: true },
     h('header', {}, title, h('button', { type: 'button', class: 'g-close', 'aria-label': 'Close the comments', onclick: () => close() }, ico('<path d="M5 5l14 14M19 5L5 19"/>'))),
-    list, note, shareBtn, form);
+    list, note, form);
   document.body.append(card);
   for (const type of ['keydown', 'keyup']) card.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') close(); e.stopPropagation(); });      // letters typed here are not shortcuts
 
@@ -35,29 +35,27 @@ export function createComments(app, session, world, collab = collabApi) {
     const p = parts.get(openId);
     if (openId == null) return;
     if (!p) { close(); return; }
-    const items = about(p), owner = info.role === 'owner';
+    const items = about(p), owner = !cid || info.role === 'owner';
     const key = JSON.stringify([openId, items, owner, meId(), cid, mayWrite(), info.muted, (info.others ?? []).map(o => [o.uid, o.photoURL])]);
     if (key === drawn) return;
     drawn = key;
     title.textContent = world.titleOf(p);
     const faces = new Map((info.others ?? []).map(o => [o.uid, o.photoURL]));
     if (meId()) faces.set(meId(), info.me.photoURL);
-    list.hidden = !cid;
     list.replaceChildren(...(items.length ? items.map(c => {
-      const pic = avatar(c.name, faces.get(c.uid) ?? '', collabApi.presenceColor(c.uid));
+      const pic = avatar(c.name || 'You', faces.get(c.uid) ?? '', collabApi.presenceColor(c.uid ?? 'you'));
       pic.removeAttribute('title');
       if (pic.tagName === 'IMG') pic.alt = ''; else pic.setAttribute('aria-hidden', 'true');
       return h('div', { class: 'g-msg' }, pic,
-        h('div', {}, h('div', { class: 'g-by' }, h('b', { class: 'notranslate' }, c.name), c.guest ? h('em', {}, 'Guest') : null,
+        h('div', {}, h('div', { class: 'g-by' }, c.name ? h('b', { class: 'notranslate' }, c.name) : h('b', {}, 'You'), c.guest ? h('em', {}, 'Guest') : null,
           h('time', {}, new Date(c.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))),
         h('p', { class: 'notranslate' }, c.text)),
-        c.uid === meId() || owner ? h('button', { type: 'button', class: 'g-del', 'aria-label': `Delete this comment from ${c.name}`, title: 'Delete', onclick: () => collab.deleteComment(cid, c.id).catch(() => app.toast('That comment was not deleted. Try again.', 'warn')) }, ico('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')) : null);
+        c.uid === meId() || owner ? h('button', { type: 'button', class: 'g-del', 'aria-label': c.name ? `Delete this comment from ${c.name}` : 'Delete this comment', title: 'Delete', onclick: () => !cid ? app.setComments(p.id, p.comments.filter(x => x !== c)) : collab.deleteComment(cid, c.id).catch(() => app.toast('That comment was not deleted. Try again.', 'warn')) }, ico('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')) : null);
     }) : [h('p', { class: 'g-empty' }, 'No comments on this part yet.')]));
     list.scrollTop = list.scrollHeight;
     form.hidden = !mayWrite();
-    shareBtn.hidden = !!cid;
-    note.hidden = mayWrite();
-    note.textContent = !cid ? 'Comments are for circuits you share. Share this one, and everybody with the link can comment on its parts.'
+    note.hidden = !!cid && mayWrite();
+    note.textContent = !cid ? 'Saved with your circuit. If you share it, everybody with the link can read the comments.'
       : info.muted ? 'The organizer muted you, so you can read comments but not write them.' : 'You can read comments here but not write them.';
   }
   form.addEventListener('submit', async e => {
@@ -65,6 +63,10 @@ export function createComments(app, session, world, collab = collabApi) {
     const text = input.value.trim(), p = parts.get(openId);
     if (!text || !p) return;
     input.value = '';
+    if (!cid) {
+      app.setComments(p.id, [...p.comments, { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: info.user ? session.myName() : '', text, at: Date.now() }]);
+      return;
+    }
     try { await collab.sendComment(cid, { uid: meId(), name: session.myName(), guest: !info.user, text, part: p.id, type: p.type }); }
     catch (err) {
       input.value ||= text;

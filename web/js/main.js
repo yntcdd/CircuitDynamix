@@ -14,7 +14,7 @@ import { autobuild, SAMPLE_7SEG } from './autobuild.js';
 import { tidyWires } from './rewire.js';
 import { createSession } from './platform/session.js';
 import { createShell } from './platform/shell.js';
-import { readCircuitFile } from './platform/circuit.js';
+import { readCircuitFile, cleanComments } from './platform/circuit.js';
 import { cornerPicker, findPage, looksLikePhoto, scan, toCanvas } from './photo-scan.js';
 import { createSchematicView } from './schematic/view.js';
 import { initGeom } from './schematic/geom.js';
@@ -25,6 +25,7 @@ import { createCodePanel } from './code-panel.js';
 import { createAnimate } from './animate.js';
 import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
+import { createPartsGuide } from './parts-guide.js';
 
 startI18n();
 
@@ -772,7 +773,7 @@ function createPart(type, opts = {}) {
   scene.add(group);
   const part = {
     id, type, group, model, rot: opts.rot ?? 0, mount: null, pins: {},
-    props: { ...defaultProps(type), ...(opts.props ?? {}) }, burnt: !!opts.burnt, sch: opts.sch ?? null,
+    props: { ...defaultProps(type), ...(opts.props ?? {}) }, burnt: !!opts.burnt, sch: opts.sch ?? null, comments: cleanComments(opts.comments),
     brightness: 0, heat: 0, lensMats: [], bands: [], reading: null, segMats: {}, segGlow: {},
   };
   // circuit files come from other people; keep the one prop the UI iterates a real array
@@ -3590,6 +3591,13 @@ const SEARCH_HINTS = {
 };
 const PAL_CARDS = [];
 const PAL_SECTIONS = [];
+/** a part was chosen in a list: it follows the pointer until it is put down */
+function pickFromList(type) {
+  document.activeElement?.blur?.();       // or the search box keeps the keyboard and Esc never reaches the table
+  if (type === 'wire') { if (wireTool) cancelModes(); else startWireTool(); return; }      // press it again to put the wire down
+  if (view === '2d') { const c = schematic.center(); app.placeNew2d(type, c.x, c.y); return; }
+  startPlacing(type);
+}
 for (const [groupName, groupTypes] of PART_GROUPS) {
   const section = document.createElement('div');
   section.className = 'part-section';
@@ -3604,12 +3612,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     card.className = 'part-card';
     card.dataset.type = type;
     card.innerHTML = `<img src="assets/thumbs/${type}.png?v=4" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
-    const activate = () => {
-      document.activeElement?.blur?.();       // or the search box keeps the keyboard and Esc never reaches the table
-      if (type === 'wire') { if (wireTool) cancelModes(); else startWireTool(); return; }      // press it again to put the wire down
-      if (view === '2d') { const c = schematic.center(); app.placeNew2d(type, c.x, c.y); return; }
-      startPlacing(type);
-    };
+    const activate = () => pickFromList(type);
     card.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
       e.preventDefault();
@@ -3635,6 +3638,12 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
   }
   PAL_SECTIONS.push(secEntry);
 }
+
+createPartsGuide(PART_GROUPS, {
+  info: INFO, add: pickFromList,
+  image: type => `assets/thumbs/${type}.png?v=4`,
+  words: type => `${INFO[type].name} ${INFO[type].spec} ${type} ${SEARCH_HINTS[type] ?? ''}`,
+});
 
 let palScope = 'important';        // 'important' | 'all'
 let palQuery = '';
@@ -4353,6 +4362,7 @@ function serialize() {
       return {
         id: p.id, type: p.type, x: +pos.x.toFixed(3), z: +pos.z.toFixed(3), rot: p.rot, props: p.props, burnt: p.burnt,
         ...(p.sch ? { sch: { x: p.sch.x, y: p.sch.y, r: p.sch.r } } : {}),
+        ...(p.comments.length ? { comments: p.comments } : {}),
       };
     }),
     wires: [...wires.values()].map(w => ({
@@ -4432,7 +4442,7 @@ function addCircuit(raw) {
   pushUndo();
   const ids = new Map();
   for (const s of list) {
-    const p = createPart(s.type, { rot: s.rot, props: JSON.parse(JSON.stringify(s.props ?? {})), burnt: s.burnt });
+    const p = createPart(s.type, { rot: s.rot, props: JSON.parse(JSON.stringify(s.props ?? {})), burnt: s.burnt, comments: s.comments });
     ids.set(s.id, p.id);
     placePart(p, s.x + dx, s.z + dz, true, AS_SAVED);
   }
@@ -5045,6 +5055,15 @@ const app = {
     else if (isDip(p.type)) { const n = DIP_LEVERS[p.type]; if (pin) toggleDip(p, (+pin <= n ? +pin : 2 * n + 1 - +pin) - 1); else { toast('Click one of its pins to flip that switch.'); return; } }
     else return;
     schematic.render();
+  },
+  /** the comments on a part of a circuit that is not online: kept with the part, and undone like any other change */
+  setComments(id, list) {
+    const p = parts.get(id);
+    if (!p) return;
+    pushUndo();
+    p.comments = cleanComments(list);
+    save();
+    renderInspector();
   },
   isBusy: () => !!(placing || wiringFrom || stage?.on || drag || groupDrag || press || rotating) || (schematic?.busy ?? false),
   setReadOnly(on) {
