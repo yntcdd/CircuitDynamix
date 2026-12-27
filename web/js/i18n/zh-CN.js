@@ -2640,4 +2640,5 @@ export default {
  "NOT": "非门 NOT",
  "AND": "与门 AND",
  "OR": "或门 OR",
+ "Schematic to circuit": "从电路图到电路",
 };

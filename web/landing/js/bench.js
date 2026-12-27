@@ -52,13 +52,13 @@
     const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.capture });
     renderer.setPixelRatio(opts.capture ? 1 : Math.min(devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 5, 400);
     const pm = new T.PMREMGenerator(renderer), room = new Room(); scene.environment = pm.fromScene(room, .04).texture; scene.environmentIntensity = .38; pm.dispose();
-    const sun = new T.DirectionalLight('#fff', 2.5); sun.position.set(-20, 34, 12); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
-    scene.add(sun, new T.HemisphereLight('#fff', '#d9d5c8', .35));
+    const sun = new T.DirectionalLight('#fff', 2.5); sun.position.set(-10, 34, 12); sun.target.position.set(10, 0, 0); sun.castShadow = true;      // aimed between the board and the battery beside it, so its shadow area holds both
+    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 100 }); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+    scene.add(sun, sun.target, new T.HemisphereLight('#fff', '#d9d5c8', .35));
 
     const std = (color, rough = .55, metal = 0, extra) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
     const M = { steel: std('#b9bcbe', .3, .9), black: std('#1d1f21', .5), body: std('#dcc095', .6), shell: std('#f7f7f4', .6), grey: std('#8d9194', .5), copper: std('#c8803f', .35, .7) };
@@ -365,6 +365,7 @@
         aim.addScaledVector(q.setFromMatrixColumn(eye.matrixWorld, 0), (l + r) / 2 * d * tan * W / H).addScaledVector(q.setFromMatrixColumn(eye.matrixWorld, 1), (b + t) / 2 * d * tan);
         d *= Math.max((r - l) / 2 * W / (W - 2 * pad), (t - b) / 2 * H / (H - 2 * pad));
       }
+      d /= v.size || 1;                                      // size .8 draws it at 80% of the room there is
       return { ...v, target: aim.toArray(), w: 2 * d * tan * W / H, h: 2 * d * tan, shift: null };
     }
     let glide = null;

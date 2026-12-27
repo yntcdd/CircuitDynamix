@@ -15,7 +15,8 @@
     });
   }, { rootMargin: '0px 0px -7% 0px' });
   const rise = (nodes, by = 44) => { if (!still.matches) nodes.forEach(n => { n.dataset.rise = by; n.style.opacity = 0; riseIO.observe(n); }); };
-  rise($$('.band .head, .pals h2')); rise($$('.turn figure, .duo figure')); rise($$('.lesson'), 60); rise($$('.bill li, .bill p'), 18);
+  rise($$('.band .head')); if (!CSS.supports('animation-timeline:view()')) rise($$('.pals > *'));      // others push and flip in with the scroll, see .pals in style.css
+  rise($$('.turn figure, .duo figure')); rise($$('.lesson'), 60); rise($$('.bill li, .bill p'), 18);
 
   /* ---- what this browser remembers ---- */
   const KEY = 'circuitforge3d.landing';
@@ -81,16 +82,16 @@
   {
     const cams = { desk: { az: -.3, el: .62 }, top: { az: 0, el: 1.5 }, low: { az: -.25, el: .22 } };
     // the three views follow one another like slides; it waits while the board is held, off screen or being used from the keyboard
-    const order = Object.keys(cams), host = $('#buildCanvas').parentElement, EVERY = 5200;
+    const order = Object.keys(cams), host = $('#buildCanvas').parentElement, EVERY = 2000;
     let bench, now = order[0], timer = 0, seen = false, held = false;
-    const wait = (ms = EVERY) => { clearTimeout(timer); if (bench && seen && !held && !calm.matches) timer = setTimeout(() => show(order[(order.indexOf(now) + 1) % order.length], 2.4), ms); };
+    const wait = (ms = EVERY) => { clearTimeout(timer); if (bench && seen && !held && !calm.matches) timer = setTimeout(() => show(order[(order.indexOf(now) + 1) % order.length], 1), ms); };
     const show = (name, secs = 1.2) => { now = name; $$('[data-cam]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === name)); bench?.setView(cams[name], true, secs); wait(); };
     const calm = matchMedia('(prefers-reduced-motion:reduce)'); calm.addEventListener('change', () => wait());
     const hold = on => { if (on === held) return; held = on; wait(EVERY * 1.5); };
     $$('[data-cam]').forEach(b => { b.onclick = () => show(b.dataset.cam); b.onfocus = () => hold(b.matches(':focus-visible')); b.onblur = () => hold(false); });
     host.addEventListener('pointerdown', () => { hold(true); const off = () => { hold(false); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wait(); }, { threshold: .4 }).observe(host);
-    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: { target: [7, 0, -1], w: 76, h: 39, fit: .04, ...cams.desk }, interactive: true }, b => { bench = b; wait(); });
+    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: { target: [7, 0, -1], w: 76, h: 39, fit: .04, size: .8, ...cams.desk }, interactive: true }, b => { bench = b; wait(); });
   }
 
   /* ---- gallery: three circuits to look at; searching, sorting and likes are on gallery.html ---- */
