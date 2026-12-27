@@ -3,12 +3,13 @@
 // Each wire gets its own lane on a half-hole grid, goes around parts instead of over them, and
 // crosses other wires as little as possible. Where two must cross, one runs a layer higher.
 // An end in a breadboard hole may move to another free hole of the same strip or rail, which is
-// the same connection. A wire to something beside the breadboard, like an Arduino, goes around it and
-// runs at one height all the way. Knows nothing about three.js: boxes and points in, points out.
+// the same connection. A wire to something beside the breadboard, like an Arduino, goes around it, lies
+// on the table in between and only humps over the wires it crosses. Knows nothing about three.js: boxes and points in, points out.
 
 const CELL = 0.5;                                    // two lanes per hole
 const BEND = 3, CROSS = 7, SHARE = 60, BESIDE = 0.35, OVER_PART = 9, OVER_OWN = 2, OVER_BOARD = 14, OVER_FLAT = 45, ON_END = 60;
 const LAYER = 0.42, TABLE = 0.3, BOARD = 0.4;        // wire centre above whatever is below it
+const FALL = 0.65;                                   // how much a loose wire can climb or drop per cell
 const MARGIN = 7;                                    // how far around everything a wire may go
 
 class Heap {
@@ -104,7 +105,7 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
     run++;
     const from = open(w.a), to = open(w.b);
     const own = new Set([...w.a.spots, ...w.b.spots].map(s => s.part).filter(p => p != null));
-    const oneHeight = [...own].some(id => besideIds.has(id));      // stays at one height, so a tall part on the way would lift all of it
+    const oneHeight = [...own].some(id => besideIds.has(id));      // a loose wire goes around the parts on the board
     let gx1 = Infinity, gx2 = -Infinity, gz1 = Infinity, gz2 = -Infinity, bx1 = Infinity, bx2 = -Infinity, bz1 = Infinity, bz2 = -Infinity;
     for (const i of to) {
       const c = cellOf(w.b.spots[i]), cx = c % nx, cz = Math.floor(c / nx);
@@ -195,7 +196,6 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
       const pin = [[r.from, i], [r.to, cells.length - 1 - i]].find(([s, d]) => s.part === parts[p].id && d <= 6);
       return Math.max(ground[c], pin ? pin[0].y + 0.7 : roof[c] + BOARD);      // close to its own pin it only clears the pin
     });
-    if (besideIds.has(r.from.part) || besideIds.has(r.to.part)) return h.fill(Math.max(...h));       // one height from end to end
     // no dipping into a narrow gap just to climb out again
     for (let i = 1; i < h.length - 1; i++) {
       if (h[i] >= h[i - 1] - 0.05) continue;
@@ -205,11 +205,30 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
     }
     return h;
   };
+  const loose = r => besideIds.has(r.from.part) || besideIds.has(r.to.part);
+  /** a loose wire comes down from a step at a slant, never straight down like a wall */
+  const drape = h => {
+    for (let i = 1; i < h.length; i++) h[i] = Math.max(h[i], h[i - 1] - FALL);
+    for (let i = h.length - 2; i >= 0; i--) h[i] = Math.max(h[i], h[i + 1] - FALL);
+    return h;
+  };
   const layer = new Map(), level = new Map();                                 // level: id -> Map cell -> height
   for (const w of [...order].reverse()) {                                     // the longest stay low
     const r = routes.get(w.id);
     if (!r) continue;
     const h = heights(r);
+    if (loose(r)) {                                                            // lies on whatever is below, and humps over the wires it meets
+      drape(h);
+      for (let again = true, k = 0; again && k < 40; k++) {
+        again = false;
+        r.cells.forEach((c, i) => { for (const id of users.get(c)) { const y = level.get(id)?.get(c); if (y != null && Math.abs(y - h[i]) < LAYER - 0.02) { h[i] = y + LAYER; again = true; } } });
+        drape(h);
+      }
+      layer.set(w.id, 0);
+      r.h = h;
+      level.set(w.id, new Map(r.cells.map((c, i) => [c, h[i]])));
+      continue;
+    }
     const near = l => r.cells.some((c, i) => [...users.get(c)].some(id => level.has(id) && Math.abs(level.get(id).get(c) - h[i] - l * LAYER) < LAYER - 0.02));
     let l = 0;
     while (near(l)) l++;
@@ -219,8 +238,12 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
   }
 
   // ---- the lanes as points in the room
+  const inLine = (a, b, p) => {
+    const u = [b.x - a.x, b.y - a.y, b.z - a.z], v = [p.x - b.x, p.y - b.y, p.z - b.z];
+    return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 1e-3 * Math.hypot(...u) * Math.hypot(...v) + 1e-9;
+  };
   for (const [id, r] of routes) {
-    const { cells, h } = r;
+    const { cells, h } = r, slack = loose(r);
     const pts = cells.map((c, i) => ({ x: X(c), z: Z(c), y: h[i] }));
     // a pin that is not on the grid pulls the first straight run into line with it
     const line = (list, s) => {
@@ -235,14 +258,14 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
     const path = [];
     pts.forEach((p, i) => {
       const q = pts[i - 1];
-      if (q && Math.abs(p.y - q.y) > 0.05) path.push(p.y > q.y ? { ...q, y: p.y } : { ...p, y: q.y });      // climb before the step, come down after it
+      if (!slack && q && Math.abs(p.y - q.y) > 0.05) path.push(p.y > q.y ? { ...q, y: p.y } : { ...p, y: q.y });      // climb before the step, come down after it
       path.push(p);
     });
     const joints = [];
     for (const p of path) {
       const n = joints.length, a = joints[n - 2], b = joints[n - 1];
       if (b && Math.abs(b.x - p.x) + Math.abs(b.y - p.y) + Math.abs(b.z - p.z) < 1e-3) continue;
-      const straight = a && ['x', 'y', 'z'].filter(k => Math.abs(a[k] - b[k]) > 1e-3 || Math.abs(b[k] - p[k]) > 1e-3).length < 2;
+      const straight = a && slack ? inLine(a, b, p) : a && ['x', 'y', 'z'].filter(k => Math.abs(a[k] - b[k]) > 1e-3 || Math.abs(b[k] - p[k]) > 1e-3).length < 2;
       if (straight) joints[n - 1] = p; else joints.push(p);
     }
     const plain = r.from.key && r.to.key && joints.length === 2 && Math.abs(joints[0].y - topY - BOARD) < 0.01 && Math.abs(joints[1].y - topY - BOARD) < 0.01;

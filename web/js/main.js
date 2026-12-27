@@ -1305,10 +1305,10 @@ function createWire(a, b, opts = {}) {
   refreshPickLists();
   return w;
 }
-/** a lead to a part off the board (a supply post): a loose cable */
-function cableCurve(p0, p3, out0 = UP, out3 = UP) {
+/** a lead to a part off the board (a supply post): a loose cable. rise: how high it goes above its higher end */
+function cableCurve(p0, p3, out0 = UP, out3 = UP, rise = 0) {
   const d = Math.hypot(p3.x - p0.x, p3.z - p0.z);
-  const h = THREE.MathUtils.clamp(1.0 + d * 0.16, 1.4, 12);
+  const h = rise ? rise / 0.75 : THREE.MathUtils.clamp(1.0 + d * 0.16, 1.4, 12);
   return new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(out0, h), p3.clone().addScaledVector(out3, h), p3);
 }
 /** which way a cable sets off from an end: straight up, or on along the leads of the 9 V battery */
@@ -1350,10 +1350,10 @@ function runInside(p0, p3, x1, x2, z1, z2) {
 /** a jumper whose run crosses a part is bent up and over it, so no wire ever cuts through a body.
  *  Resistors are the exception: a real jumper slides underneath their raised body, so a flat
  *  run at normal jumper height already clears the resistor without arcing over it. */
-function liftOver(p0, p3) {
+function liftOver(p0, p3, own = []) {
   let top = -Infinity;
   for (const part of parts.values()) {
-    if (isBreadboardType(part.type) || (part.type === 'resistor' && part.mount)) continue;
+    if (isBreadboardType(part.type) || (part.type === 'resistor' && part.mount) || own.includes(part.id)) continue;
     const b = templates[part.type] && boxOf(part);
     if (!b) continue;
     part.group.updateWorldMatrix(true, false);         // the box already has the model's own scale in it
@@ -1369,9 +1369,15 @@ function liftOver(p0, p3) {
   }
   return top > -Infinity ? top - Math.max(p0.y, p3.y) + 0.45 : JUMPER_LIFT;
 }
-function wireCurve(p0, p3, flat, a, b) { return flat ? jumperCurve(p0, p3, liftOver(p0, p3)) : cableCurve(p0, p3, wayOut(a), b ? wayOut(b) : UP); }
+function wireCurve(p0, p3, flat, a, b) {
+  if (flat) return jumperCurve(p0, p3, liftOver(p0, p3));
+  const own = [a, b].filter(e => e?.kind === 'pin').map(e => e.part);
+  if (own.some(id => parts.get(id)?.type === 'battery')) return cableCurve(p0, p3, wayOut(a), b ? wayOut(b) : UP);
+  // a wire that is not held up by anything stays low: just enough to come out of the socket and clear the parts on its way
+  return cableCurve(p0, p3, UP, UP, Math.min(12, Math.max(liftOver(p0, p3, own), 1.1 + 0.03 * p0.distanceTo(p3))));
+}
 /** a custom-routed wire: a smooth, bendable polyline through the endpoints and route joints */
-function routedCurve(points) {
+function routedCurve(points, bend = 0.5) {
   const pts = [];
   for (const p of points) {
     if (!pts.length || p.distanceTo(pts[pts.length - 1]) > 1e-4) pts.push(p.clone());
@@ -1384,7 +1390,7 @@ function routedCurve(points) {
     const prev = pts[i - 1], p = pts[i], next = pts[i + 1];
     const vin = p.clone().sub(prev), vout = next.clone().sub(p);
     const lin = vin.length(), lout = vout.length();
-    const r = Math.min(0.5, lin * 0.45, lout * 0.45);
+    const r = Math.min(bend, lin * 0.45, lout * 0.45);
     const a = p.clone().addScaledVector(vin.divideScalar(lin), -r);
     const b = p.clone().addScaledVector(vout.divideScalar(lout), r);
     if (cur.distanceTo(a) > 1e-5) path.add(new THREE.LineCurve3(cur, a));
@@ -1411,7 +1417,7 @@ function buildWire(w) {
   const p0 = epWorld(w.a), p3 = epWorld(w.b);
   const flat = w.a.kind === 'hole' && w.b.kind === 'hole';
   const routed = w.joints.length > 0;
-  if (routed) w.curve = routedCurve([p0, ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3]);
+  if (routed) w.curve = routedCurve([p0, ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3], flat ? 0.5 : 1.2);      // a loose wire turns in a wider bend
   else w.curve = wireCurve(p0, p3, flat, w.a, w.b);
   w.length = w.curve.getLength();
   w.mesh.geometry.dispose();
@@ -5049,7 +5055,7 @@ document.getElementById('diagram-sample').onclick = () => {
 let viewBefore = '3d';
 stage = createAnimate({
   parts, wires, camera, controls, canvas: renderer.domElement, toast,
-  render: () => composer.render(),
+  render: () => { fitNear(true); composer.render(); },
   isBoard: isBreadboardType,
   title: () => document.getElementById('doc-title')?.value,
   before() {
@@ -5073,6 +5079,23 @@ stage = createAnimate({
 let camTween = null;
 const clock = new THREE.Clock();
 let smokeTimer = 0;
+// The graphics card tells near from far most finely when nothing in front of the camera is left out of the sum: with a
+// fixed near limit, surfaces that almost touch (a board and its print) flicker from far away. So the limit follows the view.
+const nearBox = new THREE.Box3(), nearFrom = new THREE.Vector3(Infinity);
+let nearWait = 0;
+function fitNear(now = false) {
+  if (view === 'flat') return;
+  if (!now && --nearWait > 0 && !stage?.on && !drag && !jointDrag && !placing && nearFrom.equals(camera.position)) return;
+  nearWait = 10;
+  nearFrom.copy(camera.position);
+  let gap = camera.position.y;                        // down to the table
+  for (const p of parts.values()) { if (gap <= 1) break; gap = Math.min(gap, nearBox.setFromObject(p.group).distanceToPoint(camera.position)); }
+  for (const w of wires.values()) { if (gap <= 1) break; gap = Math.min(gap, nearBox.setFromObject(w.mesh).distanceToPoint(camera.position)); }
+  const t = Math.tan(camera.fov * Math.PI / 360), near = Math.max(LENS_3D.near, gap * 0.65 / Math.hypot(1, t, t * camera.aspect));
+  if (Math.abs(near - camera.near) < camera.near * 0.08) return;
+  camera.near = near;
+  camera.updateProjectionMatrix();
+}
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
@@ -5163,6 +5186,7 @@ function animate() {
   controls.update();
   guideTick();
   sizeWireHandles();
+  fitNear();
   composer.render();
   stage?.drawn();
   peers?.tick(dt, view, !!stage?.on);
@@ -5683,6 +5707,7 @@ function snapshotGalleryState(state) {
     const wide = renderer.domElement.width, tall = renderer.domElement.height;
     const draw = color => {
       scene.background.copy(color);
+      fitNear(true);
       composer.render();
       const c = Object.assign(document.createElement('canvas'), { width: wide, height: tall }), g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(renderer.domElement, 0, 0);
@@ -6238,6 +6263,8 @@ async function boot() {
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);
+    // the edge of a printed board starts a hair below its face: draw it as if it were a little further back
+    gltf.scene.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.name === 'FR4_Edge') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); });
     templates[type] = { scene: gltf.scene, box: new THREE.Box3().setFromObject(gltf.scene) };
   }));
   let state = null;

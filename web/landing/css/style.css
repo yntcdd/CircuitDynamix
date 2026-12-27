@@ -115,17 +115,17 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 .phone .shutter{position:absolute;left:50%;bottom:8%;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#e4e6e6;border:4px solid #fff;box-shadow:0 0 0 3px #aeb4b5}
 .turn .view3{color:var(--ink)}#diagram .turn .view3 p{color:var(--ink)}
 #diagram .turn .view3 p{color:var(--ink)}
-.bill{color:var(--ink)}.bill ul{list-style:none;margin:0;padding:0}
+.bill{color:var(--ink);width:max-content;max-width:100%;margin-inline:auto}#diagram .bill p{text-align:center}.bill ul{list-style:none;margin:0;padding:0}
 .bill li{display:grid;grid-template-columns:44px 34px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0}.bill li img{width:44px;height:36px;object-fit:contain}.bill .id{font-weight:700}
 #diagram .bill p{margin:14px 0 0;font-weight:700;color:var(--ink)}
 @media(max-width:1000px){.turn{grid-template-columns:repeat(2,minmax(0,1fr))}.turn .made{grid-column:1/-1}.turn .made .view3{min-height:clamp(260px,48vw,460px)}}
-@media(max-width:680px){.turn{grid-template-columns:minmax(0,1fr)}.bill{width:max-content;max-width:100%;margin-inline:auto}#diagram .bill p{text-align:center}.turn .made .view3{min-height:62vw}}
+@media(max-width:680px){.turn{grid-template-columns:minmax(0,1fr)}.turn .made .view3{min-height:62vw}}
 
 .take{display:flex;flex-wrap:wrap;gap:12px}
 /* scrolling past turns the phone upright and lets the big picture settle */
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
 .phone{animation:upright linear both;animation-timeline:view();animation-range:entry 0% cover 48%}
-.pals{view-timeline:--pals block;perspective:900px}
+.pals{view-timeline:--pals block;perspective:900px}.pals:not(:has(img)){display:block;text-align:center}
 .pals img{animation:pushed cubic-bezier(.2,.7,.3,1) both;animation-timeline:--pals;animation-range:cover 10% cover 44%}.pals img:first-child{--side:-1}
 .pals h2{backface-visibility:hidden;animation:flipped cubic-bezier(.3,.1,.3,1) both;animation-timeline:--pals;animation-range:cover 20% cover 50%}}}
 @keyframes upright{from{transform:translateY(46px) rotate(-9deg)}to{transform:none}}
