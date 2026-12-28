@@ -116,7 +116,7 @@ export function normalizeState(raw, ctx) {
     }
     wires.push({
       id, a, b, color: typeof w.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(w.color) ? w.color : '#2e9e44',
-      ...(w.plugs === true ? { plugs: true } : {}),
+      ...(w.plugs === true ? { plugs: true } : {}), ...(w.soft === true ? { soft: true } : {}),
       ...(joints.length ? { joints } : {}),
     });
   }

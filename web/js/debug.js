@@ -30,7 +30,7 @@ export function findProblems(d) {
     return find;
   };
   const used = new Set(real.flatMap(p => Object.keys(p.pins).map(pin => pinKey(p, pin))));
-  const out = [], add = (level, item, text, tip = '', pins = []) => out.push({ level, ...item, text, tip, pins });
+  const out = [], add = (level, item, text, tip = '', pins = [], loose = false) => out.push({ level, ...item, text, tip, pins, loose });      // loose: the Fix button removes it
 
   // ---- wires
   const rail = ep => ep.kind === 'hole' && /^[NF][pn]\d/.test(ep.hole);
@@ -40,9 +40,9 @@ export function findProblems(d) {
     if (a === b) { add('extra', item, 'Both ends are already joined by the breadboard, so this wire does nothing.', 'Remove it, or move one end to another strip.'); return; }
     const find = join(ends.filter((_, k) => k !== i)), reach = new Set([...used].map(find));
     const la = reach.has(find(a)), lb = reach.has(find(b));
-    if (!la && !lb) add('bad', item, 'Loose wire: neither end reaches a part.', 'Move its ends to the parts it should join, or remove it.');
+    if (!la && !lb) add('bad', item, 'Loose wire: neither end reaches a part.', 'Move its ends to the parts it should join, or remove it.', [], true);
     else if ((!la || !lb) && rail(w.a) && rail(w.b)) add('extra', item, 'It links two power rails, but nothing uses the second one yet.');
-    else if (!la || !lb) add('bad', item, 'Loose wire: one end leads nowhere.', 'Move that end to the strip of the part it should join.');
+    else if (!la || !lb) add('bad', item, 'Loose wire: one end leads nowhere.', 'Move that end to the strip of the part it should join.', [], true);
     else if (join(kept)(a) === join(kept)(b)) add('extra', item, 'Other wires already make this connection, so this one is not needed.');
     kept.push([a, b]);
   });
@@ -54,7 +54,7 @@ export function findProblems(d) {
   for (const p of real) {
     const item = { kind: 'part', id: p.id }, r = p.reading ?? {}, pins = Object.keys(p.pins), source = d.isSource(p);
     const joined = pin => members.get(at(p, pin)).size > 1;
-    if (!pins.some(joined)) { add('bad', item, 'Not connected to any other part.', 'Wire its legs into the circuit, or remove it.'); continue; }
+    if (!pins.some(joined)) { add('bad', item, 'Not connected to any other part.', 'Wire its legs into the circuit, or remove it.', [], true); continue; }
     if (p.burnt) { add('bad', item, 'Burned out by too much current.', 'Replace it, and put a resistor in its path.'); continue; }
     if (p.blown) { add('bad', item, 'The fuse has blown.', 'Find what drew too much current, then replace the fuse.'); continue; }
     if (r.shorted || (source && pins.length === 2 && at(p, pins[0]) === at(p, pins[1]))) { add('bad', item, 'Short circuit: + and − are joined with nothing in between.', 'Remove the wire that joins them directly.'); continue; }
@@ -64,7 +64,7 @@ export function findProblems(d) {
     let need = NEEDS[p.type] ?? (d.isBoard(p) ? (pins.filter(joined).length < 2 ? [['gnd']] : []) : pins.length === 2 ? pins.map(x => [x]) : power ? power.map(x => [x]) : []);
     if (d.display(p.type) && p.pins.sda) need = [['vcc'], ['gnd'], ['sda'], ['scl']];
     const open = need.map(g => g.filter(x => p.pins[x])).filter(g => g.length && !g.some(joined));
-    if (open.length) { add('bad', item, open.length > 1 ? 'These legs are not connected:' : 'This leg is not connected:', 'Join it to the rest of the circuit.', open.map(g => d.pinName(p, g[0]))); continue; }
+    if (open.length) { add('bad', item, open.length > 1 ? 'These legs are not connected:' : 'This leg is not connected:', 'Join it to the rest of the circuit.', open.map(g => d.pinName(p, g[0])), pins.length === 2 && !source); continue; }
     if (levers && !Array.from({ length: levers }, (_, k) => joined(String(k + 1)) && joined(String(2 * levers - k))).some(Boolean)) { add('bad', item, 'No switch in this box is connected on both sides.', 'Wire the two legs of the same lever.'); continue; }
 
     const groups = need.length > 1 && !power ? need : null;
@@ -90,7 +90,7 @@ export function findProblems(d) {
 }
 
 export function createDebug(d) {
-  const $ = id => document.getElementById(id), panel = $('debug-panel'), btn = $('btn-debug'), list = $('debug-list'), sum = $('debug-sum');
+  const $ = id => document.getElementById(id), panel = $('debug-panel'), btn = $('btn-debug'), list = $('debug-list'), sum = $('debug-sum'), fix = $('debug-fix');
   if (!panel || !btn) return { refresh() {}, close() {}, open() {}, problems: () => [] };
   const TITLES = { bad: 'Needs fixing', off: 'Off right now', extra: 'Not needed' };
   const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -104,6 +104,8 @@ export function createDebug(d) {
     const bad = found.filter(f => f.level === 'bad'), any = d.live().some(p => !d.isBreadboard(p)) || d.wires.size > 0;
     sum.textContent = !any ? 'There is nothing to check yet. Add some parts first.' : bad.length ? 'Click a line to see it on the table. The list updates as you fix things.' : 'No loose wires, and every part is connected.';
     sum.className = any && !bad.length ? 'good' : '';
+    const loose = found.filter(f => f.loose).length;
+    fix.hidden = !loose; fix.querySelector('.n').textContent = loose;
     const held = list.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     list.replaceChildren();
     for (const level of ['bad', 'off', 'extra']) {
@@ -130,6 +132,14 @@ export function createDebug(d) {
   }
   const set = on => { if (panel.hidden === !on) return; if (on) d.onOpen?.(); panel.hidden = !on; drawn = null; document.body.classList.toggle('debug-open', on); btn.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); };
   const open = () => { set(true); refresh(); $('debug-title').focus({ preventScroll: true }); }, close = () => set(false);
+  fix.onclick = () => {
+    const loose = findProblems(d).filter(f => f.loose);
+    if (!loose.length || !d.remove(loose)) return;
+    // a wire that went to one of those parts now leads nowhere
+    for (let more; (more = findProblems(d).filter(f => f.loose && f.kind === 'wire')).length;) d.remove(more, true);
+    d.removed();
+    $('debug-title').focus({ preventScroll: true });
+  };
   btn.onclick = () => (panel.hidden ? open() : close());
   $('debug-close').onclick = () => { close(); btn.focus(); };
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } });

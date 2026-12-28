@@ -1333,7 +1333,8 @@ function createWire(a, b, opts = {}) {
     return e;
   });
   scene.add(mesh);
-  const w = { id, a, b, color, plugs, joints: cleanJoints(opts.joints), mesh, ends, curve: null, length: 0, flow: newFlow(), flowOn: false };
+  const w = { id, a, b, color, plugs, soft: !!opts.soft, joints: cleanJoints(opts.joints), mesh,      // soft: bent by hand, so it flows through its joints; tidied wires keep square corners
+    ends, curve: null, length: 0, flow: newFlow(), flowOn: false };
   wires.set(id, w);
   buildWire(w);
   refreshPickLists();
@@ -1435,6 +1436,27 @@ function routedCurve(points, bend = 0.5) {
   if (cur.distanceTo(last) > 1e-5) path.add(new THREE.LineCurve3(cur, last));
   return path;
 }
+/** one flowing curve through all the points, without a straight stretch or a corner: how a real wire bends.
+ *  It leaves both ends along out0 and out3, and never dips below or swings above the points it runs between. */
+function smoothCurve(points, out0 = UP, out3 = UP) {
+  const p = points.filter((q, i) => !i || q.distanceTo(points[i - 1]) > 1e-3), n = p.length - 1, path = new THREE.CurvePath();
+  if (n < 1) { path.add(new THREE.LineCurve3(points[0], points[points.length - 1].clone().addScaledVector(UP, 1e-3))); return path; }
+  const gap = p.slice(1).map((q, i) => q.distanceTo(p[i])), t = gap.map(Math.sqrt);              // close joints turn tighter than far ones
+  const slope = p.slice(1).map((q, i) => q.clone().sub(p[i]).divideScalar(t[i]));
+  const way = p.map((_, i) => {
+    if (!i || i === n) return null;
+    const a = slope[i - 1], b = slope[i], m = a.clone().multiplyScalar(t[i]).addScaledVector(b, t[i - 1]).divideScalar(t[i - 1] + t[i]);
+    m.y = a.y * b.y <= 0 ? 0 : Math.sign(m.y) * Math.min(Math.abs(m.y), 3 * Math.abs(a.y), 3 * Math.abs(b.y));
+    return m;
+  });
+  const rise = d => Math.min(d * 0.4, 4);
+  for (let i = 0; i < n; i++) {
+    const a = i ? p[i].clone().addScaledVector(way[i], t[i] / 3) : p[0].clone().addScaledVector(out0, rise(gap[0]));
+    const b = i < n - 1 ? p[i + 1].clone().addScaledVector(way[i + 1], -t[i] / 3) : p[n].clone().addScaledVector(out3, rise(gap[n - 1]));
+    path.add(new THREE.CubicBezierCurve3(p[i], a, b, p[i + 1]));
+  }
+  return path;
+}
 /** the world points a wire passes through: start, each route joint, end */
 function wireRoutePoints(w) {
   return [epWorld(w.a), ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), epWorld(w.b)];
@@ -1444,26 +1466,56 @@ function wireRouteMidpoints(w) {
   if (!w.curve) return [];
   const count = w.joints.length + 1;
   const out = [];
-  for (let k = 0; k < count; k++) out.push({ index: k, pos: w.curve.getPointAt((k + 0.5) / count) });
+  for (let k = 0; k < count; k++) out.push({ index: k, pos: w.spans?.length === count ? w.spans[k].getPointAt(0.5) : w.curve.getPointAt((k + 0.5) / count) });
   return out;
+}
+/** when an end of a wire moves with its part or board, the joints go along: all of them the same way when both ends move,
+ *  and more the nearer they are to it when one end stays. Always worked out from where they last were put by hand,
+ *  so a part that is moved back brings every joint back to its place. */
+function carryJoints(w, p0, p3) {
+  if (!w.joints.length) { w.base = null; return; }
+  const now = JSON.stringify(w.joints);
+  if (now !== w.base?.made) {
+    const joints = w.joints.map(j => ({ ...j })), line = [p0, ...joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3];
+    let sum = 0; const run = line.slice(1).map((p, i) => (sum += p.distanceTo(line[i])));
+    w.base = { p0: p0.clone(), p3: p3.clone(), joints, share: joints.map((_, i) => run[i] / (sum || 1)), made: now };
+    return;
+  }
+  const b = w.base, d0 = p0.clone().sub(b.p0), d3 = p3.clone().sub(b.p3), was = b.p3.clone().sub(b.p0), is = p3.clone().sub(p0);
+  // both ends moved and are as far apart as before: the wire was moved and turned as a whole
+  const len = Math.hypot(was.x, was.z), turned = d0.lengthSq() > 1e-6 && d3.lengthSq() > 1e-6 && len > 0.5 && Math.abs(Math.hypot(is.x, is.z) - len) < 0.05;
+  const cos = turned ? (was.x * is.x + was.z * is.z) / (len * len) : 1, sin = turned ? (was.x * is.z - was.z * is.x) / (len * len) : 0;
+  w.joints = b.joints.map((j, i) => {
+    const u = b.share[i], y = j.y + d0.y + (d3.y - d0.y) * u, x = j.x - b.p0.x, z = j.z - b.p0.z;
+    return cleanJoint(turned ? { x: p0.x + x * cos - z * sin, y, z: p0.z + x * sin + z * cos } : { x: j.x + d0.x + (d3.x - d0.x) * u, y, z: j.z + d0.z + (d3.z - d0.z) * u }) ?? j;
+  });
+  b.made = JSON.stringify(w.joints);
+}
+/** the soft part of a jumper cable: up out of one plug, over in one curve and down into the other */
+function cableTube(a, b, joints) {
+  const outs = [wayOut(a), wayOut(b)].map(o => o.clone().normalize());
+  const [q0, q3] = [a, b].map((ep, i) => epWorld(ep).clone().addScaledVector(outs[i], PLUG - 0.05)), d = q0.distanceTo(q3);
+  const own = [a, b].filter(e => e.kind === 'pin').map(e => e.part), rise = Math.min(14, Math.max(liftOver(q0, q3, own), 1.5 + 0.09 * d));
+  const tube = joints.length ? smoothCurve([q0, ...joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), q3], outs[0], outs[1]) : cableCurve(q0, q3, outs[0], outs[1], rise);
+  return { tube, outs, q0, q3, rise };
 }
 function buildWire(w) {
   const p0 = epWorld(w.a), p3 = epWorld(w.b);
+  carryJoints(w, p0, p3);
   const flat = w.a.kind === 'hole' && w.b.kind === 'hole';
-  const routed = w.joints.length > 0;
-  if (routed) w.curve = routedCurve([p0, ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3], flat ? 0.5 : 1.2);      // a loose wire turns in a wider bend
+  const routed = w.joints.length > 0, soft = routed && (w.soft || w.plugs), through = w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z));
+  if (soft) w.curve = smoothCurve([p0, ...through, p3], wayOut(w.a), wayOut(w.b));
+  else if (routed) w.curve = routedCurve([p0, ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3], flat ? 0.5 : 1.2);      // a loose wire turns in a wider bend
   else w.curve = wireCurve(p0, p3, flat, w.a, w.b);
   let tube = w.curve;
-  if (w.plugs) {            // up out of one plug, over and down into the other; the current still runs from hole to hole
-    const outs = [wayOut(w.a), wayOut(w.b)].map(o => o.clone().normalize());
-    const [q0, q3] = [p0, p3].map((p, i) => p.clone().addScaledVector(outs[i], PLUG - 0.05)), d = q0.distanceTo(q3);
-    const own = [w.a, w.b].filter(e => e.kind === 'pin').map(e => e.part);
-    tube = routed ? routedCurve([q0, q0.clone().addScaledVector(outs[0], 1.1), ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), q3.clone().addScaledVector(outs[1], 1.1), q3], 1.6)
-      : cableCurve(q0, q3, outs[0], outs[1], Math.min(14, Math.max(liftOver(q0, q3, own), 1.5 + 0.09 * d)));
+  if (w.plugs) {            // the current still runs from hole to hole
+    const { outs, q0, q3, ...soft } = cableTube(w.a, w.b, w.joints);
+    tube = soft.tube;
     w.curve = new THREE.CurvePath();
     w.curve.curves.push(new THREE.LineCurve3(p0, q0), ...(tube.curves ?? [tube]), new THREE.LineCurve3(q3, p3));
     w.ends.forEach((e, i) => e.quaternion.setFromUnitVectors(UP, outs[i]));
   }
+  w.spans = soft ? tube.curves : null;              // one stretch between every two points, for the handles in between
   w.length = w.curve.getLength();
   w.mesh.geometry.dispose();
   const segs = routed ? Math.max(48, Math.min(360, Math.round(w.length * 4) + 32))
@@ -1555,7 +1607,7 @@ preview.visible = false;
 scene.add(preview);
 function wiringCurve(fromEp, target, joints = []) {
   const p0 = epWorld(fromEp);
-  if (joints.length) return routedCurve([p0, ...joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), target]);
+  if (joints.length) return smoothCurve([p0, ...joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), target], wayOut(fromEp));
   return wireCurve(p0, target, fromEp.kind === 'hole', fromEp);
 }
 function updatePreview(target) {
@@ -3111,7 +3163,7 @@ function startGroupDrag(point) {
       const ep = w[k], carried = ep.kind === 'pin' ? rides(ep.part) : ids.has(ep.board);
       return { k, ep, carried, from: !carried && own && ep.kind === 'hole' ? epWorld(ep) : null };
     });
-    if (ends.some(n => n.carried || n.from)) lines.push({ w, ends, joints: w.joints.map(j => ({ ...j })) });
+    if (ends.some(n => n.carried || n.from)) lines.push({ w, ends });
   }
   const board = parts.get(roots.find(p => p.mount != null)?.mount ?? lines.flatMap(l => l.ends).find(n => n.from)?.ep.board);
   groupDrag = {
@@ -3133,7 +3185,7 @@ function moveGroup(commit) {
   } else if (!commit) return;
   const how = { ignore: new Set(gd.roots.map(r => r.part.id)), beside: true };
   for (const r of gd.roots) placePart(r.part, r.x + gd.dx, r.z + gd.dz, commit, how);
-  for (const { w, ends, joints } of gd.lines) {
+  for (const { w, ends } of gd.lines) {
     // a selected wire takes its ends along to the matching holes; if one would miss the board, both stay
     const next = ends.map(n => {
       if (!n.from) return n.ep;
@@ -3148,8 +3200,6 @@ function moveGroup(commit) {
     });
     const ok = next.every(Boolean);
     ends.forEach((n, i) => { w[n.k] = ok ? next[i] : n.ep; });
-    const along = ok && ends.every(n => n.carried || n.from);
-    w.joints = joints.map(j => (along ? { x: j.x + gd.dx, y: j.y, z: j.z + gd.dz } : { ...j }));
   }
   updateAllWires();
   for (const h of groupHelpers) h.update();
@@ -3585,9 +3635,9 @@ inspectorEl.addEventListener('click', e => {
       const pts = wireRoutePoints(w);
       let best = 0, bestD = -1;
       for (let k = 0; k < pts.length - 1; k++) { const d = pts[k].distanceTo(pts[k + 1]); if (d > bestD) { bestD = d; best = k; } }
-      const pos = w.curve.getPointAt((best + 0.5) / (pts.length - 1));
+      const pos = wireRouteMidpoints(w)[best].pos;
       const j = cleanJoint({ x: pos.x, y: Math.max(0.35, pos.y), z: pos.z });
-      if (j) w.joints.splice(best, 0, j);
+      if (j) { w.joints.splice(best, 0, j); w.soft = true; }
       buildWire(w); refreshWireHandles(); renderInspector(); save();
     }
     if (t.dataset.act === 'clearjoints') { if (w.joints.length) { pushUndo(); w.joints = []; buildWire(w); refreshWireHandles(); renderInspector(); save(); } }
@@ -4003,7 +4053,7 @@ function completeWire(a, b) {
     previewMat.color.set(0x1e88e5);
     previewMat.emissive.set(0x1e88e5);
   }
-  const w = addWire(a, b, { color: usedTool ? wireToolColor : undefined, plugs: usedTool === 'cable', joints });
+  const w = addWire(a, b, { color: usedTool ? wireToolColor : undefined, plugs: usedTool === 'cable', soft: joints.length > 0, joints });
   if (w) { blip(760, 0.06, 'sine', 0.05); }
   renderInspector();
 }
@@ -4039,7 +4089,7 @@ function startJointPointer(hh, e) {
     const j = cleanJoint({ x: mid.pos.x, y: Math.max(0.35, mid.pos.y), z: mid.pos.z });
     if (!j) { undoStack.pop(); return; }
     w.joints.splice(index, 0, j);
-    inserted = true;
+    w.soft = inserted = true;
     buildWire(w);
     refreshWireHandles();
     renderInspector();
@@ -4065,7 +4115,7 @@ function moveJointPointer(e) {
   if (!jd.moved && Math.hypot(e.clientX - jd.startX, e.clientY - jd.startY) < 3) return;
   if (!jd.moved) {
     jd.moved = true;
-    if (!jd.inserted) pushUndo();
+    if (!jd.inserted) { pushUndo(); w.soft = true; }
     // a new bend goes the way it is first pulled: up or down lifts it, sideways slides it over the board
     else if (view !== 'flat' && viewTilt() > 0.4 && Math.abs(e.clientY - jd.startY) > Math.abs(e.clientX - jd.startX)) jd.lift = jd.vertical = true;
   }
@@ -4524,7 +4574,7 @@ function serialize() {
       };
     }),
     wires: [...wires.values()].map(w => ({
-      id: w.id, a: w.a, b: w.b, color: w.color, ...(w.plugs ? { plugs: true } : {}),
+      id: w.id, a: w.a, b: w.b, color: w.color, ...(w.plugs ? { plugs: true } : {}), ...(w.soft && w.joints.length ? { soft: true } : {}),
       ...(w.joints?.length ? { joints: w.joints.map(j => ({ x: +j.x.toFixed(3), y: +j.y.toFixed(3), z: +j.z.toFixed(3) })) } : {}),
     })),
   };
@@ -4608,7 +4658,7 @@ function addCircuit(raw) {
   const ok = ep => (ep.kind === 'hole' ? parts.has(ep.board) && holeByKey.has(ep.hole) : parts.get(ep.part)?.pins[ep.pin]);
   for (const w of state.wires ?? []) {
     const a = moved(w.a), b = moved(w.b);
-    if (ok(a) && ok(b)) createWire(a, b, { color: w.color, plugs: w.plugs, joints: (w.joints ?? []).map(j => ({ x: j.x + dx, y: j.y, z: j.z + dz })) });
+    if (ok(a) && ok(b)) createWire(a, b, { color: w.color, plugs: w.plugs, soft: w.soft, joints: (w.joints ?? []).map(j => ({ x: j.x + dx, y: j.y, z: j.z + dz })) });
   }
   refreshPickLists();
   runSim();
@@ -4701,8 +4751,7 @@ function tidyAllWires() {
   const loops = w => w.a.kind === 'hole' && w.b.kind === 'hole' && strip(w.a) === strip(w.b);      // both ends in one strip: leave them be
   const solid = live.filter(p => !isBreadboardType(p.type)).map(p => ({ id: p.id, onBoard: p.mount != null, ...boxOnBench(p) }));
   // the loose leads first: each hangs in one free curve to the nearest open hole of its strip, and the others keep out of those holes
-  const free = new Map(), all = [...wires.values()].filter(w => !w.plugs);      // a jumper cable is soft: it hangs as it is
-  for (const w of wires.values()) if (w.plugs) for (const ep of [w.a, w.b]) if (ep.kind === 'hole') legs.push(`${ep.board}|${ep.hole}`);
+  const free = new Map(), all = [...wires.values()].filter(w => !w.plugs), cables = [...wires.values()].filter(w => w.plugs);
   for (const w of all) if (loops(w)) for (const ep of [w.a, w.b]) legs.push(`${ep.board}|${ep.hole}`);
   for (const w of all) {
     if (!hasLeads(w.a) && !hasLeads(w.b)) continue;
@@ -4716,6 +4765,34 @@ function tidyAllWires() {
     };
     free.set(w.id, { a: near(w.a, w.b), b: near(w.b, w.a), joints: [] });
   }
+  // a jumper cable stays curved: it loses its bends and hangs in one arc between the closest open holes of its strips,
+  // and where it would touch another cable it goes over it
+  const at = (ep, k) => (ep.kind === 'pin' ? ep : { kind: 'hole', board: ep.board, hole: k.hole });
+  const hung = [], tight = d => (d < 4 ? 4 + 2 * (4 - d) : d);              // plugs that stand too close bend the cable hard
+  const placed = cables.map(w => {
+    const [A, B] = [w.a, w.b].map(ep => {
+      const { spots, now } = end(ep, loops(w)), open = spots.filter(s => !s.key || (!legs.includes(s.key) && !solid.some(b => b.onBoard && s.x > b.x1 - 0.4 && s.x < b.x2 + 0.4 && s.z > b.z1 - 0.4 && s.z < b.z2 + 0.4)));
+      return open.length && !loops(w) ? open : [spots[now]];
+    });
+    let best = null;
+    for (const a of A) for (const b of B) { const d = tight(Math.hypot(a.x - b.x, a.z - b.z)); if (a.key !== b.key || !a.key) if (!best || d < best.d - 1e-6) best = { a, b, d }; }
+    best ??= { a: A[0], b: B[0], d: 0 };
+    for (const s of [best.a, best.b]) if (s.key) legs.push(s.key);
+    return { w, ...best };
+  });
+  for (const { w, a, b } of placed.sort((p, q) => p.d - q.d || p.w.id - q.w.id)) {      // the short ones stay low
+    const ends = [at(w.a, a), at(w.b, b)];
+    let joints = [], line;
+    for (let up = 0; up < 9; up++) {
+      const c = cableTube(...ends, joints);
+      line = c.tube.getPoints(c.tube.curves ? 24 : 48);
+      if (!hung.some(other => line.some(p => other.some(q => p.distanceToSquared(q) < 0.36)))) break;
+      const top = c.q0.clone().add(c.q3).multiplyScalar(0.5);
+      joints = cleanJoints([{ x: top.x, y: Math.max(c.q0.y, c.q3.y) + c.rise + 0.8 * (up + 1), z: top.z }]);
+    }
+    hung.push(line);
+    free.set(w.id, { a, b, joints });
+  }
   const plan = tidyWires({
     topY: layout.topY, legs,
     boards: live.filter(p => isBreadboardType(p.type)).map(boxOnBench),
@@ -4727,8 +4804,8 @@ function tidyAllWires() {
     const r = free.get(w.id) ?? plan.get(w.id);
     if (!r) continue;
     const at = (ep, k) => (ep.kind === 'pin' ? ep : { kind: 'hole', board: ep.board, hole: k.hole });
-    const next = { a: at(w.a, r.a), b: at(w.b, r.b), joints: cleanJoints(r.joints) };
-    if (!sameEp(next.a, w.a) || !sameEp(next.b, w.b) || JSON.stringify(next.joints) !== JSON.stringify(cleanJoints(w.joints))) moved.push([w, next]);
+    const next = { a: at(w.a, r.a), b: at(w.b, r.b), joints: cleanJoints(r.joints), soft: false, base: null };
+    if (!sameEp(next.a, w.a) || !sameEp(next.b, w.b) || (w.soft && w.joints.length) || JSON.stringify(next.joints) !== JSON.stringify(cleanJoints(w.joints))) moved.push([w, next]);
   }
   if (!moved.length) { toast('Your wires are already tidy.', 'good'); return; }
   pushUndo();
@@ -4761,6 +4838,14 @@ debug = createDebug({
     return h && /^[a-j]\d+$/.test(h.key) ? h.key : '';
   },
   blinking: () => !!simClock,
+  /** takes these wires and parts away, as one step to undo; same: still part of the step before */
+  remove(items, same = false) {
+    if (simMode) return false;
+    if (!same) { cancelModes(); select(null); pushUndo(); }
+    for (const { kind, id } of items) { const it = (kind === 'wire' ? wires : parts).get(id); if (it) (kind === 'wire' ? removeWire : removePart)(it); }
+    return true;
+  },
+  removed() { runSim(); toast('Loose wires and parts removed. Ctrl+Z to undo.'); },
   look(item) {
     if (view === '2d') return;
     const at = new THREE.Vector3();
