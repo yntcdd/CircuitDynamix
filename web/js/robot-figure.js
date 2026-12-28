@@ -134,13 +134,13 @@ export function createFigure() {
    * x, y, z: where its feet are; az: where it looks; phase, stride (0 to 1), run (0 to 1), go: its steps, and their direction as seen by itself;
    * hands: how high its hands work, reach: 0 swinging along, 1 at work, held: how each hand holds, open: how far they are open;
    * fun: arms up for joy, wave: one hand says hello, tap: the same hand reaches up to press something in front of it,
-   * sit: 1 is sitting on an edge at height y with its legs hanging down, real: seconds, for what moves by itself, flash: eyes wide open
+   * sit: 1 is sitting on an edge at height y with its legs hanging down, tuck: 1 is rolled up in the air, crouch: 1 is deep in its knees, real: seconds, for what moves by itself, flash: eyes wide open
    */
-  function stand({ x = 0, y = 0, z = 0, az = 0, phase = 0, stride = 0, run = 0, go = AHEAD, hands = 6, reach = 0, held = NONE, open = 1, fun = 0, wave = 0, tap = 0, sit = 0, real = 0, flash = 0 }) {
+  function stand({ x = 0, y = 0, z = 0, az = 0, phase = 0, stride = 0, run = 0, go = AHEAD, hands = 6, reach = 0, held = NONE, open = 1, fun = 0, wave = 0, tap = 0, sit = 0, tuck = 0, crouch = 0, real = 0, flash = 0 }) {
     duck.position.set(x, y, z); duck.rotation.y = az;
     // it bends its knees and its back for something low, and its back a little more when its arms do not reach
-    const low = clamp((6.4 - hands) / 6, 0, 1.25) * reach, hipY = lerp(HIP - 0.25 - 1.55 * Math.min(1, low) - 0.3 * stride + 0.28 * stride * Math.abs(Math.sin(phase)), 0.6, sit), sideways = stride * 0.09 * Math.sin(phase);
-    let lean = 0.62 * low + 0.2 * run * go.z;
+    const low = clamp((6.4 - hands) / 6, 0, 1.25) * reach, hipY = lerp(HIP - 0.25 - 1.55 * Math.min(1, low) - 1.5 * crouch - 0.3 * stride + 0.28 * stride * Math.abs(Math.sin(phase)), 0.6, sit), sideways = stride * 0.09 * Math.sin(phase);
+    let lean = 0.62 * low + 0.2 * run * go.z + 0.55 * tuck + 0.25 * crouch;
     arms.forEach((arm, i) => {
       const { side, grip, dir, back } = arm, h = held[i], s = Math.sin(phase + (side > 0 ? 0 : Math.PI)) * stride, hello = side > 0 ? wave : 0;
       // empty: the arms hang with bent elbows and swing along, and go up at the end
@@ -151,6 +151,7 @@ export function createFigure() {
       if (fun) { rest.lerp(A.set(side * (4.9 + 0.35 * Math.sin(real * 9)), hipY + 6.45 + 0.3 * Math.cos(real * 9), 0.9), fun); swingDir.lerp(A.set(side * 0.3, 1, 0.1), fun); swingBack.lerp(A.set(0, 0.1, -1), fun); }
       if (hello) { const w = Math.sin(real * 8); rest.lerp(A.set(5.2 + 0.5 * w, hipY + 5.65, 1.2), hello); swingDir.lerp(A.set(0.25 + 0.45 * w, 1, 0.1), hello); swingBack.lerp(A.set(0, 0.1, -1), hello); }
       if (side > 0 && tap) { rest.lerp(A.set(4, 10.5, 3), tap); swingDir.lerp(A.set(0, 0.75, 0.7), tap); swingBack.lerp(A.set(0, 0.7, -0.7), tap); }
+      if (tuck) { rest.lerp(A.set(side * 2.1, hipY - 0.5, 3.4), tuck); swingDir.lerp(A.set(-side * 0.5, -0.7, 0.5), tuck); swingBack.lerp(A.set(side * 0.3, 0.5, 1), tuck); }
       const k = h ? reach : 0;
       arm.k = k; arm.flat = h ? h.flat * k : 0; arm.up = Math.max(fun, hello);
       dir.copy(swingDir); back.copy(swingBack); grip.copy(rest);
@@ -164,8 +165,8 @@ export function createFigure() {
     setBody();
     for (let n = 0; n < 5; n++) { const miss = Math.max(...arms.map((a, i) => a.grip.distanceTo(shoulderAt(i, shoulder)) - LONG)); if (miss <= 0) break; lean += miss * 0.24; setBody(); }
     for (const { side, hip, knee, foot } of legs) {
-      const p = phase + (side > 0 ? Math.PI : 0), s = Math.sin(p) * lerp(1.1, 2.1, run) * stride, lift = lerp(Math.max(0, Math.cos(p)) * lerp(0.7, 1.7, run) * stride, -2.95, sit);
-      foot.position.set(side * 1.3 + go.x * s * 0.6, lift, lerp(go.z * s - 0.1, 2.6 + 0.55 * Math.sin(real * 2.6 + side * 1.2), sit)); foot.rotation.x = lerp(lift * 0.3 * go.z, 0.12, sit);
+      const p = phase + (side > 0 ? Math.PI : 0), s = Math.sin(p) * lerp(1.1, 2.1, run) * stride, lift = lerp(Math.max(0, Math.cos(p)) * lerp(0.7, 1.7, run) * stride, -2.95, sit) + 2.7 * tuck;
+      foot.position.set(side * 1.3 + go.x * s * 0.6, lift, lerp(go.z * s - 0.1, 2.6 + 0.55 * Math.sin(real * 2.6 + side * 1.2), sit) + 1.7 * tuck); foot.rotation.x = lerp(lift * 0.3 * go.z, 0.12, sit);
       const hz = body.position.z, dx = foot.position.x - side * 1.3, dy = hipY - (lift + 0.95), dz = foot.position.z - hz, d = Math.min(Math.hypot(dy, dz), LEG * 2 - 0.02), bend = Math.acos(d / (2 * LEG));
       hip.position.set(side * 1.3 + sideways * 2, hipY, hz);
       hip.rotation.set(-Math.atan2(dz, dy) - bend, 0, dx * 0.15); knee.rotation.x = 2 * bend;
@@ -188,7 +189,7 @@ export function createFigure() {
     // the head sits on the neck and looks at the work
     neckA.set(0, 4.1, 0).applyMatrix4(body.matrix); head.position.copy(neckA); head.position.y += 0.35; head.position.z += 0.2 + 0.5 * lean;
     const down = clamp(Math.atan2(head.position.y + 2 - hands, R / S - head.position.z - 1.5), -0.2, 0.6) * reach;
-    head.rotation.set(down * 0.8 + 0.06 * run - 0.1 * Math.max(fun, wave * 0.5), 0, fun * 0.12 * Math.sin(real * 5) + wave * 0.1 + sideways * 0.6);
+    head.rotation.set(down * 0.8 + 0.45 * tuck + 0.06 * run - 0.1 * Math.max(fun, wave * 0.5), 0, fun * 0.12 * Math.sin(real * 5) + wave * 0.1 + sideways * 0.6);
     neckB.copy(head.position); neck.position.lerpVectors(neckA, neckB, 0.4); neck.rotation.x = lean * 0.6;
     // it blinks now and then, and its eyes smile when it is glad
     const beat = (real + 0.7) % 3.4, happy = fun > 0.5;

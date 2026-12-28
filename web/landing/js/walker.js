@@ -20,7 +20,8 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200), sun = new THREE.DirectionalLight('#fff', 2.5), figure = createFigure();
   sun.position.set(-10, 30, 22); cam.position.set(0, 60 * Math.sin(EL), 60 * Math.cos(EL)); cam.lookAt(0, 0, 0);
   const shade = new THREE.Mesh(new THREE.CircleGeometry(3.1, 40), new THREE.MeshBasicMaterial({ color: '#17191b', transparent: true, opacity: 0.2 })); shade.rotation.x = -Math.PI / 2; shade.scale.y = 0.8;
-  scene.add(sun, new THREE.HemisphereLight('#fff', '#d9d5c8', 0.6), shade, figure.duck);
+  scene.add(sun, new THREE.HemisphereLight('#fff', '#d9d5c8', 0.6), shade);
+  const MID = TALL * 0.46, roll = new THREE.Group(), side = new THREE.Vector3(); roll.position.y = MID; scene.add(roll); const inner = new THREE.Group(); inner.position.y = -MID; roll.add(inner); inner.add(figure.duck);      // it turns over around its middle
 
   const held = [-1, 1].map(k => ({ at: new THREE.Vector3(k * 1.5 * S, 0, 0), dir: new THREE.Vector3(0, 0.9, 0.45), back: new THREE.Vector3(0, 0.45, -0.9), flat: 1 }));      // both palms against the board
   const PX = 1 / 16.6 / Math.cos(EL), HANDS = 3.2, NEAR = 5.8;                              // one of its own measures, as a share of its height on the page
@@ -85,25 +86,30 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
   }
 
   let reach = 0, tap = 0, fun = 0, seated = 0;
-  // at the top of the page: sit on the heading, run to the board, shove it, done (it watches the board spin); way: it goes along with the reader
+  // at the top of the page: sit on the heading, flip down beside the board, land, run to it, shove it, done (it watches the board spin); way: it goes along with the reader
   let act = scrollY < innerHeight * 0.03 ? 'sit' : 'way', actT = 0, hop = null;
   const PULL = 0.24, SHOVE = 0.28, turning = t => t < PULL ? -0.16 * Math.sin(t / PULL * Math.PI / 2) : -0.16 + 0.6 * ((t - PULL) / SHOVE) ** 2;      // it swings back first
   /** one step of that. Returns where it should go, or null; it has moved by itself if `still` is set */
   function top(now, dt) {
     const H = innerHeight, up = scrollY < H * 0.03, near = scrollY <= H * 0.56, become = a => { act = a; actT = 0; };
     actT += dt;
-    const leap = (to, then) => { hop = { from: { ...me }, to, then, t: 0 }; };
+    const leap = (to, then) => { hop = { from: { ...me }, to, then, t: 0, flip: then === 'land', way: Math.sign(to().x - me.x) }; };
     if (hop) {
       const b = hop.to(); if (!b) { hop = null; become('way'); return null; }
-      hop.t = Math.min(1, hop.t + dt / 0.62); const u = hop.t, a = hop.from;
-      me.x = lerp(a.x, b.x, u); me.y = lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * size * 0.9; me.h = lerp(a.h, b.h, u);
+      hop.t = Math.min(1, hop.t + dt / (hop.flip ? 0.95 : 0.62)); const u = hop.t, a = hop.from;
+      me.x = lerp(a.x, b.x, u); me.y = lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * size * (hop.flip ? 1.15 : 0.9); me.h = lerp(a.h, b.h, u);
       if (u === 1) { become(hop.then); hop = null; }
       return { ...me, still: true };
     }
     if (act === 'sit') {
       const p = sitting(now); if (!p) { become('way'); return null; }
       if (up) { Object.assign(me, p); return { ...p, still: true }; }
-      if (near && watching()) leap(watching, 'run'); else if (!near) become('way');
+      if (near && watching()) leap(watching, 'land'); else if (!near) become('way');
+      return { ...me, still: true };
+    }
+    if (act === 'land') {                                                          // deep in its knees for a moment, arms up
+      if (!near) { become('way'); return null; }
+      if (actT > 0.45) become('run');
       return { ...me, still: true };
     }
     if (act === 'shove') {
@@ -149,9 +155,9 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
       if (errand.t > (errand.tap ? 0.5 : 0.05) || errand.age > 3) errand.ok();
       glad = errand.cheer && errand.t > 0.2 || errand.tap && errand.t > 0.95;
     }
-    tap = ramp(tap, pressing && errand.t > 0.12, 12); fun = ramp(fun, glad || cheers || hop, hop ? 14 : 8);
+    tap = ramp(tap, pressing && errand.t > 0.12, 12); fun = ramp(fun, glad || cheers || hop || act === 'land', hop ? 14 : 8);
     if (there) { idle = 0; az += Math.atan2(Math.sin(to.az - az), Math.cos(to.az - az)) * Math.min(1, dt * 12); }
-    else if (hop) { idle = 0; const a = act === 'sit' ? 0.7 : 0; az += Math.atan2(Math.sin(a - az), Math.cos(a - az)) * Math.min(1, dt * 9); }
+    else if (hop) { idle = 0; const a = hop.flip ? hop.way * 1.15 : act === 'sit' ? 0.7 : 0; az += Math.atan2(Math.sin(a - az), Math.cos(a - az)) * Math.min(1, dt * 9); }
     else if (speed > 0.12 && !(pressing && errand.t > 0)) { idle = 0; const a = Math.atan2(dx, dy), turn = Math.atan2(Math.sin(a - az), Math.cos(a - az)); az += turn * Math.min(1, dt * 9); }
     else { idle += dt; az += Math.atan2(Math.sin(face - az), Math.cos(face - az)) * Math.min(1, dt * (face ? 14 : 6)); }
     az = Math.atan2(Math.sin(az), Math.cos(az));
@@ -162,7 +168,9 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
     // on a phone there is no empty edge to walk on, so it steps aside once the page stands still
     moved = d > 0.4 ? 0 : moved + dt; canvas.style.opacity = wide <= 760 && !errand && !own && moved > 1.1 && scrollY > 40 ? 0 : 1;
     if (me.y - me.h * 1.3 + main.getBoundingClientRect().top > innerHeight || me.y + main.getBoundingClientRect().top < -me.h) return;
-    figure.stand({ az, phase, stride, run: run * (1 - reach), wave, tap, fun, sit: seated, reach, hands: HANDS, held: reach > 0.01 ? held : undefined, real: now / 1000 });
+    const u = hop?.flip ? hop.t : 0, over = THREE.MathUtils.smoothstep(u, 0.1, 0.9), tuck = THREE.MathUtils.smoothstep(u, 0.12, 0.34) * (1 - THREE.MathUtils.smoothstep(u, 0.66, 0.92)), crouch = act === 'land' ? Math.sin(Math.min(1, actT / 0.4) * Math.PI) : 0;
+    roll.quaternion.setFromAxisAngle(side.set(Math.cos(az), 0, -Math.sin(az)), over * Math.PI * 2);
+    figure.stand({ az, tuck, crouch, phase, stride, run: run * (1 - reach), wave, tap, fun, sit: seated, reach, hands: HANDS, held: reach > 0.01 ? held : undefined, real: now / 1000 });
     const W = Math.round(me.h * 1.9), H = Math.round(me.h * 1.75);
     if (Math.abs(W - drawn) > 1) { drawn = W; renderer.setSize(W, H); const u = TALL * Math.cos(EL) / me.h; Object.assign(cam, { left: -W / 2 * u, right: W / 2 * u, top: H * 0.76 * u, bottom: -H * 0.24 * u }); cam.updateProjectionMatrix(); }
     canvas.style.transform = `translate(${me.x - W / 2}px,${me.y - H * 0.76}px)`;
