@@ -71,3 +71,26 @@ td:first-child { width: 34%; font-weight: 600; }
   .toc a { padding-block: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Parts page: one row for each part */
+.cover .more { margin-top: 4px; }
+.guide > section { max-width: 68rem; }
+.guide section > * { max-width: none; }
+.guide section:first-of-type { padding-top: 0; }
+.guide section + section { padding-top: 56px; }
+.guide .pg { margin: 14px 0 0; padding: 0 !important; list-style: none; }
+.guide .pg li { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; margin: 0; padding: 22px 0; border-top: 1px solid var(--line); scroll-margin-top: 88px; }
+.guide .pg img { width: 120px; height: 90px; object-fit: contain; }
+.guide .pg h3 { margin: 0; font-size: 1.3rem; }
+.guide .pg h4 { margin: 0; font: 600 16px/1.43 var(--body); }
+.guide .pg p { margin-top: 6px; font-size: 16px; line-height: 1.55; }
+.guide .pg .spec { margin-top: 3px; font-size: 15px; color: var(--ink-2); }
+@media (max-width: 1180px) {
+  .guide .pg li { grid-template-columns: 120px minmax(0, 1fr); }
+  .guide .pg li > :last-child { grid-column: 2; }
+}
+@media (max-width: 560px) {
+  .guide .pg li { grid-template-columns: 84px minmax(0, 1fr); gap: 8px 16px; }
+  .guide .pg img { width: 84px; height: 63px; }
+  .guide .pg li > :last-child { grid-column: 1 / -1; }
+}

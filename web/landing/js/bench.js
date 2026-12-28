@@ -75,8 +75,10 @@
     const base = mesh(new RoundedBox(32.2, 1.7, 20.2, 3, .25), M.shell, 0, -.87, 0);
     const top = new T.Mesh(new T.PlaneGeometry(31.8, 19.8), std('#fff', .65, 0, { map: boardTexture(T) })); top.rotation.x = -Math.PI / 2; top.position.y = 0; top.receiveShadow = true;
     const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.72; floor.receiveShadow = true;
-    scene.add(base, top, floor);
-    const root = new T.Group(), marks = new T.Group(); scene.add(root, marks);
+    const board = new T.Group(); board.add(base, top);
+    // the board, its parts and the battery stand on a plate that can be spun round; what lies on the table stays where it is
+    const PIVOT = 6, plate = new T.Group(), circuit = new T.Group(); plate.position.x = PIVOT; circuit.position.x = -PIVOT; plate.add(circuit); circuit.add(board); scene.add(plate, floor);
+    const root = new T.Group(), marks = new T.Group(); circuit.add(root, marks);
 
     /* opts.traces: copper lines of a circuit board run out from under the breadboard over the table, with light running along some of them */
     let stepTraces = null;
@@ -209,7 +211,7 @@
           let shown;
           update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 245, 275); c.font = '600 110px sans-serif'; c.fillText('+', 45, 110); c.fillText('−', 45, 400); }); lab.material.needsUpdate = true; };
           // a thin red and a thin black wire leave the middle of the cap's long side, one to each rail of the board
-          const lead = (off, up, hx, hz, colr) => { const o = v3(X - .5, 1.6 + CAP_R - .5, Z + off), c = new T.CubicBezierCurve3(o, v3(o.x, up, o.z - 1.5), v3(hx + .3, up, hz), v3(hx, -.1, hz)); g.add(tube(c, .23, std(CF.WIRE[colr], .45), 56)); return c; };
+          const lead = (off, up, hx, hz, colr) => { const o = v3(X - .5, 1.6 + CAP_R - .5, Z + off), c = new T.CubicBezierCurve3(o, v3(o.x, up, o.z - 1.5), v3(hx + .3, up, hz), v3(hx, -.1, hz)); const t = tube(c, .23, std(CF.WIRE[colr], .45), 56); t.userData.lead = { curve: c, color: CF.WIRE[colr] }; g.add(t); return c; };
           const plus = lead(-.3, 9.4, ax, az, 'red'), minus = lead(.3, 8.2, bx, bz, 'black');
           // out of the + terminal to the board, then from the board back into the - terminal
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
@@ -239,14 +241,14 @@
           [cup, post, thin].forEach(m => { m.castShadow = false; mid.add(m); });
           const soft = (stops, n = 128) => labelTexture(T, n, n, c => { const q = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); stops.forEach(([k, v]) => q.addColorStop(k, v)); c.fillStyle = q; c.fillRect(0, 0, n, n); });
           const inner = ledLight(T, mat, lens.geometry.boundingBox ?? (lens.geometry.computeBoundingBox(), lens.geometry.boundingBox)); inner.color(p.color);
-          const air = ledHalo(T, 9.6), halo = air.material; halo.color.set((LED_GLOW[p.color] ?? [col])[0]); halo.toneMapped = false; air.visible = true; air.position.y = 2.9; air.renderOrder = 1; mid.add(air);
+          const air = ledHalo(T, 9.6), halo = air.material; halo.color.set((LED_GLOW[p.color] ?? [col])[0]); halo.toneMapped = false; air.visible = true; air.position.y = 2.9; air.renderOrder = 1; air.userData.glow = true; mid.add(air);
           // on the board: the light colours the white plastic, strongest right under the LED, and leaves the holes dark
           const wash = new T.Color(col).lerp(new T.Color('#fff'), .12);
           const pool = new T.Mesh(new T.PlaneGeometry(17, 17), new T.MeshBasicMaterial({ color: wash, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
             map: soft([[0, 'rgba(255,255,255,1)'], [.12, 'rgba(255,255,255,.86)'], [.25, 'rgba(255,255,255,.52)'], [.42, 'rgba(255,255,255,.24)'], [.65, 'rgba(255,255,255,.08)'], [1, 'rgba(255,255,255,0)']], 256) }));
-          pool.rotation.x = -Math.PI / 2; pool.position.y = .03; pool.raycast = () => { }; mid.add(pool);
+          pool.rotation.x = -Math.PI / 2; pool.position.y = .03; pool.raycast = () => { }; pool.userData.glow = true; mid.add(pool);
           // and a real lamp, so the parts around it pick up the colour on the side that faces it
-          const lamp = parts.filter(q => q.type === 'led').indexOf(p) < 6 ? new T.PointLight(col, 0, 16, 1.7) : null; if (lamp) { lamp.position.y = 3.1; mid.add(lamp); }
+          const lamp = parts.filter(q => q.type === 'led').indexOf(p) < 6 ? new T.PointLight(col, 0, 16, 1.7) : null; if (lamp) { lamp.position.y = 3.1; lamp.userData.glow = true; mid.add(lamp); }
           let glow = 0;
           update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.6 + glow * .4); inner.lit(glow); halo.opacity = glow * .7; pool.material.opacity = glow * .8; if (lamp) lamp.intensity = glow * 26; return Math.abs(b - glow) > .01; };
           // no beads here: the legs are so short that they would only bob in place, and the light already shows the current
@@ -259,7 +261,8 @@
           leg(mid, -len / 2, 0, .4); leg(mid, len / 2, 0, .4);
           mid.add(mesh(new RoundedBox(len + 1.1, 1.3, 1.5, 2, .1), M.grey, 0, .9, 0), mesh(new T.BoxGeometry(len - .1, .06, .6), M.black, 0, 1.56, 0));
           const lev = mesh(new RoundedBox(.75, .95, .55, 2, .08), std('#fff', .4), 0, 1.9, 0); mid.add(lev);
-          update = () => { lev.position.x = p.on ? len * .27 : -len * .27; };
+          const goal = () => (p.on ? len * .27 : -len * .27); lev.position.x = goal(); lev.name = 'lever'; lev.userData.way = len * .54;
+          update = () => { const d = goal() - lev.position.x; lev.position.x += Math.abs(d) < .01 ? d : d * .4; return d !== 0; };
         } else if (p.type === 'button') {
           leg(mid, -len / 2, 0, .4); leg(mid, len / 2, 0, .4);
           mid.add(mesh(new RoundedBox(len + .3, 1.2, 2.7, 2, .1), M.black, 0, .9, 0));
@@ -298,7 +301,7 @@
 
     // beads that show current
     const beads = new T.InstancedMesh(new T.SphereGeometry(.34, 14, 10), new T.MeshStandardMaterial({ color: '#ffc928', emissive: '#ffb400', emissiveIntensity: .5, roughness: .4 }), 420);
-    beads.frustumCulled = false; beads.raycast = () => { }; scene.add(beads);
+    beads.frustumCulled = false; beads.raycast = () => { }; circuit.add(beads);
     let flow = opts.flow !== false; const mat4 = new T.Matrix4(), tmp = v3(0, 0, 0);
     // A 555 switches its branches on and off with every flash, and beads that copied that would shake and stall. So the
     // current is worked out once over one whole flash and the beads run steadily on that. The capacitor's wires carry as
@@ -422,10 +425,10 @@
       const own = fitOne(v), far = (v.steady || []).map(s => fitOne({ ...v, ...s })).reduce((a, b) => b.h > a.h ? b : a, own);
       return { ...own, w: far.w, h: far.h };
     }
-    function fitOne(v) {
-      const pts = [], box = new T.Box3();
+    function fitOne(v, given) {
+      const pts = given ?? [], box = new T.Box3();
       const add = o => { if (!o.isMesh || !o.castShadow) return; box.setFromObject(o); for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)); };
-      scene.updateMatrixWorld(true); add(base); root.traverse(add);
+      scene.updateMatrixWorld(true); if (!given) { add(base); root.traverse(add); }
       const eye = new T.PerspectiveCamera(cam.fov, W / H, 1, 900), aim = v3(6, 0, 0), dir = v3(Math.cos(v.el) * Math.sin(v.az), Math.sin(v.el), Math.cos(v.el) * Math.cos(v.az)), q = v3(0, 0, 0);
       const pad = v.fit * Math.min(W, H), tan = Math.tan(cam.fov * Math.PI / 360); let d = 90;
       for (let k = 0; k < 12; k++) {
@@ -514,12 +517,76 @@
       list.forEach(b => { b.g.visible = true; b.g.position.set(0, 0, 0); }); dirty = true; done?.();
     }
 
+    /* the robot of the "Animate with robot" screen builds the circuit here. It works on a floor at height 0, so the whole scene is raised to it */
+    let show = null;
+    const pixels = p => { const q = p.clone().project(cam); return { x: (q.x + 1) / 2 * (W + over.l + over.r) - over.l, y: (1 - q.y) / 2 * (H + over.t + over.b) - over.t }; };
+    /** turns the circuit by hand to this angle, in radians */
+    let whirling = null;
+    function spin(angle) { whirling = null; plate.rotation.set(0, angle, 0); dirty = true; wake(); }
+    /** lets it whirl on from there: so many times round, slower and slower, until it stands as before */
+    function whirl(times = 2, secs = 3.4) { whirling = { from: plate.rotation.y, t: 0, times, secs }; dirty = true; wake(); }
+    function stepWhirl(dt) {
+      const w = whirling; w.t = Math.min(1, w.t + dt / w.secs); const left = 1 - w.t, a = w.from + (w.times * 2 * Math.PI - w.from) * (1 - left ** 2.7), tip = .035 * left ** 1.5 * Math.min(1, w.t * 14);
+      plate.rotation.set(tip * Math.sin(a * 1.3), a, tip * Math.cos(a * 1.3)); plate.position.y = tip * 26; dirty = true;      // it wobbles, as something heavy that was pushed hard does
+      if (w.t === 1) { whirling = null; plate.rotation.set(0, 0, 0); plate.position.y = 0; }
+    }
+    /** the front left corner of the board, in pixels inside the canvas, and the direction (0 is towards the reader) in which it moves when the circuit turns */
+    function corner(atRest) {      // atRest: where it is when the circuit does not turn
+      cam.updateMatrixWorld(); const d = v3(-16 - PIVOT, -.9, 10).applyAxisAngle(v3(0, 1, 0), atRest ? 0 : plate.rotation.y), p = d.clone().add(v3(PIVOT, 0, 0)), az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
+      return { ...pixels(p), az: Math.atan2(d.x * Math.sin(az) + d.z * Math.cos(az), -(d.x * Math.cos(az) - d.z * Math.sin(az))) };
+    }
+    function robotShow(createRobot, { nameOf, pace, longest, onBuilt }) {
+      const LIFT = 1.72, holder = new T.Group(), bat = parts.find(p => p.type === 'battery'), glow = [], list = new Map([['board', { type: 'breadboard', model: board }]]), wires = new Map();
+      holder.position.y = -LIFT; scene.position.y = LIFT; scene.add(holder);
+      const wire = (id, curve, mesh, color) => wires.set(id, { mesh, color, length: curve.getLength(), ends: [new T.Object3D(), new T.Object3D()], curve: { getPointAt(u) { const p = curve.getPointAt(u).clone(); p.y += LIFT; return p; } } });
+      built.forEach((b, id) => {
+        const p = b.g.userData.part, o = []; b.g.traverse(m => o.push(m));
+        if (p.type === 'wire') return wire(id, b.path, o.find(m => m.geometry?.type === 'TubeGeometry'), CF.WIRE[p.color]);
+        // the battery is carried without its two leads, which are drawn like the wires; and the light of an LED is no part of its body
+        o.filter(m => m.userData.lead).forEach((m, i) => { root.add(m); wire(id + i, m.userData.lead.curve, m, m.userData.lead.color); });
+        o.filter(m => m.userData.glow).forEach(m => glow.push([m, m.parent]));
+        list.set(id, { type: p.type, model: b.g });
+      });
+      const sw = parts.find(p => p.type === 'switch');
+      const dark = off => { glow.forEach(([m, g]) => off ? g.remove(m) : g.add(m)); bat.off = off; if (sw) sw.on = !off; api.refresh(); };
+      dark(true); scene.updateMatrixWorld(true);
+      let flick = null;
+      if (sw) { const lev = built.get(sw.id).g.getObjectByName('lever'), at = x => lev.parent.localToWorld(v3(x, lev.position.y + .3, 0)), k = lev.userData.way / 2; flick = { from: at(-k), to: at(k) }; }
+      const robot = createRobot({ scene: holder, sun, parts: list, wires, isBoard: t => t === 'breadboard', nameOf, pace, longest, flick });
+      let shots = [], w = 0, h = 0, done = false, lit = false;
+      const stage = show = {
+        t: 0, on: false, robot,
+        step(dt) {
+          if (stage.on) { stage.t += dt; if (stage.t >= robot.flicked && !lit) { lit = true; dark(false); } if (stage.t >= robot.end && !done) { done = true; onBuilt?.(); } }
+          if (w !== W || h !== H) {
+            w = W; h = H;
+            shots = robot.views.map(boxes => { const pts = []; boxes.forEach(({ min, max }) => { for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)); }); return { ...fitOne({ az: -.34, el: .56, fit: .03 }, pts), fit: 0 }; });
+          } else if (!stage.on) return;
+          robot.pose(stage.t);
+          const k = robot.closer(stage.t) * .55, [a, b] = shots, m = (x, y) => x + (y - x) * k;
+          view = { ...b, w: m(a.w, b.w), h: m(a.h, b.h), target: b.target.map((y, i) => m(a.target[i], y)) }; place();
+        },
+        /** where the robot stands inside the canvas when it begins, and how tall it is there, in pixels */
+        spot(tall) { stage.step(0); cam.updateMatrixWorld(); const p = first, a = pixels(p), b = pixels(p.clone().setY(p.y + tall)); return { ...a, h: a.y - b.y }; },
+        visible(yes) { robot.duck.visible = yes; dirty = true; },
+        start() { if (lit) dark(true); done = lit = false; stage.t = 0; stage.on = true; dirty = true; wake(); },
+        finish() { stage.on = true; stage.t = robot.end + 3; stage.step(0); stage.on = false; dirty = true; wake(); },
+        /** stops halfway and puts everything back on the rack */
+        rest() { if (lit) dark(true); done = lit = false; stage.t = 0; stage.on = true; stage.step(0); stage.on = false; dirty = true; wake(); },
+        get busy() { return stage.on && !done; },
+      };
+      resize(true); stage.step(0); const first = robot.duck.position.clone();
+      return stage;
+    }
+
     // loop, paused whenever the canvas is off screen
     let seen = false, raf = 0, last = 0;
     function frame(now) {
       raf = 0; if (dead || !seen) return;
       const gone = (now - last) / 1000 || 0, dt = Math.min(.05, gone); last = now;
       if (intro) stepIntro(Math.min(.12, gone));
+      show?.step(Math.min(.12, gone));
+      if (whirling) stepWhirl(Math.min(.12, gone));
       if (turn) { turn.t = Math.min(1, turn.t + Math.min(.12, gone) / turn.secs); place(); if (turn.t === 1) turn = null; }
       if (glide) {
         glide.t = Math.min(1, glide.t + (glide.secs ? Math.min(.12, gone) / glide.secs : dt / .7)); const k = glide.secs ? glide.t ** 3 * (glide.t * (glide.t * 6 - 15) + 10) : 1 - (1 - glide.t) ** 4, { from: a, to: b } = glide, m = (x, y) => x + (y - x) * k;
@@ -538,7 +605,7 @@
     const ro = new ResizeObserver(() => { resize(); }), io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; dirty = true; wake(); });
 
     const api = {
-      sim, setParts, setView, mark, select, dropIn, endIntro,
+      sim, setParts, setView, mark, select, dropIn, endIntro, robotShow, spin, whirl, corner,
       refresh() { sim.load(parts); findSteady(); built.forEach(b => b.update?.()); dirty = true; tick = 0; },
       setFlow(f) { flow = f; dirty = true; },
       get view() { return view; },

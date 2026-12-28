@@ -1,16 +1,16 @@
-// The Parts tab at the bottom of the editor: a picture and a plain description of every part.
+// What the Parts page (parts.html) says about every part: what it does, and how to use it.
 
-/** what each part is for, and how to connect it. Keep the pins in step with what the simulator does */
+/** what it does. Keep both lists in step with what the simulator does */
 export const PART_ABOUT = {
   // development boards
-  arduino: 'A small computer you program to read sensors and switch things on and off. Pins 0 to 13 and A0 to A5 work at 5 V, and it gives your circuit 5 V, 3.3 V and GND. Click it to write its code.',
+  arduino: 'A small computer you program to read sensors and switch things on and off. Pins 0 to 13 and A0 to A5 work at 5 V, and it gives your circuit 5 V, 3.3 V and GND.',
   m2560: 'A larger Arduino, for projects that run out of pins on the Uno. In this editor it has the same pins as the Uno and runs the same code.',
   nano: 'An Arduino small enough to push straight into a breadboard. It works like the Uno, with 5 V pins.',
   leonardo: 'An Arduino whose real chip can also act as a USB keyboard or mouse. Here it works like the Uno.',
   esp32: 'A fast board with Wi-Fi and Bluetooth, used for connected projects. A real one works at 3.3 V, so do not put 5 V into its pins.',
   esp8266: 'A low-cost board with Wi-Fi, often used for smart home projects. A real one works at 3.3 V.',
   pico: 'A small board from Raspberry Pi built around the RP2040 chip. A real one works at 3.3 V.',
-  atmega328p: 'The chip that runs an Arduino Uno, on its own. Give it 5 V on pin 7 and GND on pin 8. Use it when you want a project without the whole board.',
+  atmega328p: 'The chip that runs an Arduino Uno, on its own. On a real project it saves you using the whole board.',
   // breadboards
   breadboard: 'The base for building without solder. Each short row of five holes is joined inside, and the long + and − rails carry power along the edges. The gap down the middle keeps the two sides of a chip apart.',
   halfboard: 'A breadboard half as long, with 30 columns and power rails. Good for small circuits.',
@@ -19,27 +19,28 @@ export const PART_ABOUT = {
   perfboard: 'A board of separate copper pads. On a real one you solder parts in and join the pads yourself. In this editor it is a blank board.',
   protoboard: 'A board of drilled pads for soldering a permanent version of a circuit you have tested. In this editor it is a blank board.',
   bbps: 'Puts power on a breadboard’s rails. It gives 5 V on one pin and 3.3 V on another, with a shared GND.',
-  wire: 'Joins two points so current can pass between them. Click one hole or pin, then another. Click empty space on the way to bend it.',
+  wire: 'Joins two points so current can pass between them. Any colour works the same, but red for + and black for − is easy to follow.',
+  cable: 'A soft wire with a plug on each end. It joins two points just like the jumper wire, and is easy to push in and pull out.',
   // passives
   resistor: 'Limits how much current flows. Put one in series with an LED so it does not burn out. A higher value in ohms (Ω) lets less current through.',
-  pot: 'A resistor you adjust with a knob. Connect the two ends to + and −, and the middle leg gives a voltage in between. Used for dimmers and volume controls.',
+  pot: 'A resistor you adjust with a knob. The middle leg gives a voltage somewhere between the two ends. Used for dimmers and volume controls.',
   capacitor: 'Stores charge and lets it out again. Used to smooth power and to set timing. This kind has a direction: the stripe marks the − leg.',
   ceramic: 'A small capacitor with no + or − side, so it goes in either way round. Often placed beside a chip to keep its power steady.',
   inductor: 'A coil of wire that resists sudden changes in current. With steady current it acts almost like plain wire. Used in filters and power supplies.',
   transformer: 'Two coils on one iron core that pass power from one to the other with no wire between them. It only works with alternating current, so a battery gives nothing on the other side.',
   crystal: 'A piece of quartz that vibrates at an exact speed. Chips use it as a clock. It blocks steady current.',
   // diodes, LEDs and fuses
-  led: 'Lights up when current flows from its longer + leg (anode) to its − leg (cathode). It does nothing the other way round. Always add a resistor, about 330 Ω with 9 V.',
+  led: 'Lights up when current flows from its longer + leg (anode) to its − leg (cathode). It does nothing the other way round. It burns out without a resistor.',
   rgbled: 'Red, green and blue LEDs in one case. The k leg goes to −, and each colour needs its own resistor. Mix the three to make other colours.',
   irled: 'Makes infrared light, which your eyes cannot see. TV remotes use one. It needs a resistor, like any LED.',
-  photodiode: 'Lets a little current through when light falls on it. Connect it backwards, with the cathode towards +, and add a resistor to turn the light level into a voltage.',
+  photodiode: 'Lets a little current through when light falls on it. More light means more current, so a circuit can measure the light.',
   diode: 'Lets current flow one way only, from the anode to the cathode. The silver band marks the cathode. It protects a circuit if power is connected backwards.',
-  zener: 'Connected backwards, it blocks current until the voltage reaches a set level, then holds the voltage there. Used to limit a voltage. It needs a resistor in series.',
+  zener: 'Connected backwards, it blocks current until the voltage reaches a set level, then holds the voltage there. Used to limit a voltage.',
   schottky: 'A diode that wastes less voltage: about 0.3 V instead of 0.7 V. Used where power matters, such as in chargers.',
-  fuse: 'Melts and cuts the circuit when too much current flows. Put it in series, right after the + of the supply.',
+  fuse: 'Melts and cuts the circuit when too much current flows. It protects everything after it.',
   // sensors
-  ldr: 'Its resistance falls as light gets brighter. Pair it with a normal resistor to get a voltage that follows the light. Used in lights that come on in the dark.',
-  thermistor: 'Its resistance falls as it warms up: 10 kΩ at 25 °C. Pair it with a normal resistor to measure temperature.',
+  ldr: 'Its resistance falls as light gets brighter. Used in lights that come on in the dark.',
+  thermistor: 'Its resistance falls as it warms up: 10 kΩ at 25 °C. Used to measure temperature.',
   pir: 'Notices a warm body moving in front of it. Its output goes HIGH while it sees motion. Used in alarms and automatic lights.',
   hcsr501: 'A motion sensor with a white dome and two adjusting knobs. Its output goes HIGH, to 3.3 V, while it sees someone move.',
   ir: 'Shines infrared light and looks for the reflection. Its output goes LOW when something is close. Used on robots to avoid walls.',
@@ -47,34 +48,34 @@ export const PART_ABOUT = {
   soil: 'Two prongs that go into soil. The output voltage rises when the soil is wet, so a circuit can tell when a plant needs water.',
   hall: 'Notices a magnet. Its output is LOW when one is near and HIGH when not. Used to count wheel turns and to sense closed doors.',
   mq2: 'Senses smoke and gases that can burn. One output rises with the amount of gas, and the other goes LOW when there is too much.',
-  hcsr04: 'Measures distance with sound too high to hear. Send a signal to TRIG, and ECHO answers. On a real sensor, how long ECHO stays HIGH tells you the distance.',
-  dht11: 'Measures temperature and humidity. A real one sends numbers on its data pin. Here the pin gives a voltage that rises with temperature.',
-  ds18b20: 'A digital thermometer with three legs. A real one sends numbers on one wire. Here its output is a voltage that rises with temperature.',
-  bmp280: 'Measures air pressure, which can be used to work out height or follow the weather. A real one talks to a board through SDA and SCL.',
+  hcsr04: 'Measures distance with sound too high to hear. It sends a click and times how long the echo takes to come back.',
+  dht11: 'Measures temperature and humidity. Used in weather stations and room controls.',
+  ds18b20: 'A digital thermometer with three legs. It sends its readings on a single wire.',
+  bmp280: 'Measures air pressure, which can be used to work out height or follow the weather. It talks to a board through SDA and SCL.',
   rotaryencoder: 'A knob that turns without stopping and sends pulses as it moves. The order of the pulses on CLK and DT tells you which way it turned. It also works as a push button.',
   joystick: 'A thumb stick like the one on a game controller. Two outputs give its left-right and up-down position as voltages, and pressing it closes a switch.',
   rfid: 'Reads the number inside a contactless card or key tag held close to it. Used for door locks. It needs 3.3 V.',
   // transistors
-  npn: 'An electronic switch. A small current into the base lets a much bigger one flow from the collector to the emitter. Put a resistor on the base. The load goes on the + side.',
-  pnp: 'Like the NPN, but it switches the + side. It turns on when its base is pulled lower than its emitter, through a resistor.',
+  npn: 'An electronic switch. A small current into the base lets a much bigger one flow from the collector to the emitter. Used to run motors and lamps from a board pin.',
+  pnp: 'Like the NPN, but it switches the + side. It turns on when its base is pulled lower than its emitter.',
   mosfet: 'A switch controlled by voltage. When the gate is more than about 2 V above the source, current can flow from drain to source. Good for motors and bright lights.',
   // chips
-  timer555: 'A timer chip with 8 pins. With two resistors and a capacitor it can flash an LED or make a tone. Pin 8 goes to +, pin 1 to −.',
-  ic14: 'A chip with logic gates such as AND, OR and NOT. Each output is HIGH or LOW depending on its inputs. Choose which chip it is after placing it. It needs 5 V.',
-  ic16: 'Turns a 4-bit binary number into the right segments on a 7-segment display. Use it with a common anode display, and a resistor for each segment.',
+  timer555: 'A timer chip with 8 pins. With two resistors and a capacitor it can flash an LED or make a tone.',
+  ic14: 'A chip with logic gates such as AND, OR and NOT. Each output is HIGH or LOW depending on its inputs. It needs 5 V.',
+  ic16: 'Turns a 4-bit binary number into the right segments on a 7-segment display. It works with common anode displays.',
   dff7474: 'Remembers two bits, each HIGH or LOW. It stores what is on D when told to by the clock pin. Used in counters and memory.',
   adder7483: 'Adds two 4-bit binary numbers and gives the sum, with a carry when the answer is too big. This is how computers do sums.',
-  l293d: 'Lets a board run two motors in either direction. The input pins set the direction and the enable pins turn each motor on. Motor power goes to pin 8.',
-  lm358: 'Two amplifiers in one chip. Each one compares its two inputs and moves its output to match. Used to boost small sensor signals. Pin 8 goes to +, pin 4 to −.',
+  l293d: 'Lets a board run two motors in either direction. The input pins set the direction and the enable pins turn each motor on.',
+  lm358: 'Two amplifiers in one chip. Each one compares its two inputs and moves its output to match. Used to boost small sensor signals.',
   // displays
-  sevenseg: 'Seven bar-shaped LEDs that show a digit from 0 to 9, plus a dot. Each segment needs its own resistor. The common pin goes to + or −, depending on the type.',
+  sevenseg: 'Seven bar-shaped LEDs that show a digit from 0 to 9, plus a dot. Used in clocks, counters and scoreboards.',
   seg4: 'Four digits in one part. The segment pins are shared, and pins D1 to D4 choose which digit is lit. Real clocks switch between digits too fast to see.',
-  matrix8x8: '64 LEDs in a square. Make a row HIGH and a column LOW to light the dot where they cross. Used for icons and scrolling text.',
-  lcd1602: 'A screen with two lines of 16 characters. Type the text it shows after placing it. It lights up when VCC and GND have power.',
-  lcd2004: 'A bigger text screen, with four lines of 20 characters. Type the text it shows after placing it.',
-  oled096: 'A small, sharp screen where each dot makes its own light. Good for text and simple pictures. Type the text it shows after placing it.',
+  matrix8x8: '64 LEDs in a square. Each dot sits where a row and a column cross. Used for icons and scrolling text.',
+  lcd1602: 'A screen with two lines of 16 characters. Used in printers, thermostats and many first projects.',
+  lcd2004: 'A bigger text screen, with four lines of 20 characters.',
+  oled096: 'A small, sharp screen where each dot makes its own light. Good for text and simple pictures.',
   oled130: 'The same kind of screen as the 0.96-inch one, slightly larger and easier to read.',
-  tft24: 'A colour screen for pictures and menus. Type the text it shows after placing it.',
+  tft24: 'A colour screen for pictures and menus.',
   tft35: 'A large colour screen. On a real one you can also touch it to press buttons.',
   nokia5110: 'The screen from old Nokia phones. It uses very little power and shows simple black shapes and text.',
   epaper: 'A screen that looks like printed paper, as in an e-reader. A real one keeps its picture with the power off.',
@@ -89,100 +90,132 @@ export const PART_ABOUT = {
   keypad44: '16 keys that use only 8 pins. Pressing a key joins its row pin to its column pin. Used for door codes and calculators.',
   // motors and outputs
   motor: 'Spins when current flows through it. More current makes it faster, and swapping its two wires makes it turn the other way.',
-  servo: 'Turns its arm to an angle and holds it there. It has three wires: power, GND and a signal that sets the angle. Used in robot arms.',
+  servo: 'Turns its arm to an angle and holds it there. Used in robot arms.',
   stepper: 'Turns in small, exact steps by powering its four coils in order. Used in 3D printers. It needs a driver chip.',
   bldc: 'A strong, efficient motor with no brushes, as used in drones. A real one needs a speed controller to power its three wires in turn.',
-  vibmotor: 'A tiny motor with an off-centre weight, so it shakes when it spins. This is what makes a phone buzz. Switch it with a transistor.',
-  solenoid: 'A coil that pulls in a metal rod when current flows. Used in door locks and valves. Switch it with a transistor.',
+  vibmotor: 'A tiny motor with an off-centre weight, so it shakes when it spins. This is what makes a phone buzz.',
+  solenoid: 'A coil that pulls in a metal rod when current flows. Used in door locks and valves.',
   buzzer: 'Beeps when current flows from its + leg to its − leg. Used for alarms and doorbells.',
   abuzzer: 'Makes a steady tone as soon as it gets power, because the sound circuit is built in. The longer leg is +.',
   relay: 'Lets a small signal switch a separate circuit. When IN goes HIGH, COM moves from NC to NO. The two circuits never touch. It needs 5 V.',
   neopixel: 'A strip of colour LEDs controlled by one data wire. On a real strip, each light can have its own colour. It needs 5 V and GND.',
-  l298n: 'A bigger motor driver on its own board, for two motors that need more current. IN1 and IN2 set the direction of the first motor, IN3 and IN4 the second.',
+  l298n: 'A bigger motor driver on its own board, for two motors that need more current. It can turn each one either way.',
   // power
-  battery: 'Gives 9 volts. The red lead is + and the black lead is −. Never join them directly: that is a short circuit.',
-  aabattery: 'Two AA batteries in a holder, giving about 3 volts. The red wire is + and the black wire is −.',
+  battery: 'Gives 9 volts. Never join its two leads directly: that is a short circuit.',
+  aabattery: 'Two AA batteries in a holder, giving about 3 volts. Used in toys and remotes.',
   usbpower: 'A wall adapter that gives a steady 5 volts, like a phone charger. A good match for logic chips.',
-  supply: 'Power for a workbench, set to the voltage you want. The red post is + and the black post is −. Set it to 5 V for logic chips.',
+  supply: 'Power for a workbench, set to the voltage you want. It also shows how much current your circuit uses.',
   isource: 'Pushes out the same current whatever is connected, by changing its own voltage. Mostly used in lessons and circuit problems.',
   barreljack: 'The round socket a wall adapter plugs into. The centre is + and the sleeve is −. It makes no power itself.',
   regulator: 'Turns a higher voltage into a steady 5 V. With the writing facing you, the legs are IN, GND and OUT. The spare voltage becomes heat.',
   lm317: 'Holds its output at a voltage you choose. On a real one, two resistors set it. The input must be higher than the output.',
   // communication and storage
-  hc05: 'Adds Bluetooth to a board, so a phone can send it commands. It uses two data wires, TXD and RXD.',
+  hc05: 'Adds Bluetooth to a board, so a phone can send it commands. It uses two data wires.',
   nrf24: 'A small radio for sending messages between two boards. You need one on each. It works at 3.3 V.',
   ds3231: 'An accurate clock with its own battery, so it keeps time when the power is off. A real one talks to a board through SDA and SCL.',
   microsd: 'Lets a board save files on a memory card and read them back. Used to record sensor readings.',
 };
 
-/**
- * @param groups  [[name, [type]]] the catalogue, in order
- * @param o       { info: {type: {name, spec}}, image(type) → url, words(type) → text to search, add(type) }
- */
-export function createPartsGuide(groups, { info, image, words, add }) {
-  const tab = document.getElementById('parts-tab'), panel = document.getElementById('parts-guide');
-  const list = panel.querySelector('.pg-list'), search = panel.querySelector('input'), kind = panel.querySelector('select'), none = panel.querySelector('.pg-none');
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  let sections = null;
-
-  function build() {
-    const done = new Set();
-    sections = groups.map(([name, types]) => {
-      const box = el('section'), grid = el('ul', 'pg-grid'), cards = [];
-      box.append(el('h3', '', name), grid);
-      kind.append(new Option(name, name));
-      for (const type of types) {
-        if (done.has(type)) continue;                   // the breadboard supply is listed under two headings
-        done.add(type);
-        const card = el('li', 'pg-card'), text = el('div'), pic = el('img'), btn = el('button', '', 'Add to table');
-        card.dataset.type = type;
-        pic.src = image(type); pic.alt = ''; pic.loading = 'lazy'; pic.width = 104; pic.height = 78;
-        btn.type = 'button';
-        btn.setAttribute('aria-label', `Add to table: ${info[type].name}`);
-        btn.onclick = () => { close(); add(type); };
-        text.append(el('h4', '', info[type].name), el('p', 'pg-spec', info[type].spec), el('p', '', PART_ABOUT[type] ?? ''), btn);
-        card.append(pic, text);
-        grid.append(card);
-        cards.push({ el: card, hay: `${name} ${words(type)} ${PART_ABOUT[type] ?? ''}`.toLowerCase() });
-      }
-      list.append(box);
-      return { name, box, cards };
-    });
-  }
-  function filter() {
-    const want = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let any = false;
-    for (const s of sections) {
-      let shown = false;
-      for (const c of s.cards) {
-        const ok = (!kind.value || kind.value === s.name) && want.every(w => c.hay.includes(w));
-        c.el.hidden = !ok;
-        shown ||= ok;
-      }
-      s.box.hidden = !shown;
-      any ||= shown;
-    }
-    none.hidden = any;
-    list.scrollTop = 0;
-  }
-  function open() {
-    if (!sections) build();
-    panel.hidden = false;
-    document.body.classList.add('parts-open');
-    tab.setAttribute('aria-expanded', 'true');
-    if (matchMedia('(hover: hover)').matches) search.focus({ preventScroll: true }); else panel.focus({ preventScroll: true });
-  }
-  function close() {
-    if (panel.hidden) return;
-    const inside = panel.contains(document.activeElement);
-    panel.hidden = true;
-    document.body.classList.remove('parts-open');
-    tab.setAttribute('aria-expanded', 'false');
-    if (inside) tab.focus({ preventScroll: true });
-  }
-  tab.onclick = () => (panel.hidden ? open() : close());
-  panel.querySelector('.pg-close').onclick = close;
-  search.oninput = kind.onchange = filter;
-  for (const type of ['keydown', 'keyup']) panel.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') close(); e.stopPropagation(); });      // letters typed here are not shortcuts
-  return { open, close };
-}
+/** how to wire it and work it in the editor */
+export const PART_USE = {
+  arduino: 'It has its own USB power, so it needs no battery. Wire 5V and GND to the breadboard rails, and a pin to each part. Click the board to open the code editor, write a sketch and press Run.',
+  m2560: 'Wire 5V and GND to the rails, then use D0 to D13 and A0 to A5. Click the board to write and run its sketch.',
+  nano: 'Push it in across the middle gap of a breadboard, so each pin gets its own row. Click it to write and run its sketch.',
+  leonardo: 'Wire it like the Uno: 5V and GND to the rails, pins to your parts. Click it to write and run its sketch.',
+  esp32: 'Push it in across the middle gap. Power sensors from its 3V3 pin. Click it to write and run its sketch.',
+  esp8266: 'Push it in across the middle gap. Power sensors from its 3V3 pin. Click it to write and run its sketch.',
+  pico: 'Push it in across the middle gap. Power sensors from its 3V3 pin. Click it to write and run its sketch, in the same language as an Arduino.',
+  atmega328p: 'Push it in across the middle gap. Give it 5 V on pin 7 and GND on pin 8. Here it only shows whether it has power. To run a sketch, use one of the boards.',
+  breadboard: 'Put it down first, then drop parts on it. To join two legs, put them in the same short row or run a wire between their rows. Point at a hole to see every hole joined to it. You can use up to 4 boards.',
+  halfboard: 'Use it exactly like the full-size board. Wire the battery to the + and − rails, then take power from the rails.',
+  miniboard: 'With no rails, pick one row for + and one for −, and wire the battery to those.',
+  solderboard: 'Place it to show how a finished project will look. Build and test the circuit on a breadboard, because nothing conducts here.',
+  perfboard: 'Place it to plan where parts will sit. Build and test the circuit on a breadboard, because nothing conducts here.',
+  protoboard: 'Place it to plan where parts will sit. Build and test the circuit on a breadboard, because nothing conducts here.',
+  bbps: 'Wire 5v or 3v3 to the + rail and gnd to the − rail. Use the 5 V pin for logic chips and the 3.3 V pin for parts that need less.',
+  wire: 'Pick Jumper Wire, click a hole or pin, then click another. Click it later to change its colour, or pull its points to bend it around parts. Tidy wires lays it out with square corners.',
+  cable: 'Pick Jumper Cable, click a hole or pin, then click another. It hangs in a curve, and Tidy wires keeps it curved.',
+  resistor: 'Put its legs in two different rows, so the current has to pass through it. Click it to pick a value or type your own. Either way round works.',
+  pot: 'Wire end 1 to +, end 2 to − and the middle leg to an analog pin or a transistor. Click it and move the Knob slider to turn it.',
+  capacitor: 'Put the longer leg towards + and the striped side towards −. Click it to change its size. With a resistor in series it fills more slowly.',
+  ceramic: 'Put it between a chip’s power pin and GND, as close to the chip as you can.',
+  inductor: 'Put it in series, like a resistor. With a battery it lets current straight through, so add something else to limit the current.',
+  transformer: 'Wire the source to the primary side and the load to the secondary side. Supplies here give steady current, so the secondary stays at 0 V.',
+  crystal: 'On a real board, put it across the two clock pins of a chip, with a small capacitor from each leg to GND. In this editor it makes no clock signal.',
+  led: 'Run + through a resistor to the longer leg, and the shorter leg back to −. Click it to change its colour. If it stays dark, turn it around.',
+  rgbled: 'Wire k to −. Give r, g and b a 330 Ω resistor each, then connect them to + or to three board pins.',
+  irled: 'Wire it like a normal LED, with a resistor, and the longer leg towards +. Click it to see if it is on, because it looks dark.',
+  photodiode: 'Put the cathode to + and the anode through a resistor to −. Measure where the anode meets the resistor. Click it to change the light.',
+  diode: 'Put it in series with the silver band pointing towards −. To protect a transistor from a motor, put it across the motor with the band on the + side.',
+  zener: 'Put a resistor from + to the banded end, and the other end to −. The voltage at the band stays at the zener voltage.',
+  schottky: 'Put it in series with the band pointing towards −, the same as a normal diode.',
+  fuse: 'Wire battery + to one leg and the rest of the circuit to the other. If it blows, find what drew too much current before you replace it.',
+  ldr: 'Wire one leg to +. Join the other leg to a 10 kΩ resistor that goes to −, and to an analog pin. Click it and slide the light.',
+  thermistor: 'Wire one leg to +. Join the other leg to a 10 kΩ resistor that goes to −, and to an analog pin. Click it and slide the temperature.',
+  pir: 'Wire VCC to 5 V, GND to GND and OUT to a board pin. Read it with digitalRead. Click it to set off motion.',
+  hcsr501: 'Wire VCC to 5 V, GND to GND and OUT to a board pin. Read it with digitalRead. Click it to set off motion.',
+  ir: 'Wire VCC to 5 V, GND to GND and OUT to a board pin. LOW means something is there. Click it to put an object in front.',
+  sound: 'Wire VCC to 5 V, GND to GND and the output to an analog pin. Read it with analogRead. Click it and slide the loudness.',
+  soil: 'Wire VCC to 5 V, GND to GND and the output to an analog pin. Read it with analogRead. Click it and slide the moisture.',
+  hall: 'Wire VCC to 5 V, GND to GND and OUT to a board pin. LOW means a magnet is near. Click it to bring one close.',
+  mq2: 'Wire VCC to 5 V and GND to GND. Use AO on an analog pin for the amount, or DO on any pin for a warning. Click it and slide the gas level.',
+  hcsr04: 'Wire VCC to 5 V, GND to GND, and TRIG and ECHO to two board pins. In a sketch, use pulseIn or the NewPing library. Click it and slide the distance.',
+  dht11: 'Wire VCC to 5 V, GND to GND and the data pin to a board pin. Read it with the DHT library. Click it and slide the temperature and humidity.',
+  ds18b20: 'Wire VCC to 5 V, GND to GND and the data pin to a board pin. Read it with the DallasTemperature library. Click it and slide the temperature.',
+  bmp280: 'Wire VCC to 3.3 V, GND to GND, SDA to A4 and SCL to A5. Read it with the Adafruit_BMP280 library. Click it and slide the pressure.',
+  rotaryencoder: 'Wire VCC and GND, then CLK, DT and SW to three board pins. SW goes LOW when pressed. Click it to step the knob or press it.',
+  joystick: 'Wire VCC and GND, VRX and VRY to two analog pins, and SW to any pin. Click it and slide the two axes.',
+  rfid: 'Wire VCC to 3.3 V and GND to GND. Here it does not send card numbers to a sketch: IRQ goes LOW when a card is close, so read that pin. Click it to bring a card.',
+  npn: 'With the flat face towards you, the legs are emitter, base, collector. Wire the emitter to −, a board pin through 1 kΩ to the base, and the collector to the − side of the load.',
+  pnp: 'With the flat face towards you, the legs are emitter, base, collector. Wire the emitter to + and the collector to the load. Pull the base towards − through 1 kΩ to turn it on.',
+  mosfet: 'With the flat face towards you, the legs are gate, drain, source. Wire the source to −, the drain to the − side of the load and the gate to a board pin.',
+  timer555: 'Push it in across the middle gap. Wire pin 8 and pin 4 to +, and pin 1 to −. To make it blink, join pins 2 and 6, put a capacitor from them to −, and add resistors to pin 7 and +. Pin 3 is the output.',
+  ic14: 'Push it in across the middle gap, so pin 1 is by the dot. Wire pin 14 to 5 V and pin 7 to GND. Click it to choose the gate. An input left empty counts as HIGH.',
+  ic16: 'Push it in across the middle gap. Wire pin 16 to 5 V and pin 8 to GND. Put the number on inputs A to D and wire outputs a to g to the display, each through a resistor.',
+  dff7474: 'Push it in across the middle gap. Wire pin 14 to 5 V and pin 7 to GND. Put a bit on D and make the clock HIGH to store it on Q. Leave clear and preset HIGH.',
+  adder7483: 'Push it in across the middle gap. Wire pin 16 to 5 V and pin 8 to GND. Set A1 to A4 and B1 to B4 with switches, and read the sum on S1 to S4 with LEDs.',
+  l293d: 'Push it in across the middle gap. Wire pin 16 to 5 V, pin 8 to the motor supply and pin 4 to GND. Put the motor between pins 3 and 6. Make pin 1 HIGH, then one of pins 2 and 7 HIGH.',
+  lm358: 'Push it in across the middle gap. Wire pin 8 to + and pin 4 to −. Put your signal on IN1+. Join OUT1 to IN1− to copy it, or add two resistors there to boost it.',
+  sevenseg: 'Click it to choose common anode or common cathode. Wire the common pin to + for anode or to − for cathode, and a 330 Ω resistor to each segment pin.',
+  seg4: 'Wire a to g through resistors to board pins, and D1 to D4 to four more pins. In a sketch, light one digit at a time and move on quickly.',
+  matrix8x8: 'Wire r1 to r8 through resistors to the pins you drive HIGH, and c1 to c8 to the pins you drive LOW. Draw a picture by lighting one row at a time.',
+  lcd1602: 'Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. Write to it with the LiquidCrystal_I2C library. With no board, click it and type the text.',
+  lcd2004: 'Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. Write to it with the LiquidCrystal_I2C library. With no board, click it and type the text.',
+  oled096: 'Wire VCC to 3.3 V or 5 V, GND to GND, SDA to A4 and SCL to A5. Draw on it with the Adafruit_SSD1306 library. With no board, click it and type the text.',
+  oled130: 'Wire VCC to 3.3 V or 5 V, GND to GND, SDA to A4 and SCL to A5. Draw on it with the Adafruit_SH1106 library. With no board, click it and type the text.',
+  tft24: 'Wire VCC and GND to power, then click it and type the text it should show.',
+  tft35: 'Wire VCC and GND to power, then click it and type the text it should show. Touch does not work in this editor.',
+  nokia5110: 'Wire VCC to 3.3 V and GND to GND, then click it and type the text it should show.',
+  epaper: 'Wire VCC to 3.3 V and GND to GND, then click it and type the text it should show.',
+  switch: 'Wire + to the middle leg and one outer leg to your circuit. Click the switch to slide it.',
+  toggle: 'Wire + to the middle leg and one outer leg to your circuit. Click the lever to flip it.',
+  rotary: 'Wire + to the common pin and pins 1 to 4 to four different parts. Click it to turn to the next position.',
+  dipswitch: 'Put it across the middle gap. Wire the pins on one side to + and take each signal from the other side. Click a lever to flip it.',
+  dipswitch8: 'Put it across the middle gap. Wire the pins on one side to + and take each signal from the other side. Click a lever to flip it.',
+  pushbutton: 'Put it across the middle gap and use one leg from each side. For a board, wire it between a pin and GND, and set the pin to INPUT_PULLUP. Hold the mouse down on it to press.',
+  captouch: 'Wire VCC to 5 V, GND to GND and OUT to a board pin. Read it with digitalRead. Click it to touch the pad.',
+  keypad44: 'Wire R1 to R4 and C1 to C4 to eight board pins. Read it with the Keypad library. Click a key to press it.',
+  motor: 'Wire it straight to a battery to see it spin. To control it from a board, use a transistor or a motor driver, because a pin cannot give enough current.',
+  servo: 'Wire red to 5 V, brown to GND and orange to a board pin. Use the Servo library, and write an angle from 0 to 180.',
+  stepper: 'Wire the red lead to + and the four coils to a driver such as the L293D. In a sketch, use the Stepper library with the four pins.',
+  bldc: 'Wire two of its three leads to a supply to see current flow. This editor has no speed controller, so it cannot be run at a set speed.',
+  vibmotor: 'Wire one lead to + and the other to the collector of an NPN transistor. A board pin through 1 kΩ to the base turns it on.',
+  solenoid: 'Wire one lead to + and the other to the collector of an NPN transistor, with a diode across the coil. A board pin through 1 kΩ to the base turns it on.',
+  buzzer: 'Wire the + leg to a board pin and the − leg to GND. Use tone in a sketch to choose the note. It also beeps on a battery.',
+  abuzzer: 'Wire the longer leg to + and the other to −. To switch it from a sketch, wire + to a board pin and make the pin HIGH.',
+  relay: 'Wire VCC to 5 V, GND to GND and IN to a board pin. Put COM and NO in the circuit you want to switch, like the two legs of a switch.',
+  neopixel: 'Wire VCC to 5 V, GND to GND and DIN to a board pin. Set each light’s colour with the Adafruit_NeoPixel library.',
+  l298n: 'Wire VCC to the motor supply and GND to the shared −. Put a motor between OUT1 and OUT2, and wire IN1 and IN2 to board pins. Make one HIGH and the other LOW to spin it.',
+  battery: 'Wire the red lead to the + rail and the black lead to the − rail. Always have a part between them. It is too strong for logic chips, which need 5 V.',
+  aabattery: 'Wire red to the + rail and black to the − rail. A red LED works with a small resistor, but blue ones will be dim.',
+  usbpower: 'Wire + to the + rail and − to the − rail, then power your chips from the rails.',
+  supply: 'Wire the red post to the + rail and the black post to the − rail. Click it to choose the voltage. Its screen shows how much current flows.',
+  isource: 'Wire it in a complete loop, from + through your parts and back to −. Click it to choose the current.',
+  barreljack: 'Wire the centre to the + rail and the sleeve to the − rail. In this editor, add a supply as well, because the jack gives no power.',
+  regulator: 'Wire IN to a 9 V battery’s +, GND to −, and take 5 V from OUT. The input must be at least 1.2 V higher than the output.',
+  lm317: 'With the writing facing you, the legs are IN, ADJ and OUT. Wire IN to +, ADJ to − and take power from OUT. Click it to choose the voltage.',
+  hc05: 'Wire VCC and GND to power. STATE goes HIGH when it is paired, so an LED or a board pin can show it. Click it to pair it. It does not carry messages here.',
+  nrf24: 'Wire VCC to 3.3 V and GND to GND. IRQ goes HIGH when it is linked, so a board pin can read it. Click it to link it. It does not carry messages here.',
+  ds3231: 'Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. Read it with the RTC_DS3231 class from RTClib. Click it to set the time.',
+  microsd: 'Wire VCC and GND to power, and CS, MOSI, CLK and MISO to a board. Here it only shows whether it has power and a card, and stores no files.',
+};

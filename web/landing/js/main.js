@@ -54,6 +54,9 @@
     const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '500px' }); io.observe(host);
   }
 
+  /* the robot that walks down the page (see "the robot" below); null where nothing moves by itself */
+  let robotIsHere; const walking = new Promise(ok => { robotIsHere = ok; }), turner = { grip: () => null, turn() { }, whirl() { } };
+
   /* ---- hero ---- */
   {
     const parts = copyParts('wigwag'), rt = parts.find(p => p.id === 'rt'), bat = parts.find(p => p.type === 'battery'), tempo = $('#tempo');
@@ -67,7 +70,11 @@
     $('#power').onclick = () => { const on = $('#power').getAttribute('aria-checked') !== 'true'; bench?.endIntro(); power(on); };
     show();
     const draw = $('#draw'); let avg = 0;
-    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: true, bleed: { top: innerWidth <= 760 ? .45 : 0, bottom: innerWidth <= 760 ? .7 : .3, under: true }, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.setView(view()); /* the window may have changed size while this was loading */ b.dropIn(() => power(true)); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
+    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: true, bleed: { top: innerWidth <= 760 ? .45 : 0, bottom: innerWidth <= 760 ? .7 : .3, under: true }, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.setView(view()); /* the window may have changed size while this was loading */ b.dropIn(() => power(true)); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } });
+      const canvas = $('#heroCanvas'), main = $('#main');
+      turner.grip = atRest => { const p = b.corner(atRest), c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top, az: p.az }; };
+      turner.turn = angle => { b.endIntro(); b.spin(angle); }; turner.whirl = () => b.whirl();
+    });
   }
 
   /* ---- schematic to 3D: the phone takes the picture, the parts it found pop up one by one, then the board is built ---- */
@@ -76,15 +83,32 @@
     const reached = (n, threshold, foot = 0) => new Promise(ok => { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); ok(); } }, { threshold, rootMargin: `99999px 0px -${foot}% 0px` }); io.observe(n); });
     const shot = $('.phone .shot'), rows = [...$$('.bill li'), $('.bill p')], board = $('#diagramCanvas');
     // six blades close over the picture and open again; each is a wedge whose tip slides to the middle, so they always meet edge to edge
-    async function shutter() {
+    async function shutter(pressed) {              // pressed: the robot has its hand on the button already
       const OPEN = 190, blade = i => `<g transform="rotate(${i * 60})"><path d="M0 0 250 433H-250Z" fill="${i % 2 ? '#1c2022' : '#272c2f'}" stroke="#596064" stroke-width="1.2"/></g>`;
       shot.insertAdjacentHTML('beforeend', `<svg class="iris" viewBox="-118 -102 236 204" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g>${[0, 1, 2, 3, 4, 5].map(blade).join('')}</g></svg>`);
-      const iris = shot.lastElementChild, away = `translate(${OPEN}px,0px)`, t = { duration: 820, delay: 480, fill: 'both' };
-      $('.phone .shutter').animate([{ scale: 1 }, { scale: .8, offset: .35 }, { scale: 1 }], { duration: 380, delay: 350, easing: 'ease-out' });
+      const iris = shot.lastElementChild, away = `translate(${OPEN}px,0px)`, t = { duration: 820, delay: pressed ? 90 : 480, fill: 'both' };
+      $('.phone .shutter').animate([{ scale: 1 }, { scale: .8, offset: .35 }, { scale: 1 }], { duration: 380, delay: pressed ? 0 : 350, easing: 'ease-out' });
       iris.querySelectorAll('path').forEach(p => p.animate([{ transform: away, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: 'none', offset: .36 }, { transform: 'none', offset: .48, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: away }], t));
       shot.firstElementChild.animate([{ scale: 1 }, { scale: 1, offset: .42 }, { scale: 1.07, offset: .43, easing: 'cubic-bezier(.16,1,.3,1)' }, { scale: 1 }], { ...t, duration: 1150 });
       await iris.firstElementChild.animate([{ transform: 'none', easing: 'ease-in' }, { transform: 'rotate(55deg)', offset: .42, easing: 'ease-out' }, { transform: 'none' }], t).finished.catch(() => { });
       iris.remove();
+    }
+    /* the robot takes the picture, and then goes along with it: to the list of parts, and to the board */
+    const nap = ms => new Promise(ok => setTimeout(ok, ms)), page = n => { const r = n.getBoundingClientRect(), m = $('#main').getBoundingClientRect(); return { x: r.left + r.width / 2 - m.left, y: r.top + r.height / 2 - m.top, right: r.right - m.left, bottom: r.bottom - m.top }; };
+    const robot = () => Promise.race([walking, nap(1500)]);
+    async function photo() {
+      const w = await robot(), button = $('.phone .shutter');
+      if (w) await w.visit(h => { const b = page(button); return { x: b.x + h * .26, y: b.y + h * .71 }; }, { tap: true });
+      await shutter(!!w);
+    }
+    const goTo = async (n, cheer) => (await robot())?.visit(h => { const b = page(n); return { x: b.right - h * .42, y: b.bottom - h * .08 }; }, { cheer });
+    // the picture itself flies over to the list, when both can be seen
+    async function hand() {
+      const a = shot.getBoundingClientRect(), bill = $('.bill'), b = bill.getBoundingClientRect(); if (still.matches || a.bottom < 80 || b.top > innerHeight * .9) return;
+      const m = $('#main').getBoundingClientRect(), fly = el('div', { className: 'flying', ariaHidden: 'true' }, shot.firstElementChild.cloneNode()), dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2;
+      fly.style.cssText = `left:${a.left - m.left}px;top:${a.top - m.top}px;width:${a.width}px;height:${a.height}px`; $('#main').append(fly);
+      await fly.animate([{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: `translate(${dx * .55}px,${dy * .55 - 50}px) scale(.72) rotate(6deg)`, opacity: 1, offset: .55, easing: 'cubic-bezier(.4,0,.6,1)' }, { transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0 }], { duration: 780, fill: 'both' }).finished.catch(() => { });
+      fly.remove();
     }
     const popUp = () => Promise.all(rows.map(async (n, i) => {
       await new Promise(ok => setTimeout(ok, i * 130)); n.classList.remove('wait');
@@ -97,7 +121,7 @@
     let listed = Promise.resolve();
     if (!still.matches) {
       rows.forEach(n => n.classList.add('wait')); board.style.opacity = 0;
-      listed = reached(shot, .9, 22).then(shutter).then(() => reached($('.bill'), .35)).then(popUp);
+      listed = reached(shot, .9, 22).then(photo).then(() => reached($('.bill'), .35)).then(() => { goTo($('.found')); return hand(); }).then(popUp);
     }
     const parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
     mount(board, { parts: [], view: { target: [9, 0, -1], w: 62, h: 38, az: -.62, el: .98, fit: .07 }, interactive: true, bleed: {} }, b => {
@@ -106,24 +130,30 @@
         board.style.opacity = ''; ghost.animate([{ opacity: 0 }], { duration: 130, fill: 'forwards' }).finished.then(() => ghost.remove(), () => { });
         if (!still.matches) board.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
         bat.off = true; b.setParts(parts); b.setView({}); b.dropIn(() => { bat.off = false; b.refresh(); });
+        if (!still.matches) goTo($('.made'), true).then(() => nap(3200)).then(async () => (await robot())?.free());
       });
     });
   }
 
-  /* ---- build in 3D ---- */
+  /* ---- the robot walks down the page with the reader, and builds a circuit at the end of its way ---- */
   {
-    const cams = { desk: { az: -.3, el: .62 }, top: { az: 0, el: 1.5 }, low: { az: -.25, el: .22 } };
-    // the three views follow one another like slides; it waits while the board is held, off screen or being used from the keyboard
-    const order = Object.keys(cams), host = $('#buildCanvas').parentElement, EVERY = 2000;
-    let bench, now = order[0], timer = 0, seen = false, held = false;
-    const wait = (ms = EVERY) => { clearTimeout(timer); if (bench && seen && !held && !calm.matches) timer = setTimeout(() => show(order[(order.indexOf(now) + 1) % order.length], 1), ms); };
-    const show = (name, secs = 1.2) => { now = name; $$('[data-cam]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === name)); bench?.setView(cams[name], true, secs); wait(); };
-    const calm = matchMedia('(prefers-reduced-motion:reduce)'); calm.addEventListener('change', () => wait());
-    const hold = on => { if (on === held) return; held = on; wait(EVERY * 1.5); };
-    $$('[data-cam]').forEach(b => { b.onclick = () => show(b.dataset.cam); b.onfocus = () => hold(b.matches(':focus-visible')); b.onblur = () => hold(false); });
-    host.addEventListener('pointerdown', () => { hold(true); const off = () => { hold(false); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
-    new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wait(); }, { threshold: .4 }).observe(host);
-    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: { target: [7, 0, -1], w: 76, h: 39, fit: .04, size: .8, steady: Object.values(cams), ...cams.desk }, interactive: true, bleed: {} }, b => { bench = b; wait(); });
+    const canvas = $('#robotCanvas'), again = $('#robotAgain'), main = $('#main'), view = canvas.parentElement;
+    let stage = null, tall = 0, walker = null, here = still.matches;          // here: it has arrived
+    const spot = () => { if (!stage) return null; const p = stage.spot(tall), c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top, h: p.h }; };
+    const begin = () => { if (!stage || !here) return; stage.visible(true); if (still.matches) stage.finish(); else { again.disabled = true; stage.start(); } };
+    again.onclick = begin;
+    mount(canvas, { parts: copyParts('switched'), view: { target: [9, 0, -1], w: 70, h: 40, az: -.34, el: .56 }, interactive: false, bleed: { top: .06, bottom: .1 } }, async b => {
+      try {
+        const [{ createRobot }, { TALL }, { INFO }, { t }] = await Promise.all([import('../../js/robot.js'), import('../../js/robot-figure.js'), import('../../js/parts-catalog.js'), import('../../js/i18n.js')]);
+        tall = TALL; stage = b.robotShow(createRobot, { nameOf: type => t(INFO[type]?.name ?? type), pace: 1.7, longest: 18, onBuilt: () => { again.disabled = !here; } });
+        stage.visible(here); walker?.plan(); begin();
+      } catch (e) { console.warn('[landing] robot:', e); again.hidden = true; }
+    });
+    if (still.matches) robotIsHere(null); else import('./walker.js').then(({ createWalker }) => {
+      walker = createWalker({ main, turner, title: $('#title'), sections: ['#home', '#diagram', '#together', '#robot'].map(s => $(s)), stage: view, spot, busy: () => !!stage?.busy,
+        onArrive() { here = true; begin(); }, onLeave() { here = false; again.disabled = true; if (stage?.busy) stage.rest(); stage?.visible(false); } });
+      robotIsHere(walker);
+    }).catch(e => { robotIsHere(null); console.warn('[landing] walking robot:', e); here = true; begin(); });
   }
 
   /* ---- gallery: three circuits to look at; searching, sorting and likes are on gallery.html ---- */

@@ -1,52 +1,14 @@
-// The robot of the "Animate with robot" screen: a small robot with two arms and a visor. It takes every part of the circuit in its hands from
-// a low set of steps behind the table, runs over, puts it in its place, and draws each wire with a wire pen. It works for any
-// circuit: the whole performance is planned first (the plan), and then shown for any moment (pose).
+// The "Animate with robot" screen: a small cartoon robot (robot-figure.js) takes every part of the circuit in its hands from a low set of steps
+// behind the table, runs over, puts it in its place, and draws each wire with a wire pen. It works for any circuit: the whole performance is
+// planned first (the plan), and then shown for any moment (pose).
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createFigure, box, rod, S, R } from './robot-figure.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), { clamp, lerp } = THREE.MathUtils;
 const ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));
 const LONGEST = 30;                 // seconds, however large the circuit is
 const PACE = 1.35;                  // how much quicker than the plan a small circuit is built
-const S = 0.66;                     // the size of the duck: its own measures below are 14 high
-const R = 5.8 * S;                  // from the middle of the duck to where its hands work
-
-// ---- shapes
-/** a box with round edges, already moved to its place */
-function box(w, h, d, x = 0, y = 0, z = 0, r = 0.3) {
-  r = Math.min(r, w / 2, h / 2, d / 2) * 0.999;
-  const g = new THREE.BoxGeometry(w, h, d, 5, 5, 5), p = g.attributes.position, n = g.attributes.normal, half = [w / 2, h / 2, d / 2], v = V(), c = V();
-  const at = (a, H) => { const k = Math.round((a / H + 1) * 2.5); return [-H, -H + r * 0.5, -H + r, H - r, H - r * 0.5, H][k]; };
-  for (let i = 0; i < p.count; i++) {
-    v.set(at(p.getX(i), half[0]), at(p.getY(i), half[1]), at(p.getZ(i), half[2]));
-    c.set(clamp(v.x, r - half[0], half[0] - r), clamp(v.y, r - half[1], half[1] - r), clamp(v.z, r - half[2], half[2] - r));
-    v.sub(c);
-    if (v.lengthSq() > 1e-10) { v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
-    v.multiplyScalar(r).add(c);
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  return g.translate(x, y, z);
-}
-/** a slab w wide, d deep and h high, with round corners of radius r seen from above; bevel rounds its upper and lower edge */
-function slab(w, d, r, h, bevel = 0) {
-  const s = new THREE.Shape(), a = w / 2 - bevel, b = d / 2 - bevel; r -= bevel;
-  s.absarc(a - r, -b + r, r, -Math.PI / 2, 0).absarc(a - r, b - r, r, 0, Math.PI / 2).absarc(-a + r, b - r, r, Math.PI / 2, Math.PI).absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5);
-  const deep = h - 2 * bevel, g = new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 5, curveSegments: 14 }).translate(0, 0, -deep / 2);
-  return toCreasedNormals(g.rotateX(Math.PI / 2), 0.7);
-}
-/** the thin dark line of a joint between two halves: a slice, a little larger, of a body w wide and d deep with corners of radius r */
-function seam(w, d, r, x, y, z, along = 'y') {
-  const g = slab(w + 0.03, d + 0.03, r, 0.05);
-  if (along === 'x') g.rotateX(-Math.PI / 2).rotateY(Math.PI / 2);             // along x: w runs along z and d along y
-  return g.translate(x, y, z);
-}
-/** a cylinder standing up, or lying along x or z */
-function rod(r, h, x = 0, y = 0, z = 0, along = 'y', r2 = r) {
-  const g = new THREE.CylinderGeometry(r2, r, h, 28);
-  if (along === 'x') g.rotateZ(Math.PI / 2);
-  if (along === 'z') g.rotateX(Math.PI / 2);
-  return g.translate(x, y, z);
-}
 
 /** a number that changes over time, told as a list of moves */
 class Track {
@@ -65,16 +27,13 @@ class Track {
   }
 }
 
-export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
+export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place
   const root = new THREE.Group(), trash = [];
   root.name = 'robot';
   const keep = o => { trash.push(o); return o; };
   const paint = (color, roughness = 0.5, metalness = 0, more = {}) => keep(new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more }));
   const M = {
-    shell: keep(new THREE.MeshPhysicalMaterial({ color: '#e9e6df', roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4 })), ink: paint('#1b1d20', 0.5), orange: paint('#e8701c', 0.5), rubber: paint('#141517', 0.92),
-    alu: paint('#c9ced2', 0.34, 0.85), seam: paint('#6d6b66', 0.8), brass: paint('#c79a4b', 0.35, 0.9), red: paint('#b3261e', 0.5), lens: keep(new THREE.MeshPhysicalMaterial({ color: '#0a1020', roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 })), live: keep(new THREE.MeshBasicMaterial({ color: '#4fd8ff', toneMapped: false })),
-    steel: paint('#b9bec2', 0.3, 0.9), glass: paint('#0b0d10', 0.12), spark: keep(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })),
-    white: paint('#f4f3ee', 0.42), rack: paint('#26313d', 0.6), shelf: paint('#dfe3e4', 0.7), foam: paint('#33383d', 0.95),
+    steel: paint('#b9bec2', 0.3, 0.9), white: paint('#f4f3ee', 0.42), rack: paint('#26313d', 0.6), shelf: paint('#dfe3e4', 0.7), foam: paint('#33383d', 0.95),
   };
   /** one mesh per material, so the robot stays cheap to draw */
   function add(parent, mat, ...shapes) {
@@ -119,7 +78,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
   }).sort((a, b) => b.board - a.board || Math.round(a.b.min.y) - Math.round(b.b.min.y) || a.mid.x - b.mid.x);
   const lines = [...wires.values()].map(w => { const b = new THREE.Box3().setFromObject(w.mesh); bounds.union(b); return { w, b }; });
 
-  // ---- low steps behind the table: the parts wait at the front of each step, the duck walks behind them and faces the table
+  // ---- low steps behind the table: the parts wait at the front of each step, the robot walks behind them and faces the table
   const CX = (bounds.min.x + bounds.max.x) / 2, FRONT = bounds.min.z - 5, STEP = 2.2, AISLE = 7.5;
   const colors = [...new Set(lines.map(l => l.w.color))];
   const sum = (l, f) => l.reduce((n, x) => n + f(x), 0);
@@ -171,118 +130,8 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
     return [c, { g, at }];
   }));
 
-  // ---- the robot, looking along z. Everything a real one would show: servo motors, metal brackets, screws, seams and cables
-  const duck = node(root), HIP = 5.2, LEG = 2.6, UPPER = 3.3, FORE = 3.1;
-  duck.scale.setScalar(S);
-  const body = node(duck), head = node(duck);
-  /** broad shoulders and a narrow waist */
-  const taper = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = lerp(0.74, 1.06, clamp((p.getY(i) - 1.1) / 2.6, 0, 1)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * lerp(0.86, 1.02, clamp((p.getY(i) - 1.1) / 2.6, 0, 1))); } return g; };
-  const cable = (r, ...pts) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), 18, r, 7);
-  /** a screw head with its hexagonal hole, looking along x or z (dir 1 or -1) */
-  const screws = (parent, along, dir, list, r = 0.13) => {
-    const off = (p, d) => (along === 'x' ? [p[0] + d * dir, p[1], p[2]] : [p[0], p[1], p[2] + d * dir]);
-    add(parent, M.steel, ...list.map(p => rod(r, 0.1, ...off(p, 0.03), along)));
-    add(parent, M.rubber, ...list.map(p => { const g = new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.04, 6); if (along === 'x') g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2); return g.translate(...off(p, 0.075)); }));
-  };
-  /** a servo motor: black case, split by a seam, with a metal horn on both sides of its shaft */
-  function servo(parent, w, h, d, x, y, z, shaft = 0) {
-    add(parent, M.ink, box(w, h, d, x, y, z, 0.12));
-    add(parent, M.seam, box(w + 0.02, 0.05, d + 0.02, x, y + h * 0.28, z, 0.02), box(w + 0.02, 0.05, d + 0.02, x, y - h * 0.28, z, 0.02));
-    add(parent, M.alu, rod(d * 0.34, w + 0.22, x, y + shaft, z, 'x'));
-    add(parent, M.brass, rod(d * 0.13, w + 0.32, x, y + shaft, z, 'x'));
-  }
-  // body
-  servo(body, 2.2, 1.1, 1.5, 0, 0.05, 0);
-  add(body, M.alu, box(3.3, 0.16, 1.9, 0, 0.72, 0, 0.05), rod(0.55, 0.5, 0, 0.95, 0));
-  add(body, M.shell, taper(box(4, 3.3, 2.9, 0, 2.75, 0, 0.75)));
-  add(body, M.seam, ...[seam(4, 2.9, 0.75, 0, 1.9, 0), seam(2.9, 3.3, 0.75, 1.22, 2.75, 0, 'x'), seam(2.9, 3.3, 0.75, -1.22, 2.75, 0, 'x')].map(taper));
-  add(body, M.ink, rod(0.78, 0.22, 0, 3.05, 1.42, 'z'), ...[0, 1, 2].map(i => box(1.1 - i * 0.22, 0.09, 0.14, 0, 1.92 - i * 0.18, 1.3, 0.04)));
-  add(body, M.alu, new THREE.TorusGeometry(0.76, 0.07, 12, 40).translate(0, 3.05, 1.52));
-  add(body, M.live, new THREE.TorusGeometry(0.5, 0.075, 12, 40).translate(0, 3.05, 1.54), rod(0.2, 0.05, 0, 3.05, 1.54, 'z')).castShadow = false;       // the light of its power core
-  add(body, M.orange, ...[-1, 1].map(k => box(0.6, 0.13, 0.1, k * 1.42, 3.05, 1.45, 0.04)));
-  screws(body, 'z', 1, [[-1.6, 3.85, 1.4], [1.6, 3.85, 1.4], [-1.15, 1.75, 1.2], [1.15, 1.75, 1.2]]);
-  add(body, M.ink, box(2.7, 2.3, 0.9, 0, 2.7, -1.7, 0.2));                                // the battery on its back
-  add(body, M.orange, box(2.72, 0.35, 0.92, 0, 3.2, -1.7, 0.15));
-  add(body, M.red, cable(0.08, [0.5, 1.7, -1.9], [1.1, 0.9, -1.75], [0.95, 0.3, -0.7])); add(body, M.rubber, cable(0.08, [0.75, 1.7, -1.9], [1.35, 0.9, -1.7], [1.05, 0.15, -0.6]));
-  for (const side of [-1, 1]) {                                                         // shoulder motors
-    servo(body, 0.9, 1.35, 1.35, side * 2.3, 3.5, 0);
-    screws(body, 'x', side, [[side * 2.76, 4.0, 0.48], [side * 2.76, 3.0, 0.48], [side * 2.76, 4.0, -0.48], [side * 2.76, 3.0, -0.48]], 0.1);
-  }
-  for (const side of [-1, 1]) {                                                         // armour over the shoulders
-    const pad = (w, h, d, x, y, z, r) => box(w, h, d, x, y, z, r).rotateZ(-side * 0.22).translate(side * 2.72, 4.12, 0);
-    add(body, M.shell, pad(1.75, 0.85, 1.95, 0, 0.12, 0, 0.38)); add(body, M.orange, pad(0.24, 0.5, 1.99, side * 0.42, 0.33, 0, 0.1)); add(body, M.ink, pad(1.5, 0.3, 1.7, 0, -0.3, 0, 0.12));
-  }
-  // legs
-  const legs = [-1, 1].map(side => {
-    const hip = node(duck), knee = node(hip, 0, -LEG, 0), foot = node(duck);
-    servo(hip, 1, 1.5, 1.2, 0, -0.2, 0, 0.2);
-    add(hip, M.alu, ...[-0.6, 0.6].map(x => box(0.13, LEG + 0.5, 0.75, x, -LEG / 2 - 0.05, 0, 0.05)));
-    add(hip, M.shell, box(0.95, 1.35, 1.25, 0, -1.5, 0.12, 0.3));
-    screws(hip, 'x', side, [[side * 0.67, -0.75, 0], [side * 0.67, -1.6, 0]], 0.1);
-    servo(knee, 0.9, 1.15, 0.95, 0, -0.18, 0, 0.18);
-    add(knee, M.shell, box(0.85, 1.5, 0.95, 0, -1.4, 0.05, 0.28));
-    add(knee, M.alu, rod(0.13, LEG - 0.4, 0, -LEG / 2 - 0.2, -0.55), rod(0.3, 1, 0, -LEG, 0, 'x'));
-    add(knee, M.rubber, cable(0.07, [side * 0.42, 0, -0.45], [side * 0.72, -0.9, -0.6], [side * 0.4, -1.9, -0.45]));
-    add(foot, M.ink, box(1, 0.75, 1, 0, 0.95, -0.1, 0.2));
-    add(foot, M.shell, box(1.65, 0.55, 2.7, 0, 0.5, 0.45, 0.25)); add(foot, M.orange, box(1.7, 0.16, 1.1, 0, 0.42, 1.28, 0.07));
-    add(foot, M.rubber, box(1.8, 0.24, 2.85, 0, 0.14, 0.45, 0.1), ...[0, 1, 2, 3, 4].map(i => box(1.86, 0.12, 0.26, 0, 0.07, -0.65 + i * 0.55, 0.04)));
-    screws(foot, 'z', 1, [[-0.5, 0.55, 1.79], [0.5, 0.55, 1.79]], 0.11);
-    return { side, hip, knee, foot };
-  });
-  // neck and head
-  const neck = [0, 1, 2].map(i => { const n = node(duck); add(n, M.ink, box(1.15 - i * 0.05, 0.42, 1.05, 0, 0, 0, 0.14)); add(n, M.alu, rod(0.17, 1.4, 0, 0, 0, 'x')); return n; });
-  add(head, M.ink, box(1.9, 0.6, 1.9, 0, 0.1, 0, 0.18), box(2.2, 0.75, 1.1, 0, 0.62, 1.3, 0.24));
-  add(head, M.shell, box(3.5, 2.75, 3.7, 0, 1.75, 0, 1.12), box(2.5, 0.6, 0.6, 0, 0.62, 1.62, 0.26));
-  add(head, M.lens, slab(3.62, 2.75, 1.16, 1.12, 0.16).translate(0, 1.82, 0.56));                    // the visor goes round to its ears
-  add(head, M.ink, slab(3.56, 2.9, 1.14, 1.36, 0.08).translate(0, 1.82, 0.42));
-  add(head, M.seam, seam(3.7, 2.75, 1.12, 0, 1.75, 0, 'x'));
-  add(head, M.ink, box(0.62, 0.16, 2.7, 0, 3.1, -0.25, 0.07)); add(head, M.orange, box(0.34, 0.2, 2.3, 0, 3.12, -0.25, 0.09));
-  add(head, M.ink, ...[-0.55, 0, 0.55].map(x => box(0.34, 0.1, 0.1, x, 0.6, 1.92, 0.04)));
-  for (const side of [-1, 1]) {
-    add(head, M.ink, rod(0.66, 0.34, side * 1.78, 1.72, -0.35, 'x')); add(head, M.alu, rod(0.46, 0.44, side * 1.8, 1.72, -0.35, 'x'));
-    add(head, M.orange, rod(0.2, 0.5, side * 1.8, 1.72, -0.35, 'x'));
-    const fin = (w, h, d, y, r) => box(w, h, d, 0, y, 0, r).rotateX(-0.62).translate(side * 1.9, 1.85, -0.5);      // swept back
-    add(head, M.ink, fin(0.16, 1.9, 0.62, 0.95, 0.07)); add(head, M.shell, fin(0.22, 1.5, 0.34, 0.95, 0.1));
-  }
-  const glow = node(head, 0, 1.86, 0.565), scan = node(head);                             // a bar of light across the visor, and a brighter spot that runs along it
-  add(glow, M.live, slab(3.65, 2.78, 1.17, 0.13)).castShadow = false;
-  add(scan, M.spark, box(0.5, 0.15, 0.05, 0, 0, 0, 0.024)).castShadow = false;
-
-  // arms, each with a hand of four fingers and a thumb. A hand points along z, its back is up (y), and it grips in front of its palm
-  const arms = [-1, 1].map(side => {
-    const upper = node(duck), fore = node(duck), hand = node(duck);
-    add(upper, M.alu, ...[-0.44, 0.44].map(x => box(0.12, UPPER + 0.3, 0.6, x, -UPPER / 2, 0, 0.05)));
-    add(upper, M.shell, box(0.72, 1.5, 0.9, 0, -1.55, 0, 0.26)); add(upper, M.ink, rod(0.42, 1.05, 0, 0, 0, 'x'));
-    screws(upper, 'x', side, [[side * 0.51, -0.75, 0], [side * 0.51, -2.35, 0]], 0.09);
-    servo(fore, 0.72, 1, 0.78, 0, -0.12, 0, 0.12);
-    add(fore, M.shell, box(0.8, 1.7, 0.86, 0, -1.5, 0, 0.3)); add(fore, M.seam, seam(0.8, 0.86, 0.29, 0, -1.1, 0));
-    add(fore, M.alu, rod(0.27, 0.7, 0, -FORE + 0.35, 0)); add(fore, M.orange, rod(0.42, 0.14, 0, -2.42, 0));
-    add(fore, M.rubber, cable(0.06, [side * 0.36, -0.3, -0.38], [side * 0.62, -1.3, -0.5], [side * 0.25, -2.6, -0.3]));
-    add(hand, M.alu, rod(0.29, 0.5, 0, 0, 0, 'x'), box(0.55, 0.3, 0.5, 0, 0, 0.18, 0.08));
-    add(hand, M.shell, box(1.35, 0.3, 1.05, 0, 0.1, 0.82, 0.13)); add(hand, M.ink, box(1.25, 0.32, 1, 0, -0.14, 0.82, 0.12));
-    add(hand, M.alu, rod(0.13, 1.42, 0, 0, 1.36, 'x'));
-    const finger = (parent, x, y, z, a, b, w) => {
-      const one = node(parent, x, y, z), two = node(one, 0, 0, a);
-      add(one, M.ink, box(w, w * 0.95, a, 0, 0, a / 2, 0.1)); add(one, M.alu, rod(w * 0.36, w + 0.07, 0, 0, a, 'x'));
-      add(two, M.shell, box(w * 0.92, w * 0.85, b, 0, 0.02, b / 2, 0.11)); add(two, M.rubber, box(w * 0.8, 0.1, b * 0.62, 0, -w * 0.42, b * 0.62, 0.05));
-      return [one, two];
-    };
-    const fingers = [-0.51, -0.17, 0.17, 0.51].map((x, i) => finger(hand, x, 0, 1.36, 0.62 + (i % 3 ? 0.08 : 0), 0.56, 0.27));
-    const thumb = finger(hand, -side * 0.25, -0.38, 0.55, 0.75, 0.62, 0.33);
-    return { side, upper, fore, hand, fingers, thumb, grip: V(), dir: V(), back: V() };
-  });
-  arms[0].hand.name = 'robot-hand';
-  // what moves together and looks the same is drawn as one, and the smallest details throw no shadow
-  const joints = []; duck.traverse(o => { if (o.isGroup) joints.push(o); });
-  for (const g of joints) {
-    const by = new Map();
-    for (const c of g.children) if (c.isMesh) { if (!by.has(c.material)) by.set(c.material, []); by.get(c.material).push(c); }
-    for (const [mat, list] of by) {
-      const small = [M.steel, M.seam, M.live, M.spark, M.brass, M.lens].includes(mat);
-      if (list.length > 1) { list[0].geometry = keep(mergeGeometries(list.map(c => c.geometry.toNonIndexed()))); g.remove(...list.slice(1)); }
-      list[0].castShadow = !small;
-    }
-  }
+  const figure = createFigure(), { duck, arms, spin } = figure;
+  root.add(duck);
 
   /** how the hands hold something: where each grips (from the middle of the grip, in world units), where its fingers point and where its back is */
   const RIGHT = 0, holdOf = {
@@ -293,7 +142,6 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
   };
 
   // ================================================================ how to hold each part
-  const spin = (v, a) => v.applyAxisAngle(UP, a);
   for (const it of items) {
     const { b, mid } = it;
     if (it.edge) {                                                                   // by the middle of its long side that is away from the viewer
@@ -312,7 +160,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
     it.held = it.edge ? holdOf.edge(clamp(it.long / 2 - 1, 0.8, 2.6), -0.15) : it.long <= 5 && it.deep <= 2.4 ? holdOf.pinch() : it.long <= 5.6 ? holdOf.sides(it.long / 2, 0) : holdOf.edge(clamp(it.long / 2 - 0.7, 0.8, 2.6), -it.deep / 2);
   }
 
-  // ================================================================ where the duck can stand: how high everything is, square by square
+  // ================================================================ where the robot can stand: how high everything is, square by square
   const GX = Math.floor(bounds.min.x) - 1, GZ = Math.floor(bounds.min.z) - 1, NX = Math.ceil(bounds.max.x) - GX + 2, NZ = Math.ceil(bounds.max.z) - GZ + 2, high = new Float32Array(NX * NZ);
   const raise = (x, z, y) => { const i = Math.floor(x) - GX, j = Math.floor(z) - GZ; if (i >= 0 && j >= 0 && i < NX && j < NZ && y > high[j * NX + i]) high[j * NX + i] = y; };
   function solid(it) {
@@ -431,6 +279,15 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
     bite(1.8);
     penRides.push(ride);
   }
+  let flicked = null;
+  if (flick) {
+    focus.push([now, 0.75]);
+    walk(flick.from, 0, { open: 0.5, held: holdOf.pinch() });
+    now += 0.8;
+    const [x, z] = stand(flick.to, 0);
+    T.x.go(now, now + 0.55, x); T.z.go(now, now + 0.55, z);
+    flicked = now + 0.2; now += 1.5;
+  }
   // done: it stands behind the finished circuit, hops for joy with its arms up, and its visor flashes
   const END = V(CX, 0, bounds.min.z - 3.5 + R);
   walk(END, 0, { end: false });
@@ -438,7 +295,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
   let at = now + 0.15;
   for (const h of [2, 2, 1.2]) { T.y.go(at, at + 0.17, floor + h); T.quack.go(at, at + 0.15, 1); T.y.go(at + 0.17, at + 0.34, floor); T.quack.go(at + 0.2, at + 0.34, 0); at += 0.42; }
   for (const t of [at + 1, at + 1.3, at + 2.6]) { T.quack.go(t, t + 0.1, 1); T.quack.go(t + 0.12, t + 0.24, 0); }
-  const rate = Math.max(PACE, built / LONGEST);
+  const rate = Math.max(pace, built / longest);
   // the steps it has taken by any moment, for its legs: longer steps when it is quicker, never more than five a second
   const TICK = 1 / 40, steps = [0];
   for (let i = 1, x = T.x.at(0), z = T.z.at(0), a = T.az.at(0); i < (built + 1) / TICK; i++) {
@@ -461,75 +318,18 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
     g.setDrawRange(0, u >= 1 ? Infinity : Math.floor(n / tube) * Math.ceil(tube * u));
     w.ends[0].visible = u > 0; w.ends[1].visible = u >= 1;
   }
-  const neckA = V(), neckB = V(), go = V(), A = V(), B = V(), C = V(), elbow = V(), wrist = V(), shoulder = V(), basis = new THREE.Matrix4(), LONG = UPPER + FORE - 0.05;
-  const GRIP = [V(0, -0.72, 1.98), V(0, -0.42, 1.5)];                                   // where a hand grips, from its wrist: between the fingertips, or flat against its palm
-  /** turn o so that its y runs along up and its x stays near side */
-  const aim = (o, up, side) => { B.copy(up).normalize(); A.copy(side).addScaledVector(B, -side.dot(B)).normalize(); C.crossVectors(A, B); o.quaternion.setFromRotationMatrix(basis.makeBasis(A, B, C)); };
-  const swingDir = V(), swingBack = V(), rest = V();
+  const go = V();
   function pose(real) {
     const t = Math.min(real, built / rate) * rate + Math.max(0, real - built / rate);     // the dance at the end is always at an easy pace
     const x = T.x.at(t), z = T.z.at(t), y = T.y.at(t), az = T.az.at(t), open = T.open.at(t);
     const up = lerp(T.carry.at(t), T.tip.at(t) - y, T.work.at(t)), fun = clamp((t - built) * 2, 0, 1);
     tcp.set(x + R * Math.sin(az), y + up, z + R * Math.cos(az));
-    duck.position.set(x, y, z); duck.rotation.y = az;
     // legs: they step in whatever direction it moves
     const speed = (T.x.at(t + 0.03) - T.x.at(t - 0.03)) ** 2 + (T.z.at(t + 0.03) - T.z.at(t - 0.03)) ** 2, v = Math.sqrt(speed) / 0.06 + 1.2 * Math.abs(T.az.at(t + 0.03) - T.az.at(t - 0.03)) / 0.06;
     const stride = clamp(v / 12, 0, 1), run = clamp(v / 70, 0, 1), phase = walked(t) * Math.PI * 2, reach = T.reach.at(t), hands = up / S;
     go.set(T.x.at(t + 0.03) - T.x.at(t - 0.03), 0, T.z.at(t + 0.03) - T.z.at(t - 0.03)); if (go.lengthSq() > 1e-6) spin(go.normalize(), -az); else go.set(0, 0, 1);
-    // it bends its knees and its back for something low, and its back a little more when its arms do not reach
-    const low = clamp((6.4 - hands) / 6, 0, 1.25) * reach, hipY = HIP - 0.25 - 1.55 * Math.min(1, low) - 0.3 * stride + 0.28 * stride * Math.abs(Math.sin(phase)), sideways = stride * 0.07 * Math.sin(phase);
-    let lean = 0.62 * low + 0.2 * run * go.z;
     let past = holds.length - 1; while (past > 0 && holds[past].t > t) past--;
-    const held = holds[past].held;
-    arms.forEach((arm, i) => {
-      const { side, grip, dir, back } = arm, h = held[i], s = Math.sin(phase + (side > 0 ? 0 : Math.PI)) * stride;
-      // empty: the arms hang with bent elbows and swing along, and go up at the end
-      swingDir.set(-side * 0.15, -0.35 + 0.5 * s * run, 0.9); swingBack.set(side * 0.9, 0.4, 0);
-      rest.set(side * (3 - 0.3 * run), hipY + 0.5 + 0.8 * run + 0.5 * s, 1.5 + 1.9 * s * (0.5 + 0.5 * run));
-      if (!h && reach) rest.lerp(A.set(side * 2.9, hipY + 1.7, 2.5), reach);
-      if (fun) { rest.lerp(A.set(side * (3.9 + 0.35 * Math.sin(real * 9)), 11.4 + 0.3 * Math.cos(real * 9), 0.9), fun); swingDir.lerp(A.set(side * 0.3, 1, 0.1), fun); swingBack.lerp(A.set(0, 0.1, -1), fun); }
-      const k = h ? reach : 0;
-      arm.k = k; arm.flat = h ? h.flat * k : 0;
-      dir.copy(swingDir); back.copy(swingBack); grip.copy(rest);
-      if (h) { dir.lerp(h.dir, k); back.lerp(h.back, k); }
-      dir.normalize(); back.addScaledVector(dir, -back.dot(dir)).normalize();
-      C.crossVectors(back, dir); basis.makeBasis(C, back, dir); arm.hand.quaternion.setFromRotationMatrix(basis);
-      if (h) { A.copy(h.at).divideScalar(S); A.y += hands; A.z += R / S; B.copy(GRIP[h.flat]).applyQuaternion(arm.hand.quaternion); grip.lerp(A.sub(B), k); }       // from here on: where the wrist is
-    });
-    const setBody = () => { body.position.set(sideways * 2, hipY, -1.5 * Math.max(0, lean)); body.rotation.set(lean, 0, -sideways); body.updateMatrix(); };
-    const shoulderAt = (i, out) => out.set(arms[i].side * 3.2, 3.5, 0).applyMatrix4(body.matrix);
-    setBody();
-    for (let n = 0; n < 5; n++) { const miss = Math.max(...arms.map((a, i) => a.grip.distanceTo(shoulderAt(i, shoulder)) - LONG)); if (miss <= 0) break; lean += miss * 0.24; setBody(); }
-    for (const { side, hip, knee, foot } of legs) {
-      const p = phase + (side > 0 ? Math.PI : 0), s = Math.sin(p) * lerp(1.1, 2.1, run) * stride, lift = Math.max(0, Math.cos(p)) * lerp(0.7, 1.7, run) * stride;
-      foot.position.set(side * 1.3 + go.x * s * 0.6, lift, go.z * s - 0.1); foot.rotation.x = lift * 0.3 * go.z;
-      const hz = body.position.z, dx = foot.position.x - side * 1.3, dy = hipY - (lift + 0.95), dz = foot.position.z - hz, d = Math.min(Math.hypot(dy, dz), LEG * 2 - 0.02), bend = Math.acos(d / (2 * LEG));
-      hip.position.set(side * 1.3 + sideways * 2, hipY, hz);
-      hip.rotation.set(-Math.atan2(dz, dy) - bend, 0, dx * 0.15); knee.rotation.x = 2 * bend;
-    }
-    arms.forEach((arm, i) => {
-      const { side, upper, fore, hand, fingers, thumb, grip } = arm;
-      shoulderAt(i, shoulder); wrist.copy(grip).sub(shoulder);
-      const d = clamp(wrist.length(), 0.6, LONG); wrist.setLength(d);
-      // the elbow points down, out and back
-      const along = (UPPER * UPPER - FORE * FORE + d * d) / (2 * d), off = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-      A.copy(wrist).normalize(); B.set(side * (0.55 + 0.5 * fun), -0.7, -0.6); B.addScaledVector(A, -B.dot(A)).normalize();
-      elbow.copy(shoulder).addScaledVector(A, along).addScaledVector(B, off);
-      const hinge = go.crossVectors(B, A).normalize().clone(); wrist.add(shoulder);
-      upper.position.copy(shoulder); fore.position.copy(elbow); hand.position.copy(wrist);
-      neckA.copy(shoulder).sub(elbow); aim(upper, neckA, hinge); neckA.copy(elbow).sub(wrist); aim(fore, neckA, hinge);
-      const o = lerp(0.35, clamp(open / S / 3.2, 0, 1), arm.k), f = arm.flat;
-      for (const [one, two] of fingers) { one.rotation.x = lerp(0.42 - 0.72 * o, 0.05, f); two.rotation.x = lerp(0.85 - 0.4 * o, 0.15, f); }
-      thumb[0].rotation.x = lerp(0.42 + 0.6 * o, -0.02, f); thumb[1].rotation.x = lerp(-0.3 - 0.2 * o, 0, f);
-    });
-    // the head sits on the neck and looks at the work
-    neckA.set(0, 4.45, 0).applyMatrix4(body.matrix); head.position.copy(neckA); head.position.y += 1.15; head.position.z += 0.25 + 0.5 * lean;
-    const down = clamp(Math.atan2(head.position.y + 2 - hands, R / S - head.position.z - 1.5), -0.2, 0.75) * reach;
-    head.rotation.set(down * 0.8 + 0.06 * run - 0.12 * fun, 0, fun * 0.12 * Math.sin(real * 5));
-    const look = 0.85 * Math.sin(real * 2.4);
-    scan.position.set(look * 0.68, 1.86, 1.965); glow.scale.y = 1 + 2.2 * T.quack.at(t);
-    neckB.copy(head.position);
-    neck.forEach((n, i) => { n.position.lerpVectors(neckA, neckB, (i + 0.4) / 3); n.rotation.x = lerp(lean, head.rotation.x, i / 2); });
+    figure.stand({ x, y, z, az, phase, stride, run, go, hands, reach, held: holds[past].held, open, fun, real, flash: T.quack.at(t) });
     for (const it of items) {
       if (t >= it.t1) { goHome(it); continue; }
       it.p.model.visible = t > it.from;
@@ -544,7 +344,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
   function settle() { items.forEach(goHome); for (const l of drawn) showWire(l.w, 1); }
 
   // everything, for the camera and the shadows
-  const all = new THREE.Box3(V(X0, 0, BACK), V(X0 + width, last.y + 11, bounds.max.z)).union(bounds);
+  const all = new THREE.Box3(V(X0, 0, BACK), V(X0 + width, last.y + 12, bounds.max.z)).union(bounds);
   const light = { pos: sun.position.clone(), aim: sun.target.position.clone(), cam: ['left', 'right', 'top', 'bottom', 'far'].map(k => [k, sun.shadow.camera[k]]) };
   const middle = all.getCenter(V()).setY(0), half = all.getSize(V()).length() / 2 + 6;
   sun.target.position.copy(middle); sun.target.updateMatrixWorld();
@@ -553,10 +353,11 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
   scene.add(root);
 
   return {
-    root, pose, settle,
+    root, duck, pose, settle,
     // what has to be in the picture: while it works, and at the end
-    views: [[new THREE.Box3(V(X0, 0, BACK + 4), V(X0 + width, last.y + 8, FRONT)), bounds], [bounds.clone().union(new THREE.Box3(V(CX - 4, 0, bounds.min.z - 7), V(CX + 4, 10.5, bounds.min.z)))]],
+    views: [[new THREE.Box3(V(X0, 0, BACK + 4), V(X0 + width, last.y + 9.5, FRONT)), bounds], [bounds.clone().union(new THREE.Box3(V(CX - 4, 0, bounds.min.z - 7), V(CX + 4, 11.5, bounds.min.z)))]],
     end: built / rate,
+    flicked: (flicked ?? built) / rate,
     /** how far the camera has moved in on the circuit: 0 shows the rack too, 1 only the finished circuit */
     closer(real) {
       const t = real * rate; let k = 0;
@@ -566,7 +367,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf }) {
     remove() {
       settle();
       scene.remove(root);
-      trash.forEach(o => o.dispose());
+      trash.forEach(o => o.dispose()); figure.dispose();
       sun.position.copy(light.pos); sun.target.position.copy(light.aim); sun.target.updateMatrixWorld();
       for (const [k, v] of light.cam) sun.shadow.camera[k] = v;
       sun.shadow.camera.updateProjectionMatrix();

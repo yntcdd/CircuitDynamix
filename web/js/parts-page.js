@@ -1,0 +1,57 @@
+// Parts page: a picture of every part, what it does and how to use it, with a search box and a list of the kinds.
+import { INFO, PART_GROUPS } from './parts-catalog.js';
+import { PART_ABOUT, PART_USE } from './parts-guide.js';
+
+const text = document.getElementById('text'), toc = document.getElementById('toc'), find = document.getElementById('find'), none = document.getElementById('none');
+const fold = toc.querySelector('details'), small = matchMedia('(max-width: 900px)');
+const el = (tag, cls, words) => { const e = document.createElement(tag); if (cls) e.className = cls; if (words) e.textContent = words; return e; };
+// the descriptions are only in English, so the translator has to leave them whole
+const english = words => { const p = el('p', 'notranslate', words); p.lang = 'en'; return p; };
+const plain = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+
+const done = new Set();
+const groups = PART_GROUPS.map(([name, types]) => {
+  const box = el('section'), list = el('ul', 'pg'), link = el('a', '', name);
+  box.id = plain(name).replace(/[^a-z0-9]+/g, '-');
+  link.href = '#' + box.id;
+  const items = types.filter(t => !done.has(t) && done.add(t)).map(type => {      // the breadboard supply is listed under two headings
+    const li = el('li'), pic = el('img'), what = el('div'), how = el('div');
+    li.id = type;
+    pic.src = `assets/thumbs/${type}.png?v=6`; pic.alt = ''; pic.loading = 'lazy'; pic.width = 120; pic.height = 90;
+    what.append(el('h3', '', INFO[type].name), el('p', 'spec', INFO[type].spec), english(PART_ABOUT[type]));
+    how.append(el('h4', '', 'How to use it'), english(PART_USE[type]));
+    li.append(pic, what, how);
+    list.append(li);
+    return li;
+  });
+  box.append(el('h2', '', name), list);
+  text.insertBefore(box, none);
+  toc.querySelector('.grp').append(link);
+  return { box, link, items, name };
+});
+
+const fit = () => { fold.open = !small.matches; };
+small.addEventListener('change', fit); fit();
+fold.addEventListener('click', e => { if (small.matches && e.target.closest('a')) fold.open = false; });
+
+/** marks the kind that is being read */
+function follow() {
+  const shown = groups.filter(g => !g.box.hidden), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const now = end ? shown.at(-1) : shown.filter(g => g.box.getBoundingClientRect().top < 140).at(-1) ?? shown[0];
+  for (const g of groups) g === now ? g.link.setAttribute('aria-current', 'true') : g.link.removeAttribute('aria-current');
+}
+addEventListener('scroll', follow, { passive: true }); follow();
+
+find.addEventListener('input', () => {
+  const words = plain(find.value).split(/\s+/).filter(Boolean);
+  for (const g of groups) {
+    // the words on the page are searched, so a translated page is searched in its own language
+    for (const li of g.items) { const hay = plain(`${g.box.firstChild.textContent} ${g.name} ${li.id} ${INFO[li.id].name} ${li.textContent}`); li.hidden = !words.every(w => hay.includes(w)); }
+    g.box.hidden = g.link.hidden = g.items.every(li => li.hidden);
+  }
+  none.hidden = groups.some(g => !g.box.hidden);
+  follow();
+});
+
+// the list is built after the page opened, so a link to one part has to be followed here
+if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });

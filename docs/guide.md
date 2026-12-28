@@ -242,7 +242,7 @@ Parts that are joined only through the breadboard strips are drawn as plain line
 
 ## Parts
 
-The parts list has more than 90 parts, including sensors, displays, relays, regulators and nine development boards. These are the ones you will use most.
+The parts list has more than 90 parts, including sensors, displays, relays, regulators and nine development boards. These are the ones you will use most. The **Parts** page, linked at the bottom of every page, says what each one does and how to use it ([`parts-guide.js`](../web/js/parts-guide.js)).
 
 | | Part | What it does |
 |---|---|---|

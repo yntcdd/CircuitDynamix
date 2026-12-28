@@ -21,7 +21,9 @@
     W('e15', 'f15', 'orange'), R('g15', 'g19', 470, 'r3'), L('h19', 'h21', 'yellow', 'led4'), W('j21', '-b21')];
   const dimmer = [BAT(), W('-t9', 'a9'), { type: 'pot', at: 'c9', ohms: 1000, pos: .75, id: 'pot' }, W('a11', '+t11', 'red'),
     R('b10', 'b16', 330, 'r1'), L('c16', 'c18', 'yellow', 'led1'), W('a18', '-t17')];
-  const circuits = [{ id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'dimmer', parts: dimmer }];
+  // the same with a slide switch between the battery and the rail; the robot flicks it when everything is in place
+  const switched = [{ ...BAT(), a: 'a29' }, { type: 'switch', a: 'c26', b: 'c29', on: false, id: 'sw' }, W('+t26', 'a26', 'red'), ...parallel.slice(1)];
+  const circuits = [{ id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'switched', parts: switched }, { id: 'dimmer', parts: dimmer }];
 
   const near = { target: [1, 1, -4], az: .25, el: .75, w: 24, h: 13 };
   const lessons = [
