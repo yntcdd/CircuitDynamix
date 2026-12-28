@@ -35,6 +35,8 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<filter id="bulb" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3.6" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".8 .62 .3 .06 0"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="erode" radius="5.2"/><feGaussianBlur stdDeviation="2.4" result="mid"/><feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="mid" operator="in" result="core"/><feSpecularLighting in="round" surfaceScale="7" specularConstant="1.15" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="core"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
+<filter id="bulb-small" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.16" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".8 .62 .3 .06 0"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="erode" radius="3.12"/><feGaussianBlur stdDeviation="1.44" result="mid"/><feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="mid" operator="in" result="core"/><feSpecularLighting in="round" surfaceScale="4.2" specularConstant="1.15" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="core"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
 <symbol id="logo" viewBox="0 0 36 30"><path d="M8 22V13a10 10 0 0 1 20 0v9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 20h12v9H2zM22 20h12v9H22z" fill="currentColor"/></symbol>
 <symbol id="talk" viewBox="0 0 24 24"><path d="M4 4.500h16v11.500h-9L6.500 20v-4H4z"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
@@ -63,7 +65,45 @@
 <section class="hero" id="home" data-nav>
   <div class="stage" id="stage">
     <div class="wrap">
-      <h1>Build circuits in 3D. Switch them on.</h1>
+      <!-- the word joiner (&#8288;) keeps the title's Breadboard apart from the part's name in the translations, where the word order can differ -->
+      <h1 id="title"><span class="w"><span class="vh">Breadboard&#8288;</span></span><br> <span class="w"><span class="vh">Simulator</span></span> <span class="w"><span class="vh">3D</span></span></h1>
+      <script>
+        // The words above stay whole for screen readers and the translations; what is seen is drawn from them:
+        // the word for breadboard as one solid piece of breadboard, the word for simulator plain, 3D as two lit LEDs.
+        (function () {
+          var title = document.getElementById('title'), words = title.querySelectorAll('.w'), NS = 'http://www.w3.org/2000/svg', DEPTH = 9;
+          function board(seen, text) {
+            var svg = document.createElementNS(NS, 'svg');
+            svg.innerHTML = '<defs><pattern id="holes" width=".1em" height=".1em" patternUnits="userSpaceOnUse"><rect x=".03em" y=".03em" width=".043em" height=".043em" fill="#1b1e20"/><rect x=".03em" y=".061em" width=".043em" height=".012em" fill="#44494b"/></pattern></defs>';
+            var copy = function (cls, k) { var t = document.createElementNS(NS, 'text'); t.setAttribute('class', cls); t.textContent = text; if (k) t.style.setProperty('--k', k); svg.append(t); };
+            copy('cast', DEPTH); for (var k = DEPTH; k > 0; k--) copy('side', k);
+            copy('rim'); copy('face'); copy('holes');
+            var hold = document.createElement('span'); hold.className = 'hold'; hold.textContent = text;
+            var base = document.createElement('i'); seen.append(hold, base, svg);
+          }
+          // the drawing sits on the same baseline as the plain words
+          function line() {
+            var base = title.querySelector('.board i'), em = parseFloat(getComputedStyle(title).fontSize);
+            base.parentNode.style.setProperty('--y', base.offsetTop / em + 'em');
+          }
+          function draw() {
+            var n = 0, plain = title.matches(':lang(fr)') ? 0 : 1;  // the word for simulator comes first in French
+            words.forEach(function (w, i) {
+              var text = w.firstElementChild.textContent.replace(/\u2060/g, '').trim(), kind = i === 2 ? 'leds' : i === plain ? 'plain' : 'board';
+              var seen = document.createElement('span'); seen.className = 'seen notranslate ' + kind; seen.dir = 'ltr'; seen.setAttribute('aria-hidden', 'true');
+              if (w.children[1]) w.children[1].remove();
+              w.append(seen);
+              if (kind === 'board') board(seen, text);
+              else if (kind === 'plain') seen.textContent = text;
+              else Array.from(text).forEach(function (c) { var l = document.createElement('span'); l.textContent = l.dataset.c = c; l.style.setProperty('--n', n++); seen.append(l); });
+            });
+            line();
+          }
+          draw(); document.fonts.ready.then(line);
+          new MutationObserver(function (rs) { if (rs.some(function (r) { var e = r.target.nodeType === 3 ? r.target.parentNode : r.target; return e && e.className === 'vh'; })) draw(); }).observe(title, { subtree: true, childList: true, characterData: true });
+          new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['lang'] });
+        })();
+      </script>
       <p class="lead">Place real parts on a breadboard, wire them up, and see what the current does before you touch a battery.</p>
       <div class="cta"><a class="btn main" href="app.html?new=1">Launch Editor</a><a class="btn line" href="#explore">Explore Gallery</a></div>
     </div>
@@ -81,7 +121,7 @@
 
 <section class="band" id="diagram">
   <div class="wrap">
-    <div class="head"><h2>Schematic to circuit</h2><div class="take"><button class="btn line" id="takeFile" type="button">Import image</button><button class="btn main" id="takePhoto" type="button">Open camera</button><input id="takeFileIn" type="file" accept="image/*,.brd,.xml" hidden><input id="takePhotoIn" type="file" accept="image/*" capture="environment" hidden></div></div>
+    <div class="head"><h2>Schematic to breadboard</h2><div class="take"><button class="btn line" id="takeFile" type="button">Import image</button><button class="btn main" id="takePhoto" type="button">Open camera</button><input id="takeFileIn" type="file" accept="image/*,.brd,.xml" hidden><input id="takePhotoIn" type="file" accept="image/*" capture="environment" hidden></div></div>
     <div class="turn">
       <figure class="snap"><div class="phone"><div class="shot"><img src="landing/images/schematic.svg" width="680" height="500" loading="lazy" alt="A schematic: a 9 V battery feeding three branches, each with a 470 ohm resistor. The first branch has two LEDs in a row, the other two have one each."></div><i class="shutter" aria-hidden="true"></i></div></figure>
       <figure class="found"><div class="bill"><ul><li><img src="assets/thumbs/battery.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">B1</div><div>9 V battery</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R1</div><div>470 Ω</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R2</div><div>470 Ω</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R3</div><div>470 Ω</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D1</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D2</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D3</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D4</div><div>red LED</div></li></ul><p>8 parts, 6 connections</p></div></figure>

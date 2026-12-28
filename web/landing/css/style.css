@@ -48,8 +48,26 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}.stage canvas.on{opacity:1}
 .stage .wrap{position:relative;z-index:1;height:100%;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-start;padding-top:clamp(28px,6.5vh,76px)}
 .stage .wrap>*{max-width:33rem}.stage a{pointer-events:auto}
-h1{font-size:clamp(2.9rem,6.3vw,5.6rem);line-height:.96;letter-spacing:-.036em}
-.lead{font-size:clamp(1.08rem,1.45vw,1.28rem);line-height:1.45;margin-top:24px;max-width:25rem!important}
+/* the title: it is there from the start as flat text, then Breadboard extends out of the page in one go, at one steady speed, and 3 and D follow */
+h1{width:max-content;font-size:clamp(3.6rem,6.67vw,6.14rem);line-height:1.02;letter-spacing:0;white-space:nowrap;isolation:isolate}
+.stage .wrap>h1{max-width:none}
+h1 .w,h1 .seen{position:relative;display:inline-block}h1 .plain{color:var(--ink)}
+/* Breadboard is a piece of the board in the picture. A round-cornered stroke makes the letters thicker and softer; under the face lie the
+   copies that make its side (--k counts them down to the table), lit from above like the board, and its shadow falls to the right */
+h1 .board{--fat:.05em;letter-spacing:.026em;transform-origin:0 60%;animation:extend .9s linear .4s backwards}
+h1 .hold{color:transparent}h1 .board i{display:inline-block}
+h1 .board svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+h1 .board text{transform:translateY(calc(var(--y,.8em) + var(--k,0)*.0095em));stroke-width:var(--fat);stroke-linejoin:round}
+h1 .side{--c:color-mix(in srgb,#dfe1db,#a3a69d calc((var(--k) - 1)*12.5%));fill:var(--c);stroke:var(--c);animation:side .9s linear .4s backwards}
+h1 .cast{fill:#8a5a00;stroke:#8a5a00;opacity:.5;filter:blur(.035em);translate:.045em .012em;animation:side .9s linear .4s backwards,cast .9s linear .4s backwards}
+h1 .rim{fill:#fff;stroke:#fff}h1 .board .face{fill:#f7f8f3;stroke:#f7f8f3;stroke-width:calc(var(--fat) - .026em)}h1 .holes{fill:url(#holes)}
+/* 3 and D are the two LEDs on the board: round, lit plastic (the #bulb filter), sides in their own colour and some light around them */
+h1 .leds>span{--led:#ff2a22;--deep:#9c0f0c;position:relative;display:inline-block;margin-right:-.012em;color:transparent;animation:extend .11s linear calc(1.3s + var(--n)*.11s) backwards}h1 .leds>span+span{--led:#1f62ff;--deep:#0c2c94}
+h1 .leds>span::after{content:attr(data-c);position:absolute;inset:0;color:var(--led);filter:url(#bulb)}
+h1 .leds>span::before{content:attr(data-c);position:absolute;inset:0;z-index:-1;color:var(--deep);text-shadow:0 .008em var(--deep),0 .016em var(--deep),0 .024em var(--deep),0 .02em .17em var(--led);animation:glow .11s linear calc(1.3s + var(--n)*.11s) backwards}
+h1:lang(fr){font-size:clamp(2.86rem,5.5vw,4.98rem)}h1:lang(zh){line-height:1.12}h1:lang(zh) .board{--fat:.034em}
+@keyframes extend{from{transform:scale(.84)}}@keyframes side{from{transform:translateY(var(--y,.8em))}}@keyframes cast{from{opacity:0;translate:0 0}}@keyframes glow{from{text-shadow:none}}
+.lead{font-size:clamp(1.08rem,1.45vw,1.28rem);line-height:1.45;margin-top:28px;max-width:25rem!important}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .panel{position:relative;border-top:1.5px solid var(--ink)}
 .panel .wrap{display:grid;grid-template-columns:auto minmax(200px,1.5fr) 1fr 1fr auto;align-items:center;min-height:92px}
@@ -112,12 +130,19 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 .phone{position:relative;width:clamp(210px,17vw,236px);aspect-ratio:1/1.94;margin-inline:auto;border:7px solid #fff;border-radius:36px;background:#fff;box-shadow:0 0 0 1.5px #c9cdcd,0 14px 28px rgb(0 0 0/.16)}
 .phone .shot{position:absolute;inset:22% 0 auto;aspect-ratio:1/.86;display:grid;place-items:center;overflow:hidden;background:linear-gradient(160deg,#b98a5e,#8f6a43)}
 .phone .shot img{display:block;width:89%;height:auto;padding:3%;background:#fff;filter:sepia(.07) brightness(.985);box-shadow:2px 5px 12px rgb(50 28 8/.5);transform:perspective(900px) rotateX(5deg) rotate(-1.6deg)}
+.phone .iris{position:absolute;inset:0;width:100%;height:100%}
 .phone .shutter{position:absolute;left:50%;bottom:8%;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#e4e6e6;border:4px solid #fff;box-shadow:0 0 0 3px #aeb4b5}
 .turn .view3{color:var(--ink)}#diagram .turn .view3 p{color:var(--ink)}
 #diagram .turn .view3 p{color:var(--ink)}
 .bill{color:var(--ink);width:max-content;max-width:100%;margin-inline:auto}#diagram .bill p{text-align:center}.bill ul{list-style:none;margin:0;padding:0}
 .bill li{display:grid;grid-template-columns:44px 34px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0}.bill li img{width:44px;height:36px;object-fit:contain}.bill .id{font-weight:700}
 #diagram .bill p{margin:14px 0 0;font-weight:700;color:var(--ink)}
+/* stand-ins while the list and the board are on their way: each covers the shape that is coming */
+.bill .wait>*,#diagram .bill p.wait{color:transparent;background:#c8ccc9;clip-path:inset(17% 0 round 4px);animation:breathe 2.2s ease-in-out infinite}
+.bill .wait>*{justify-self:start}.bill .wait img{object-position:-99px 0;clip-path:inset(8% 0 round 5px)}
+.ghost{position:absolute;left:50%;top:50%;width:min(66%,380px);translate:-50% -50%;transform:rotate(-31deg) skewX(12deg) scaleY(.86);fill:#c8ccc9;stroke:#f1f2ef;stroke-width:4;stroke-dasharray:4 7;animation:breathe 2.2s ease-in-out infinite}
+.ghost rect{stroke:none}.failed .ghost{display:none}
+@keyframes breathe{0%,100%{opacity:.25}50%{opacity:1}}
 @media(max-width:1000px){.turn{grid-template-columns:repeat(2,minmax(0,1fr))}.turn .made{grid-column:1/-1}.turn .made .view3{min-height:clamp(260px,48vw,460px)}}
 @media(max-width:680px){.turn{grid-template-columns:minmax(0,1fr)}.turn .made .view3{min-height:62vw}}
 
@@ -183,7 +208,7 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 .lesson{grid-template-columns:1fr}.side{border-left:0;border-top:1.5px solid var(--line)}.lesson .view3{min-height:0;height:clamp(280px,56vw,500px)}
 .foot .wrap{grid-template-columns:repeat(3,1fr)}.foot .wrap>div{grid-column:1/-1}}
 @media(max-width:760px){body{font-size:16.5px}.band{padding-block:68px}
-.stage{height:auto}.stage .wrap{padding-top:26px}.stage canvas{position:relative;height:min(66vw,400px);margin-top:4px}.stage.failed img{position:static;width:100%}
+.stage{height:auto}.stage .wrap{padding-top:26px}h1{font-size:min(13.7vw,5.5rem)}h1:lang(fr){font-size:min(9.5vw,4.45rem)}h1 .leds>span::after{filter:url(#bulb-small)}.stage canvas{position:relative;height:min(66vw,400px);margin-top:4px}.stage.failed img{position:static;width:100%}
 .panel .wrap{grid-template-columns:1fr 1fr;padding-block:8px;min-height:0}.panel .wrap>*{padding:5px 0!important;border:0}.panel .slide{grid-column:1/-1}.panel .pw{grid-column:1/-1;flex-flow:row wrap}
 .grid{grid-template-columns:1fr 1fr}
 }

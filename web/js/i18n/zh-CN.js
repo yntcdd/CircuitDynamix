@@ -598,7 +598,8 @@ export default {
  "Star us on GitHub": "在 GitHub 上给我们点星",
  "Launch Editor": "打开编辑器",
  "Menu": "菜单",
- "Build circuits in 3D. Switch them on.": "用 3D 搭建电路，通电试试。",
+ "Breadboard⁠": "面包板",
+ "Simulator": "模拟器",
  "Place real parts on a breadboard, wire them up, and see what the current does before you touch a battery.": "把真实的元件放到面包板上，接好线，在碰电池之前先看看电流怎么走。",
  "Explore Gallery": "浏览图库",
  "ON/OFF": "开/关",
@@ -2640,5 +2641,5 @@ export default {
  "NOT": "非门 NOT",
  "AND": "与门 AND",
  "OR": "或门 OR",
- "Schematic to circuit": "从电路图到电路",
+ "Schematic to breadboard": "从电路图到面包板",
 };

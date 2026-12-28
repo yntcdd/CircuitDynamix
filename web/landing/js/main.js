@@ -16,7 +16,7 @@
   }, { rootMargin: '0px 0px -7% 0px' });
   const rise = (nodes, by = 44) => { if (!still.matches) nodes.forEach(n => { n.dataset.rise = by; n.style.opacity = 0; riseIO.observe(n); }); };
   rise($$('.band .head')); if (!CSS.supports('animation-timeline:view()')) rise($$('.pals > *'));      // others push and flip in with the scroll, see .pals in style.css
-  rise($$('.turn figure, .duo figure')); rise($$('.lesson'), 60); rise($$('.bill li, .bill p'), 18);
+  rise($$('.turn figure, .duo figure')); rise($$('.lesson'), 60);
 
   /* ---- what this browser remembers ---- */
   const KEY = 'circuitforge3d.landing';
@@ -70,11 +70,43 @@
     mount($('#heroCanvas'), { parts, view: view(), interactive: true, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.dropIn(() => power(true), narrow.matches ? .45 : 0); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
   }
 
-  /* ---- schematic to 3D: the parts drop in once the section is in view ---- */
+  /* ---- schematic to 3D: the phone takes the picture, the parts it found pop up one by one, then the board is built ---- */
   {
-    const canvas = $('#diagramCanvas'), parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
-    mount(canvas, { parts: [], view: { target: [9, 0, -1], w: 62, h: 38, az: -.62, el: .98, fit: .07 }, interactive: true }, b => {
-      const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); bat.off = true; b.setParts(parts); b.setView({}); b.dropIn(() => { bat.off = false; b.refresh(); }); } }, { threshold: .6 }); io.observe(canvas);
+    // resolves once the element is in view, or has been scrolled past
+    const reached = (n, threshold, foot = 0) => new Promise(ok => { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); ok(); } }, { threshold, rootMargin: `99999px 0px -${foot}% 0px` }); io.observe(n); });
+    const shot = $('.phone .shot'), rows = [...$$('.bill li'), $('.bill p')], board = $('#diagramCanvas');
+    // six blades close over the picture and open again; each is a wedge whose tip slides to the middle, so they always meet edge to edge
+    async function shutter() {
+      const OPEN = 190, blade = i => `<g transform="rotate(${i * 60})"><path d="M0 0 250 433H-250Z" fill="${i % 2 ? '#1c2022' : '#272c2f'}" stroke="#596064" stroke-width="1.2"/></g>`;
+      shot.insertAdjacentHTML('beforeend', `<svg class="iris" viewBox="-118 -102 236 204" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g>${[0, 1, 2, 3, 4, 5].map(blade).join('')}</g></svg>`);
+      const iris = shot.lastElementChild, away = `translate(${OPEN}px,0px)`, t = { duration: 820, delay: 480, fill: 'both' };
+      $('.phone .shutter').animate([{ scale: 1 }, { scale: .8, offset: .35 }, { scale: 1 }], { duration: 380, delay: 350, easing: 'ease-out' });
+      iris.querySelectorAll('path').forEach(p => p.animate([{ transform: away, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: 'none', offset: .36 }, { transform: 'none', offset: .48, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: away }], t));
+      shot.firstElementChild.animate([{ scale: 1 }, { scale: 1, offset: .42 }, { scale: 1.07, offset: .43, easing: 'cubic-bezier(.16,1,.3,1)' }, { scale: 1 }], { ...t, duration: 1150 });
+      await iris.firstElementChild.animate([{ transform: 'none', easing: 'ease-in' }, { transform: 'rotate(55deg)', offset: .42, easing: 'ease-out' }, { transform: 'none' }], t).finished.catch(() => { });
+      iris.remove();
+    }
+    const popUp = () => Promise.all(rows.map(async (n, i) => {
+      await new Promise(ok => setTimeout(ok, i * 130)); n.classList.remove('wait');
+      await n.animate([{ opacity: .3, transform: 'translateY(14px) scale(.7)' }, { opacity: 1, offset: .4 }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.34,1.5,.64,1)' }).finished.catch(() => { });
+    }));
+    // grey stand-ins hold each row's place, and the board's, until the real thing is ready
+    const holes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(y => [2, 5].includes(y) || y === 8 || y === 11 ? '' : `<path d="M16 ${14 + y * 11}H284"/>`).join('');
+    board.insertAdjacentHTML('beforebegin', `<svg class="ghost" viewBox="0 0 300 171" aria-hidden="true"><rect width="300" height="171" rx="8"/>${holes}</svg>`);
+    const ghost = board.previousElementSibling;
+    let listed = Promise.resolve();
+    if (!still.matches) {
+      rows.forEach(n => n.classList.add('wait')); board.style.opacity = 0;
+      listed = reached(shot, .9, 22).then(shutter).then(() => reached($('.bill'), .35)).then(popUp);
+    }
+    const parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
+    mount(board, { parts: [], view: { target: [9, 0, -1], w: 62, h: 38, az: -.62, el: .98, fit: .07 }, interactive: true }, b => {
+      if (still.matches) ghost.remove();
+      Promise.all([listed, reached(board, .6)]).then(() => {
+        board.style.opacity = ''; ghost.animate([{ opacity: 0 }], { duration: 130, fill: 'forwards' }).finished.then(() => ghost.remove(), () => { });
+        if (!still.matches) board.animate([{ opacity: 0, transform: 'translateY(60px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
+        bat.off = true; b.setParts(parts); b.setView({}); b.dropIn(() => { bat.off = false; b.refresh(); });
+      });
     });
   }
 
