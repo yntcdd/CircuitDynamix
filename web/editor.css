@@ -281,7 +281,7 @@ html.dark-start .load-msg button { background: #ffc928; color: #17191b; }
   #topbar .doc-title { width: 100%; text-overflow: ellipsis; }
   #topbar .save-state { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tools { flex: none; width: auto; margin: 0; gap: 2px; }
-  .tools .sep, #btn-code, #btn-animate, #btn-diagram, #btn-tidy { display: none; }
+  .tools .sep, #btn-code, #btn-animate, #btn-diagram, #btn-tidy, #btn-debug { display: none; }
   .sim .tools { justify-content: flex-end; }
   .tools button.icon-btn, .tools button.gear { height: 44px; min-width: 42px; }
   #palette { width: min(300px, 82vw); box-shadow: var(--shadow); }
@@ -445,9 +445,9 @@ body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transf
 #animate-note:empty { display: none; }
 @media (max-width: 560px) { #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
 @media (max-width: 1400px) {
-  button.icon-btn.lab#btn-animate, button.icon-btn.lab#btn-tidy, button.icon-btn.lab#btn-diagram { width: 40px; padding: 0; justify-content: center; }
-  button.icon-btn.lab#btn-animate span, button.icon-btn.lab#btn-tidy span, button.icon-btn.lab#btn-diagram span { display: none; }
-  button.icon-btn.lab#btn-animate::after, button.icon-btn.lab#btn-tidy::after, button.icon-btn.lab#btn-diagram::after { display: block; }
+  button.icon-btn.lab#btn-animate, button.icon-btn.lab#btn-tidy, button.icon-btn.lab#btn-diagram, button.icon-btn.lab#btn-debug { width: 40px; padding: 0; justify-content: center; }
+  button.icon-btn.lab#btn-animate span, button.icon-btn.lab#btn-tidy span, button.icon-btn.lab#btn-diagram span, button.icon-btn.lab#btn-debug span { display: none; }
+  button.icon-btn.lab#btn-animate::after, button.icon-btn.lab#btn-tidy::after, button.icon-btn.lab#btn-diagram::after, button.icon-btn.lab#btn-debug::after { display: block; }
 }
 /* the way out of the 2D and schematic views, always in sight */
 #btn-back3d { position: fixed; z-index: 6; top: calc(var(--topbar-h) + 14px); left: calc(var(--l) + 14px); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 12px; border: 0; border-radius: 5px; background: #17191b; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
@@ -636,4 +636,30 @@ body.code-open.wiring #parts-tab, body.code-open:has(#guide:not(.hidden)) #parts
   #parts-guide .pg-card { grid-template-columns: 84px minmax(0, 1fr); }
   #parts-guide .pg-card img { width: 84px; height: 63px; }
   #parts-guide .pg-card button { min-height: 44px; }
+}
+
+/* ---- Debug: the list of loose wires and parts that cannot work */
+#btn-debug.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+#debug-panel { position: fixed; z-index: 9; top: var(--topbar-h); right: 0; bottom: 0; width: 330px; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 20px; background: var(--panel); color: var(--text); border-left: 1px solid var(--border); font: 15px/1.45 var(--body); }
+#debug-panel[hidden] { display: none; }
+body.debug-open #inspector { display: none; }
+#debug-panel header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -8px 0 0; padding: 10px 0 6px; background: var(--panel); }
+#debug-panel h2 { margin: 0; font: 700 20px/1.2 var(--display); outline: 0; }
+#debug-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; }
+#debug-close:hover { background: var(--blue-soft); }
+#debug-sum { margin: 0; font-size: 14px; color: var(--muted); }
+#debug-sum.good { font-weight: 600; font-size: 15px; color: var(--ok); }
+#debug-panel h3 { display: flex; justify-content: space-between; margin: 20px 0 8px; font: 600 14px/1.3 var(--body); color: var(--muted); }
+#debug-panel h3 .n { font-variant-numeric: tabular-nums; }
+#debug-list ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#debug-list button { display: block; width: 100%; padding: 11px 13px; border: 1px solid var(--border); text-align: left; white-space: normal; font: 400 14px/1.4 var(--body); }
+#debug-list button[aria-current], body.dark #debug-list button[aria-current] { border-color: var(--text); background: var(--blue-soft); }
+#debug-list .who { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; font-weight: 600; font-size: 15px; }
+#debug-list .who i { width: 14px; height: 14px; border: 1px solid var(--border); border-radius: 50%; }
+#debug-list .extra { font-weight: 500; font-size: 14px; color: var(--muted); }
+#debug-list .bad .why { color: var(--danger); font-weight: 500; }
+#debug-list .legs { margin: 2px 0; font-weight: 600; }
+#debug-list .fix { color: var(--muted); text-wrap: pretty; }
+@media (max-width: 760px) {
+  #debug-panel { top: auto; left: 0; width: auto; height: 46%; border-left: 0; border-top: 1px solid var(--border); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 }

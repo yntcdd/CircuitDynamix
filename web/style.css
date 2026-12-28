@@ -864,3 +864,8 @@ html.embed-snapshot #code-panel,
 html.embed-snapshot #loading,
 html.embed-snapshot .labels { display: none !important; }
 html.embed-snapshot #viewport { position: absolute; inset: 0; background: #17252b; }
+
+/* thin scroll bars in every list and panel (the page's own is in site.css) */
+* { scrollbar-width: thin; }
+body { scrollbar-color: #17191b transparent; }
+body.dark { scrollbar-color: #ffc928 transparent; }

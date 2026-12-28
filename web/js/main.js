@@ -26,6 +26,7 @@ import { createAnimate } from './animate.js';
 import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
 import { createPartsGuide } from './parts-guide.js';
+import { createDebug } from './debug.js';
 
 startI18n();
 
@@ -400,9 +401,11 @@ window.addEventListener('resize', () => {
 
 // the parts list and the code editor are docked over the sides, so slide the picture into the space between them
 let viewShift = 0;
+let debug = null;                 // the Debug panel, made once everything it needs exists
 let stage = null;                 // the Animate screen, made once everything it needs exists
 const codeInset = () => (!stage?.on && document.body.classList.contains('code-open') && window.innerWidth > 760
   ? document.getElementById('code-panel').offsetWidth
+  : !stage?.on && document.body.classList.contains('debug-open') && window.innerWidth > 760 ? document.getElementById('debug-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('group-open') && window.innerWidth > 760 ? document.getElementById('group-panel').offsetWidth : 0);
 const partsInset = () => (EMBED_ANY || stage?.on || document.body.classList.contains('palette-closed') || window.innerWidth <= 760
   ? 0 : document.getElementById('palette').offsetWidth);
@@ -2676,7 +2679,7 @@ function runSim() {
     statusEl.hidden = true;
   }
   else { statusEl.hidden = true; statusEl.textContent = ''; }
-  if (!tick) { renderInspector(); save(); }
+  if (!tick) { renderInspector(); save(); debug?.refresh(); }
   };
 
   simClock = !caps.length ? null : makeClock({
@@ -4658,12 +4661,44 @@ function tidyAllWires() {
   toast('Wires tidied. The connections are the same. Undo brings the old ones back.', 'good');
 }
 document.getElementById('btn-tidy').onclick = editOnly(tidyAllWires);
+
+// =================================================================== Debug: every loose wire and part that cannot work
+debug = createDebug({
+  parts, wires, connectivity, select,
+  live: () => [...parts.values()].filter(p => p !== placing),
+  isBreadboard: p => isBreadboardType(p.type), isBoard: p => isBoard(p.type), isSource: p => SOURCES.has(p.type) || p.type === 'bbps' || isBoard(p.type),
+  dipLevers: DIP_LEVERS, chipPower: p => (isChip(p) ? [String(CHIPS[p.props.chip].vcc), String(CHIPS[p.props.chip].gnd)] : null),
+  powered: t => isSensorModule(t) || !!MOD_CFG[t], display: t => DISPLAY_TYPES.has(t),
+  partName: p => (p.type === 'led' ? `${LED_COLORS[p.props.color]?.label ?? 'Red'} LED` : INFO[p.type].name),
+  partNote: p => (p.type === 'resistor' ? fmtOhms(p.props.ohms) : ''),
+  wireName: w => WIRE_COLOR_NAMES[String(w.color).toLowerCase()],
+  pinName: (p, pin) => {
+    const own = GUIDE_PIN[p.type]?.[pin]; if (own) return own;
+    const name = pinLabel(p, pin);
+    return name === 'Resistor lead' ? 'one leg' : /^Pin \d/.test(name) ? name : name.split(' · ')[0];
+  },
+  holeOf: p => {
+    if (!p.mount) return '';
+    const board = parts.get(p.mount), first = Object.keys(p.pins)[0], h = board && holeAtWorld(board, pinWorld(p, first));
+    return h && /^[a-j]\d+$/.test(h.key) ? h.key : '';
+  },
+  blinking: () => !!simClock,
+  look(item) {
+    if (view === '2d') return;
+    const at = new THREE.Vector3();
+    if (item.kind === 'wire') { const w = wires.get(item.id); at.copy(epWorld(w.a)).add(epWorld(w.b)).multiplyScalar(.5); } else new THREE.Box3().expandByObject(parts.get(item.id).model).getCenter(at);
+    if (view === 'flat') { const by = at.clone().sub(controls.target).setY(0); camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: { target: controls.target.clone().add(by), pos: camera.position.clone().add(by) } }; return; }
+    const dir = camera.position.clone().sub(controls.target), far = Math.min(dir.length(), 34);
+    camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: { target: at, pos: at.clone().add(dir.setLength(far)) } };
+  },
+  onOpen() { if (codePanel?.isOpen?.()) codePanel.close(); const g = document.getElementById('btn-group'); if (g?.getAttribute('aria-expanded') === 'true') g.click(); },
+});
 document.getElementById('btn-clear').onclick = editOnly(() => { if (!parts.size) return; pushUndo(); clearAll(); runSim(); toast('Workplane cleared. Ctrl+Z to undo.'); });
 const SIM_CLICKABLE = new Set(['switch', 'toggle', 'rotary', 'dipswitch', 'dipswitch8', 'pushbutton']);
 let flowBeforeSim = true;
 function setSimMode(on) {
   if (on === simMode) return;
-  if (on) { cancelModes(); closeDiagram(); select(null); flowBeforeSim = showFlow; showFlow = false; tipEl.classList.add('hidden'); hl.count = 0; }
+  if (on) { cancelModes(); closeDiagram(); debug?.close(); select(null); flowBeforeSim = showFlow; showFlow = false; tipEl.classList.add('hidden'); hl.count = 0; }
   else showFlow = flowBeforeSim;
   simMode = on;
   document.body.classList.toggle('sim', on);

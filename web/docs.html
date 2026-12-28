@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc928">
+  <title>Documentation — CircuitForge 3D</title>
+  <meta name="description" content="How to use CircuitForge 3D: placing parts, wiring, simulating, Arduino code, building from a diagram, sharing, every common part and how the simulation works.">
+  <link rel="icon" href="landing/images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body class="docs">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="sh">
+    <div class="sh-in">
+      <a class="sh-brand" href="index.html"><svg viewBox="0 0 36 30" aria-hidden="true"><path d="M8 22V13a10 10 0 0 1 20 0v9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 20h12v9H2zM22 20h12v9H22z" fill="currentColor"/></svg>CircuitForge 3D</a>
+      <nav class="sh-nav" id="sh-links" aria-label="Main"><a href="index.html">Home</a><a href="gallery.html">Explore</a><a href="course.html">Learn</a><a href="docs.html" aria-current="page">Documentation</a><a class="star-nav" href="https://github.com/yntcdd/CircuitForge3D" target="_blank" rel="noopener">Star us on GitHub</a><a class="only" href="app.html?new=1">Launch Editor</a><select class="lang lang-pick only" translate="no" aria-label="Language" title="Language"></select></nav>
+      <div class="sh-acts"><a class="star" href="https://github.com/yntcdd/CircuitForge3D" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Star us on GitHub</span></a><select class="lang lang-pick" translate="no" aria-label="Language" title="Language"></select><a href="app.html?signin=1">Sign in</a><a class="go" href="app.html?new=1">Launch Editor</a><button type="button" class="sh-menu" aria-expanded="false" aria-controls="sh-links" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="bars" d="M4 7h16M4 12h16M4 17h16"/><path class="shut" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="cover"><div class="in">
+      <h1>Documentation</h1>
+      <p class="sub">How to build, wire, simulate and share circuits in CircuitForge 3D.</p>
+      <label class="find"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="find" placeholder="Search the documentation" aria-label="Search the documentation" autocomplete="off"></label>
+    </div></section>
+    <div class="in layout">
+      <nav class="toc" id="toc" aria-label="On this page"><details open><summary>On this page</summary><div class="grp"><b>Start here</b><a href="#first-circuit">Your first circuit</a><a href="#guided">Guided builds</a></div><div class="grp"><b>Using the editor</b><a href="#controls">Controls</a><a href="#parts-on-board">Placing and changing parts</a><a href="#wires">Wires</a><a href="#breadboard">How a breadboard is joined</a><a href="#debug">Debug: find what is wrong</a><a href="#simulate">Simulation mode</a><a href="#views">3D, 2D and schematic views</a><a href="#animate">Animate and download</a></div><div class="grp"><b>Arduino</b><a href="#arduino">Write and run a sketch</a><a href="#arduino-supported">What the code can use</a></div><div class="grp"><b>Bring in a circuit</b><a href="#diagram">Build from a diagram</a><a href="#tinkercad">From Tinkercad</a><a href="#import">Import beside your circuit</a></div><div class="grp"><b>Save and share</b><a href="#saving">Saving</a><a href="#sharing">Working together</a><a href="#gallery">The gallery</a></div><div class="grp"><b>Reference</b><a href="#parts">Common parts</a><a href="#simulation">How the simulation works</a><a href="#problems">When something does not work</a></div></details></nav>
+      <div class="text" id="text">
+      <p class="part">Start here</p>
+      <section id="first-circuit">
+        <h2>Your first circuit</h2><p>You need nothing but a browser: no account, no download. This lights one LED.</p><ol><li><a href="app.html?new=1">Open the editor</a>. Click <b>Breadboard</b> in the parts list, then click the table to put it down.</li><li>Add a <b>9V Battery</b> beside the board, then a <b>Resistor</b> and an <b>LED</b> on it. Legs snap into the holes.</li><li>Click a hole, a leg or a battery terminal, then click a second one. That is a wire.</li><li>Make one loop: battery +, resistor, LED, battery −. The longer LED leg goes towards +.</li><li>The LED lights as soon as the loop is closed. With 330 Ω it gets about 21 mA.</li></ol><p class="tip"><b>Stays dark?</b> Turn the LED around, then point at a hole. Every hole joined to it turns green, so a gap is easy to spot.</p>
+      </section>
+      <section id="guided">
+        <h2>Guided builds</h2><p>The <a href="course.html">course</a> has twelve short lessons, each ending in a circuit you build in the editor.</p><ol><li>Click the highlighted part in the list, then the yellow outline on the table.</li><li>For a wire, click marker 1, then marker 2.</li><li>The step ticks itself off when it is right. A wire in the wrong place gets a red ring.</li></ol><p><b>Do it for me</b> finishes the current step. <b>Zoom in</b> moves the camera to it.</p>
+      </section>
+      <p class="part">Using the editor</p>
+      <section id="controls">
+        <h2>Controls</h2><div class="tbl"><table><thead><tr><th scope="col">To do this</th><th scope="col">Do this</th></tr></thead><tbody><tr><td>Turn the camera</td><td>Right-drag, hold the wheel, or <kbd>Q</kbd> and <kbd>E</kbd></td></tr><tr><td>Move the camera</td><td>Drag empty space, or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td></tr><tr><td>Zoom</td><td>Scroll</td></tr><tr><td>Turn the camera on a touchpad</td><td>Hold <kbd>Alt</kbd> and drag</td></tr><tr><td>Select several things</td><td><kbd>Shift</kbd> + click, or <kbd>Shift</kbd> + drag a box</td></tr><tr><td>Select everything</td><td><kbd>Ctrl</kbd> + <kbd>A</kbd></td></tr><tr><td>Turn a part</td><td><kbd>R</kbd></td></tr><tr><td>Stand a part on its end</td><td><kbd>Shift</kbd> + <kbd>R</kbd>, for parts beside the breadboard</td></tr><tr><td>Flip a selected slide switch</td><td><kbd>Space</kbd></td></tr><tr><td>Delete</td><td><kbd>Delete</kbd></td></tr><tr><td>Undo and redo</td><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> and <kbd>Ctrl</kbd> + <kbd>Y</kbd></td></tr><tr><td>Cancel</td><td><kbd>Esc</kbd></td></tr></tbody></table></div><h3>On a phone or tablet</h3><p>Tap a part in the list, touch the table, slide it into place and lift your finger. One finger turns the camera; two fingers zoom and move. Tap a breadboard before you move it.</p>
+      </section>
+      <section id="parts-on-board">
+        <h2>Placing and changing parts</h2><ul><li>Drag a part to move it. Moving a breadboard takes everything plugged into it along.</li><li>Select a part to change its colour, value or voltage in the side panel.</li><li>Resistors take any value: type <code>4.7</code> and choose <code>kΩ</code>.</li><li>Chips and small boards such as the Nano, ESP32 and Pico click in over the middle channel. The Uno, Leonardo and Mega are too wide, so they stand beside the breadboard.</li></ul>
+      </section>
+      <section id="wires">
+        <h2>Wires</h2><ul><li>Click one hole, leg or terminal, then another.</li><li>To choose the route, pick <b>Jumper Wire</b>, click a start, click empty space to add bends, then click the end.</li><li>Select a wire to recolour it or to drag its bends. Right-click a bend to remove it.</li><li><b>Tidy wires</b> lays every wire again in neat straight runs. The connections stay the same, and Undo brings the old wires back.</li></ul>
+      </section>
+      <section id="breadboard">
+        <h2>How a breadboard is joined</h2><p>Holes a to e in one column are connected, and so are f to j. The channel in the middle separates the two halves. The four power rails run the whole length of the board and are not joined to each other.</p><p>Point at any hole to see everything it is connected to, and its voltage.</p>
+      </section>
+      <section id="debug">
+        <h2>Debug: find what is wrong</h2><p>Press <b>Debug</b> in the top bar. It lists every loose wire and every part that cannot work, says why, and tells you what to do. Click a line to see it on the table. The list updates while you fix things.</p><ul><li><b>Needs fixing:</b> loose wires, legs that are not connected, parts put in backwards or burned out, missing power and short circuits.</li><li><b>Off right now:</b> the part is wired correctly, but something such as an open switch keeps it off.</li><li><b>Not needed:</b> a wire that joins two points already connected.</li></ul>
+      </section>
+      <section id="simulate">
+        <h2>Simulation mode</h2><p>Readings update while you build. Press <b>Simulate</b> to use the circuit like a real one: readings hide, nothing can be moved, and only switches and buttons respond. Press <b>Stop simulation</b> or <kbd>Esc</kbd> to go back.</p>
+      </section>
+      <section id="views">
+        <h2>3D, 2D and schematic views</h2><p>Switch views in the gear menu.</p><ul><li><b>2D</b> shows the board from straight above.</li><li><b>2D schematic</b> draws the same circuit with standard symbols. Drag symbols to arrange the drawing, or click two pins to wire them. Moving a symbol never moves the real part.</li></ul>
+      </section>
+      <section id="animate">
+        <h2>Animate and download</h2><p><b>Animate</b> shows your circuit falling into place piece by piece. From there you can download a video, usually 12 to 17 seconds long, or a picture. Your circuit is not changed.</p>
+      </section>
+      <p class="part">Arduino</p>
+      <section id="arduino">
+        <h2>Write and run a sketch</h2><p>Select an Arduino, ESP32, ESP8266, Pico, Mega, Nano or Leonardo, then press <b>Write Arduino code</b>. <b>Run sketch</b> runs it on the board while the circuit simulates.</p><pre><code>const int LED = 13;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED, HIGH);
+  delay(500);
+  digitalWrite(LED, LOW);
+  delay(500);
+}</code></pre>
+      </section>
+      <section id="arduino-supported">
+        <h2>What the code can use</h2><div class="tbl"><table><thead><tr><th scope="col">For</th><th scope="col">You can use</th></tr></thead><tbody><tr><td>Structure</td><td><code>setup</code>, <code>loop</code>, variables, arrays, <code>if</code>, <code>for</code>, <code>while</code>, your own functions</td></tr><tr><td>Pins</td><td><code>pinMode</code>, <code>digitalWrite</code>, <code>digitalRead</code>, <code>analogRead</code>, <code>analogWrite</code></td></tr><tr><td>Time and sound</td><td><code>delay</code>, <code>millis</code>, <code>tone</code>, <code>noTone</code></td></tr><tr><td>Numbers</td><td><code>map</code>, <code>constrain</code></td></tr><tr><td>Messages</td><td><code>Serial.print</code>, <code>Serial.println</code> and the Serial monitor</td></tr><tr><td>Screens</td><td><code>LiquidCrystal_I2C</code> and <code>Adafruit_SSD1306</code>, wired to A4 (SDA) and A5 (SCL)</td></tr><tr><td>Servos</td><td><code>Servo</code></td></tr></tbody></table></div><p>This is the usual beginner set, not every Arduino library.</p>
+      </section>
+      <p class="part">Bring in a circuit</p>
+      <section id="diagram">
+        <h2>Build from a diagram</h2><p>The editor can read a picture of a schematic and build it on a breadboard.</p><ol><li>Press <b>Build from diagram</b> and drop in, paste or photograph the schematic.</li><li>Press <b>Find the parts</b> and compare the list with your picture.</li><li>Build it, then check the values. Small print can be misread.</li></ol><h3>What reads well</h3><ul><li>A clean, straight-on picture with dark lines on a light background. Screenshots work best.</li><li>Standard American or international symbols, with a dot where wires join and a value beside each part.</li><li>Resistors, capacitors, batteries, voltage and current sources, diodes, LEDs, switches and 14 or 16-pin chips.</li></ul><p>Pushbuttons, potentiometers and buzzers are not read from pictures yet.</p>
+      </section>
+      <section id="tinkercad">
+        <h2>From Tinkercad</h2><p>In Tinkercad Circuits choose <b>Export</b>, then <b>Download for Eagle (.brd)</b>, and open that file in the diagram window. It lists every part and connection, so nothing has to be read from a picture. Arduinos, motors and sensors are not copied yet; the build message names anything left out.</p>
+      </section>
+      <section id="import">
+        <h2>Import beside your circuit</h2><p><b>Import a circuit</b> in the gear menu adds a circuit from the gallery, your saved circuits or a <code>.json</code> file next to the one you have open. Nothing already on the table moves.</p>
+      </section>
+      <p class="part">Save and share</p>
+      <section id="saving">
+        <h2>Saving</h2><ul><li><b>Without an account</b>, circuits are kept in this browser. Clearing the browser’s data removes them, so use <b>Save file</b> to keep a copy.</li><li><b>With an account</b>, they are saved online and open on any device.</li></ul>
+      </section>
+      <section id="sharing">
+        <h2>Working together</h2><p>Press <b>Share</b>, then <b>Create a link</b>. People who open it do not need an account.</p><div class="tbl"><table><thead><tr><th scope="col">Role</th><th scope="col">Can do</th></tr></thead><tbody><tr><td>Owner</td><td>Everything, including managing people and deleting the circuit</td></tr><tr><td>Editor</td><td>Add, move and change parts and wires</td></tr><tr><td>Commenter</td><td>Look, simulate, comment, chat and talk</td></tr><tr><td>Viewer</td><td>Look, simulate, read the chat and listen</td></tr></tbody></table></div><p>The <b>Group</b> panel holds the people, chat, comments and voice for up to 8. <b>New link</b> stops every old link from working.</p><p class="tip"><b>Voice:</b> sound goes straight between browsers and is not recorded. That means the people in a call can learn each other’s internet address.</p>
+      </section>
+      <section id="gallery">
+        <h2>The gallery</h2><p>The <a href="gallery.html">gallery</a> has ready-made projects and circuits other people published. Each one opens as your own copy, so you can change anything.</p>
+      </section>
+      <p class="part">Reference</p>
+      <section id="parts">
+        <h2>Common parts</h2><p>The parts list has more than 90 parts, including sensors, displays, relays and nine development boards. These are the ones you will use most.</p><h3>Power</h3><ul class="parts"><li><img src="assets/thumbs/battery.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>9V Battery</b><span>9 V with 1.5 Ω inside, like a real one.</span></div></li><li><img src="assets/thumbs/supply.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Power Supply</b><span>3.3, 5, 6, 9, 12, 20 or 24 V. Its screen shows voltage and current.</span></div></li><li><img src="assets/thumbs/isource.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Current Source</b><span>Pushes a set current, 1 mA to 4 A, out of its + post.</span></div></li></ul><h3>Boards</h3><ul class="parts"><li><img src="assets/thumbs/breadboard.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Breadboard</b><span>60 columns, rows a–e and f–j, plus power rails. Use up to 4 at once.</span></div></li><li><img src="assets/thumbs/arduino.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Arduino Uno</b><span>5 V board with D0–D13 and A0–A5. Runs your sketches.</span></div></li></ul><h3>Basics</h3><ul class="parts"><li><img src="assets/thumbs/led.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>LED</b><span>5 mm, five colours. Burns out above 50 mA.</span></div></li><li><img src="assets/thumbs/resistor.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Resistor</b><span>0.1 Ω to 10 GΩ. The stripes follow the value. Rated 0.25 W.</span></div></li><li><img src="assets/thumbs/capacitor.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Capacitor</b><span>100 µF. Fills and empties over time.</span></div></li><li><img src="assets/thumbs/diode.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Diode</b><span>1N4001. Conducts one way above 0.7 V.</span></div></li><li><img src="assets/thumbs/pot.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Potentiometer</b><span>1, 10 or 100 kΩ. Turn it with the Knob slider in the side panel.</span></div></li></ul><h3>Switches</h3><ul class="parts"><li><img src="assets/thumbs/switch.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Slide Switch</b><span>Three legs: left, common, right. Click it to slide.</span></div></li><li><img src="assets/thumbs/pushbutton.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Pushbutton</b><span>Hold the mouse down on it to press.</span></div></li><li><img src="assets/thumbs/dipswitch.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Switch Box</b><span>Four on/off switches in one box. Click a lever.</span></div></li><li><img src="assets/thumbs/dipswitch8.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Long Switch Box</b><span>The same, with eight switches.</span></div></li></ul><h3>Movement and sound</h3><ul class="parts"><li><img src="assets/thumbs/motor.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>DC Motor</b><span>Spins when current flows. Swap the leads to reverse it.</span></div></li><li><img src="assets/thumbs/servo.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Micro Servo</b><span>Ground, +5 V and signal. The horn follows the signal.</span></div></li><li><img src="assets/thumbs/buzzer.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Piezo Buzzer</b><span>Beeps when current flows from + to −.</span></div></li></ul><h3>Transistors, chips and displays</h3><ul class="parts"><li><img src="assets/thumbs/npn.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>NPN Transistor</b><span>A small base current switches a much bigger one.</span></div></li><li><img src="assets/thumbs/pnp.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>PNP Transistor</b><span>Switches the + side of a load.</span></div></li><li><img src="assets/thumbs/ic14.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>Logic Chip</b><span>NAND, NOR, NOT, AND, OR or XOR gates.</span></div></li><li><img src="assets/thumbs/ic16.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>74LS47 Decoder</b><span>Turns a 4-bit number into display segments.</span></div></li><li><img src="assets/thumbs/sevenseg.png?v=6" width="76" height="60" loading="lazy" alt=""><div><b>7-Segment Display</b><span>Common anode or cathode.</span></div></li></ul>
+      </section>
+      <section id="simulation">
+        <h2>How the simulation works</h2><p>CircuitForge finds the voltage at every connected group of holes, then works out the current through each part. It is the same method, nodal analysis, that professional circuit simulators use.</p><div class="tbl"><table><thead><tr><th scope="col">Part</th><th scope="col">How it behaves</th></tr></thead><tbody><tr><td>LED</td><td>Turns on at 1.8 V (red) to 3.0 V (blue and white), one way only</td></tr><tr><td>Resistor</td><td>Warns and smokes above 0.25 W</td></tr><tr><td>Capacitor</td><td>Charges and discharges in real time</td></tr><tr><td>Diode</td><td>Burns out above 1 A</td></tr><tr><td>Transistor</td><td>Switches on with more than 0.2 mA at the base; the base needs a resistor</td></tr><tr><td>DC motor</td><td>About 12 Ω; starts to turn above 20 mA</td></tr><tr><td>Micro servo</td><td>Needs at least 4 V; half the supply voltage on the signal pin is 90°</td></tr><tr><td>Logic chips</td><td>Need at least 4 V; above 1.4 V reads as 1, and an unconnected input reads as 1</td></tr></tbody></table></div><h3>What it leaves out</h3><p>Mains-style AC and very fast signals are not simulated, and a servo follows a voltage instead of a pulse. Blinking faster than about 8 times a second is shown as a steady glow.</p>
+      </section>
+      <section id="problems">
+        <h2>When something does not work</h2><div class="tbl"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to check</th></tr></thead><tbody><tr><td>Nothing lights up</td><td>The loop has a gap, often a leg one hole off. Press <b>Debug</b> to find it.</td></tr><tr><td>An LED stays dark</td><td>It may be backwards. The longer leg goes towards +.</td></tr><tr><td>An LED burns out</td><td>It needs a resistor in its path. For 9 V, 330 Ω is a good start.</td></tr><tr><td>Short circuit warning</td><td>+ and − are joined with nothing in between. Undo the last wire.</td></tr><tr><td>A chip does nothing</td><td>Connect both VCC and GND, with at least 4 V.</td></tr><tr><td>The 3D view does not load</td><td>The browser needs WebGL. Update it, or turn on hardware acceleration in its settings.</td></tr></tbody></table></div><p>Still stuck? <a href="https://github.com/yntcdd/CircuitForge3D/issues" target="_blank" rel="noopener">Report it on GitHub</a>.</p>
+      </section>
+      <p class="none" id="none" role="status" hidden>Nothing found. Try a shorter word, such as <b>wire</b> or <b>LED</b>.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="sf"><div class="sf-in">
+    <div><a class="sh-brand" href="index.html"><svg viewBox="0 0 36 30" aria-hidden="true"><path d="M8 22V13a10 10 0 0 1 20 0v9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 20h12v9H2zM22 20h12v9H22z" fill="currentColor"/></svg>CircuitForge 3D</a><p>A 3D breadboard for people who learn by building.</p><p>Open source · MIT · built by Michael Zhang</p></div>
+    <nav aria-label="Build"><a href="app.html?new=1">Launch Editor</a><a href="course.html">Guided builds</a><a href="index.html#diagram">Build from a diagram</a></nav>
+    <nav aria-label="Discover"><a href="gallery.html">Gallery</a><a href="course.html">Course</a><a href="docs.html">Documentation</a></nav>
+    <nav aria-label="Project"><a href="profile.html">My profile</a><a href="https://github.com/yntcdd/CircuitForge3D" rel="noopener">GitHub</a></nav>
+  </div></footer>
+
+  <script type="module" src="js/site-menu.js"></script>
+  <script src="js/docs-page.js"></script>
+  <script type="module">import { startI18n } from './js/i18n.js'; startI18n();</script>
+  <script type="module" src="js/account-link.js"></script>
+</body>
+</html>

@@ -47,7 +47,7 @@
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   }
 
-  /* opts: parts, view {az,el, and either target,w,h,shift:[x,y] or fit: the space to leave on every side, as a share of the shorter side}, interactive, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
+  /* opts: parts, view {az,el, and either target,w,h,shift:[x,y] or fit: the space to leave on every side, as a share of the shorter side}, interactive, traces, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
   CF.createBench = async function (canvas, opts) {
     const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.capture });
@@ -66,14 +66,63 @@
     const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
     const cyl = (r, h, s = 28, r2 = r) => new T.CylinderGeometry(r2, r, h, s);
 
+    const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
+    const v3 = (x, y, z) => new T.Vector3(x, y, z);
     const base = mesh(new RoundedBox(32.2, 1.7, 20.2, 3, .25), M.shell, 0, -.87, 0);
     const top = new T.Mesh(new T.PlaneGeometry(31.8, 19.8), std('#fff', .65, 0, { map: boardTexture(T) })); top.rotation.x = -Math.PI / 2; top.position.y = 0; top.receiveShadow = true;
     const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.72; floor.receiveShadow = true;
     scene.add(base, top, floor);
     const root = new T.Group(), marks = new T.Group(); scene.add(root, marks);
 
-    const v3 = (x, y, z) => new T.Vector3(x, y, z);
-    const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
+    /* opts.traces: copper lines of a circuit board run out from under the breadboard over the table, with light running along some of them */
+    let stepTraces = null;
+    if (opts.traces) {
+      const Y = -1.7, WIDE = .13, ways = [];
+      // each side sends out bundles that lean away from the middle; the outer lines bend first, so none ever cross
+      const side = (half, edge, n, turn, long) => { for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+        if ((i * 7 + (s > 0 ? 3 : 0) + n) % 5 === 4) continue;                       // gaps make it look laid out, not combed
+        const u = (i + .6) / n * half, out = edge + 1.2 + (n - 1 - i) * 1.05, lean = 1.6 + i * i * .16 + i * .9, end = 3 + ((i * 5 + n + (s > 0 ? 2 : 0)) % 4) * 2.3 * long;
+        ways.push([[s * u, edge - 1.5], [s * u, out], [s * (u + lean), out + lean], [s * (u + lean), out + lean + end]].map(([a, o]) => turn(a, o)));
+      } };
+      side(14.6, 10, 9, (a, o) => [a, o], 1); side(14.6, 10, 9, (a, o) => [a, -o], .7);
+      side(8.6, 16, 6, (a, o) => [-o, a], 1.2); side(8.6, 16, 6, (a, o) => [o, a], 1);
+      const at = [], tone = [], idx = [], far = (x, z) => Math.max(0, 1 - Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 16), Math.max(0, Math.abs(z) - 10)) - 3) / 24);
+      const quad = (pts) => { const k = at.length / 3; pts.forEach(([x, z]) => { at.push(x, Y, z); tone.push(1, 1, 1, far(x, z)); }); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+      const ring = (x, z, r0, r1) => { for (let i = 0; i < 20; i++) { const p = (r, j) => [x + r * Math.cos(j * Math.PI / 10), z + r * Math.sin(j * Math.PI / 10)]; quad([p(r0, i), p(r1, i), p(r1, i + 1), p(r0, i + 1)]); } };
+      ways.forEach((w, n) => {
+        for (let i = 0; i < 3; i++) { const [a, b] = [w[i], w[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * WIDE / 2, nz = (b[0] - a[0]) / L * WIDE / 2, m = Math.ceil(L / 2);
+          for (let j = 0; j < m; j++) { const q = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], c = q(j / m), d = q((j + 1) / m); quad([[c[0] + nx, c[1] + nz], [c[0] - nx, c[1] - nz], [d[0] - nx, d[1] - nz], [d[0] + nx, d[1] + nz]]); } }
+        const [x, z] = w[3], v = [Math.sign(w[3][0] - w[2][0]), Math.sign(w[3][1] - w[2][1])]; n % 3 ? ring(x + v[0] * .4, z + v[1] * .4, .27, .42) : ring(x + v[0] * .3, z + v[1] * .3, 0, .36);
+      });
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(tone, 4)); geo.setIndex(idx);
+      const lines = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#a87700', vertexColors: true, transparent: true, opacity: .62, depthWrite: false, side: T.DoubleSide, toneMapped: false })); lines.raycast = () => { }; scene.add(lines);
+      // the light: a bright head with a fading tail, on every fourth line
+      const runs = ways.filter((_, i) => i % 4 === 1).map((w, i) => ({ w, L: w.slice(1).reduce((t, q, k) => t + Math.hypot(q[0] - w[k][0], q[1] - w[k][1]), 0), t: (i * .37) % 1, v: 5.5 + i % 3 * 1.4 }));
+      const TAIL = 16, spark = new T.BufferGeometry(), sp = new Float32Array(runs.length * TAIL * 3), sc = new Float32Array(runs.length * TAIL * 4);
+      spark.setAttribute('position', new T.BufferAttribute(sp, 3)); spark.setAttribute('color', new T.BufferAttribute(sc, 4));
+      const dots = new T.Points(spark, new T.PointsMaterial({ size: 1.15, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, map: labelTexture(T, 64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,252,225,.9)'); q.addColorStop(.5, 'rgba(255,244,170,.35)'); q.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) }));
+      dots.frustumCulled = false; dots.raycast = () => { }; scene.add(dots);
+      // two spare jumper wires lie on the table: soft wire, black plugs, a steel pin at each end
+      const spare = (pts, color) => {
+        const c = new T.CatmullRomCurve3(pts.map(([x, z, y = -1.5]) => v3(x, y, z)), false, 'centripetal'); scene.add(tube(c, .22, std(color, .45), 80));
+        [0, 1].forEach(t => {
+          const p = c.getPoint(t), d = c.getTangent(t).multiplyScalar(t ? 1 : -1).setY(0).normalize(), end = new T.Group(); end.position.copy(p).setY(-1.3); end.quaternion.setFromUnitVectors(v3(0, 1, 0), d);
+          end.add(mesh(cyl(.3, .5, 20, .4), M.black, 0, .1, 0), mesh(cyl(.42, 2.5, 20), M.black, 0, 1.5, 0), mesh(cyl(.1, 1.5, 12), M.steel, 0, 3.4, 0)); scene.add(end);
+        });
+      };
+      spare([[21, 15], [25, 13.2], [29, 15.6], [33, 19.5], [38, 19]], CF.WIRE.green); spare([[23.5, 20.5], [26.5, 18], [29.6, 14.9, -1.05], [33.5, 12.6], [38, 14]], CF.WIRE.red);
+      let power = 0;
+      stepTraces = dt => {
+        const bat = parts.find(p => p.type === 'battery'); power += ((bat && !bat.off ? 1 : 0) - power) * Math.min(1, dt * 3 + (calm.matches ? 1 : 0));
+        runs.forEach((R, i) => { R.t = (R.t + dt * R.v / (R.L + 9)) % 1; for (let j = 0; j < TAIL; j++) {
+          let d = R.t * (R.L + 9) - j * .3, k = (i * TAIL + j), show = d > 1.6 && d < R.L; let n = 0, x = R.w[0][0], z = R.w[0][1];
+          if (show) for (; n < 3; n++) { const a = R.w[n], b = R.w[n + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { x = a[0] + (b[0] - a[0]) * d / l; z = a[1] + (b[1] - a[1]) * d / l; break; } d -= l; }
+          sp.set([x, Y + .02, z], k * 3); sc.set([1, 1, 1, show ? power * (1 - j / TAIL) ** 1.6 * Math.min(1, far(x, z) * 2) : 0], k * 4);
+        } });
+        spark.attributes.position.needsUpdate = spark.attributes.color.needsUpdate = true;
+      };
+    }
+
     const leg = (g, x, z, y) => g.add(mesh(cyl(.09, y + .5, 8), M.steel, x, (y - .5) / 2, z));
 
     // the snap lead on the end of the 9 V battery, the same shape as the editor's (blender/remodel_parts.py): hard black plastic with
@@ -176,15 +225,29 @@
           mid.updateMatrixWorld(true);
           path = { getLength: () => c.getLength(), getPointAt: (t, v) => v.copy(c.getPointAt(t)).applyMatrix4(mid.matrixWorld) };
         } else if (p.type === 'led') {
-          const col = CF.LED[p.color].hex, mat = new T.MeshPhysicalMaterial({ color: col, roughness: .18, transparent: true, opacity: .82, emissive: col, emissiveIntensity: 0, clearcoat: 1 });
+          // clear coloured plastic you can look into: thin in the middle, deep at the rim, with the metal cup and the chip inside
+          const col = CF.LED[p.color].hex, mat = new T.MeshPhysicalMaterial({ color: col, roughness: .07, transparent: true, emissive: col, emissiveIntensity: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .9, depthWrite: false });
+          mat.onBeforeCompile = sh => {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
+              outgoingLight += emissive * pow(facing, 2.5) * .35;
+              diffuseColor.a = mix(.96, .62, pow(facing, 1.4)) + .25 * dot(emissive, vec3(.34));
+              #include <opaque_fragment>`);
+          };
           leg(mid, -len / 2, 0, 1.4); leg(mid, len / 2, 0, 1.4);
-          mid.add(mesh(cyl(1.16, .3), mat, 0, 1.45, 0), mesh(cyl(1, 1.7), mat, 0, 2.4, 0));
-          const dome = mesh(new T.SphereGeometry(1, 28, 14, 0, 7, 0, Math.PI / 2), mat, 0, 3.25, 0); mid.add(dome);
-          const core = mesh(new T.SphereGeometry(.36, 16, 12), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0 }), 0, 2.7, 0); core.castShadow = false; mid.add(core);
-          const pool = new T.Mesh(new T.PlaneGeometry(13, 13), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, map: labelTexture(T, 128, 128, c => { const q = c.createRadialGradient(64, 64, 6, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.35, 'rgba(255,255,255,.42)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); }) }));
+          const shape = [[0, 1.3], [1.14, 1.3], [1.18, 1.36], [1.18, 1.58], [1.12, 1.64], [1, 1.66], [.97, 3.3]]; for (let i = 1; i <= 12; i++) { const t = i / 12 * Math.PI / 2; shape.push([.97 * Math.cos(t), 3.3 + .97 * Math.sin(t)]); }
+          const lens = mesh(new T.LatheGeometry(shape.map(([r, y]) => new T.Vector2(Math.max(r, 0), y)), 40), mat); lens.renderOrder = 2; mid.add(lens);
+          // inside: the wide post with the cup that holds the chip, and the thin one its wire goes to
+          const cup = mesh(new T.CylinderGeometry(.36, .2, .34, 20), M.steel, -.16, 2.62, 0), post = mesh(new T.BoxGeometry(.3, 1, .14), M.steel, -.22, 1.95, 0), thin = mesh(new T.BoxGeometry(.13, 1.2, .14), M.steel, .34, 2.05, 0);
+          [cup, post, thin].forEach(m => { m.castShadow = false; mid.add(m); });
+          const soft = (stops, n = 128) => labelTexture(T, n, n, c => { const q = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); stops.forEach(([k, v]) => q.addColorStop(k, v)); c.fillStyle = q; c.fillRect(0, 0, n, n); });
+          const light = (stops, size, y, order) => { const o = new T.Sprite(new T.SpriteMaterial({ map: soft(stops), transparent: true, opacity: 0, depthWrite: false, depthTest: order < 3, toneMapped: false })); o.scale.setScalar(size); o.position.y = y; o.renderOrder = order; o.raycast = () => { }; mid.add(o); return o.material; };
+          const { r, g: gr, b: bl } = new T.Color(col).lerp(new T.Color('#fff'), .25).getRGB({}, T.SRGBColorSpace), tint = a => `rgba(${[r, gr, bl].map(v => Math.round(v * 255))},${a})`;
+          const core = light([[0, 'rgba(255,255,255,1)'], [.22, 'rgba(255,255,255,.85)'], [.5, tint(.5)], [1, tint(0)]], 2, 2.8, 3);
+          const halo = light([[0, tint(.62)], [.3, tint(.3)], [.65, tint(.07)], [1, tint(0)]], 7.4, 2.9, 1);
+          const pool = new T.Mesh(new T.PlaneGeometry(13, 13), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, map: soft([[0, 'rgba(255,255,255,1)'], [.35, 'rgba(255,255,255,.42)'], [1, 'rgba(255,255,255,0)']]) }));
           pool.rotation.x = -Math.PI / 2; pool.position.y = .03; pool.raycast = () => { }; mid.add(pool);
           let glow = 0;
-          update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.42 + glow * .58); mat.emissiveIntensity = glow * .75; core.material.opacity = glow * .7; pool.material.opacity = glow * .75; return Math.abs(b - glow) > .01; };
+          update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.6 + glow * .4); mat.emissiveIntensity = glow * .8; core.opacity = glow; halo.opacity = glow * .8; pool.material.opacity = glow * .6; return Math.abs(b - glow) > .01; };
           // no beads here: the legs are so short that they would only bob in place, and the light already shows the current
         } else if (p.type === 'capacitor') {
           leg(mid, -len / 2, 0, .6); leg(mid, len / 2, 0, .6);
@@ -453,8 +516,9 @@
       const steps = Math.min(12, Math.max(1, Math.round(dt / .004))); for (let i = 0; i < steps; i++) sim.step(dt / steps || .004);
       let busy = dirty; dirty = false; built.forEach(b => { if (b.update?.()) busy = true; });
       const n = drawBeads(calm.matches ? 0 : Math.min(.12, gone), calm.matches);   // keeps its pace on a slow machine
+      stepTraces?.(calm.matches ? 0 : Math.min(.12, gone));
       if (busy) renderer.shadowMap.needsUpdate = true;                                // beads cast none, so they alone never need it
-      if (busy || n || sim.parts.some(p => p.type === 'timer' || p.type === 'buzzer')) renderer.render(scene, cam);
+      if (busy || n || stepTraces || sim.parts.some(p => p.type === 'timer' || p.type === 'buzzer')) renderer.render(scene, cam);
       if (opts.onTick && now - tick > 90) { tick = now; opts.onTick(sim); }
       raf = requestAnimationFrame(frame);
     }
