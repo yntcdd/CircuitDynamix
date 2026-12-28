@@ -13,8 +13,8 @@
       }
     }
   };
-  const load = () => lib || (lib = Promise.all([import(THREE_DIR + 'build/three.module.js'), import(THREE_DIR + 'addons/controls/OrbitControls.js'), import(THREE_DIR + 'addons/environments/RoomEnvironment.js'), import('../../js/flow.js'), import('../../js/rewire.js')])
-    .then(([T, o, e, flowing, { tidyWires }]) => ({ T, flowing, tidyWires, OrbitControls: o.OrbitControls, Room: e.RoomEnvironment, RoundedBox: roundedBox(T) }))
+  const load = () => lib || (lib = Promise.all([import(THREE_DIR + 'build/three.module.js'), import(THREE_DIR + 'addons/controls/OrbitControls.js'), import(THREE_DIR + 'addons/environments/RoomEnvironment.js'), import('../../js/flow.js'), import('../../js/rewire.js'), import('../../js/led-light.js')])
+    .then(([T, o, e, flowing, { tidyWires }, led]) => ({ T, flowing, tidyWires, led, OrbitControls: o.OrbitControls, Room: e.RoomEnvironment, RoundedBox: roundedBox(T) }))
     .catch(e => { lib = null; throw e; }));
 
   const ROWZ = { '+t': -9, '-t': -8, a: -5.5, b: -4.5, c: -3.5, d: -2.5, e: -1.5, f: 1.5, g: 2.5, h: 3.5, i: 4.5, j: 5.5, '-b': 8, '+b': 9 };
@@ -49,7 +49,7 @@
 
   /* opts: parts, view {az,el, and either target,w,h,shift:[x,y] or fit: the space to leave on every side, as a share of the shorter side}, interactive, traces, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
   CF.createBench = async function (canvas, opts) {
-    const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
+    const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize }, led: { ledLight, ledHalo, LED_GLOW } } = await load();
     // opts.bleed: draw on a bigger sheet laid over the page, so a turned board or a falling battery is never cut off at the edge of
     // its box. The canvas itself stays where it is: it sets the size and takes the pointer, and the sheet lets every click through.
     const sheet = opts.bleed ? document.createElement('canvas') : canvas, over = { l: 0, t: 0, r: 0, b: 0 };
@@ -88,9 +88,9 @@
         const u = (i + .6) / n * half, out = edge + .8 + (n - 1 - i) * .5, lean = .9 + i * i * .06 + i * .5, end = 1 + ((i * 5 + n + (s > 0 ? 2 : 0)) % 4) * 1.1 * long;
         ways.push([[s * u, edge - 1.5], [s * u, out], [s * (u + lean), out + lean], [s * (u + lean), out + lean + end]].map(([a, o]) => turn(a, o)));
       } };
-      side(14.6, 10, 9, (a, o) => [a, o], 1); side(14.6, 10, 9, (a, o) => [a, -o], .7);
+      side(14.6, 10, 9, (a, o) => [a, o], 4.2); side(14.6, 10, 9, (a, o) => [a, -o], .7);
       side(8.6, 16, 6, (a, o) => [-o, a], 1.2); side(8.6, 16, 6, (a, o) => [o, a], 1);
-      const at = [], tone = [], idx = [], far = (x, z) => Math.max(0, 1 - Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 16), Math.max(0, Math.abs(z) - 10)) - 3) / 24);
+      const at = [], tone = [], idx = [], far = (x, z) => Math.max(0, 1 - Math.max(0, Math.hypot(Math.max(0, Math.abs(x) - 16), Math.max(0, Math.abs(z) - 10)) - 3) / (z > 10 ? 40 : 24));
       const quad = (pts) => { const k = at.length / 3; pts.forEach(([x, z]) => { at.push(x, Y, z); tone.push(1, 1, 1, far(x, z)); }); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
       const ring = (x, z, r0, r1) => { for (let i = 0; i < 20; i++) { const p = (r, j) => [x + r * Math.cos(j * Math.PI / 10), z + r * Math.sin(j * Math.PI / 10)]; quad([p(r0, i), p(r1, i), p(r1, i + 1), p(r0, i + 1)]); } };
       ways.forEach((w, n) => {
@@ -102,10 +102,10 @@
       const lines = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#a87700', vertexColors: true, transparent: true, opacity: .62, depthWrite: false, side: T.DoubleSide, toneMapped: false })); lines.raycast = () => { }; scene.add(lines);
       // the light: a bright head with a fading tail, on every fourth line
       const runs = ways.filter((_, i) => i % 4 === 1).map((w, i) => ({ w, L: w.slice(1).reduce((t, q, k) => t + Math.hypot(q[0] - w[k][0], q[1] - w[k][1]), 0), t: (i * .37) % 1, v: 5.5 + i % 3 * 1.4 }));
-      const TAIL = 16, spark = new T.BufferGeometry(), sp = new Float32Array(runs.length * TAIL * 3), sc = new Float32Array(runs.length * TAIL * 4);
+      const TAIL = 34, spark = new T.BufferGeometry(), sp = new Float32Array(runs.length * TAIL * 3), sc = new Float32Array(runs.length * TAIL * 4);
       spark.setAttribute('position', new T.BufferAttribute(sp, 3)); spark.setAttribute('color', new T.BufferAttribute(sc, 4));
-      const dots = new T.Points(spark, new T.PointsMaterial({ size: .8, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, map: labelTexture(T, 64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,252,225,.9)'); q.addColorStop(.5, 'rgba(255,244,170,.35)'); q.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) }));
-      dots.frustumCulled = false; dots.raycast = () => { }; scene.add(dots);
+      const dots = new T.Points(spark, new T.PointsMaterial({ size: 2.6, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, map: labelTexture(T, 64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.2, 'rgba(255,255,255,1)'); q.addColorStop(.34, 'rgba(255,253,232,.6)'); q.addColorStop(.6, 'rgba(255,248,200,.2)'); q.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) }));
+      dots.frustumCulled = false; dots.raycast = () => { }; dots.renderOrder = 2; scene.add(dots);
       // two spare jumper wires lie on the table: soft wire, black plugs, a steel pin at each end
       const spare = (pts, color) => {
         const c = new T.CatmullRomCurve3(pts.map(([x, z, y = -1.5]) => v3(x, y, z)), false, 'centripetal'); scene.add(tube(c, .22, std(color, .45), 80));
@@ -115,24 +115,11 @@
         });
       };
       spare([[21, 15], [25, 13.2], [29, 15.6], [33, 19.5], [38, 19]], CF.WIRE.green); spare([[23.5, 20.5], [26.5, 18], [29.6, 14.9, -1.05], [33.5, 12.6], [38, 14]], CF.WIRE.red);
-      // the lines belong to the table: they stop at the hero's lower edge and never run across its words
-      const words = { value: [0, 1, 2].map(() => new T.Vector4()) }, floorAt = { value: 0 }; let look = 0;
-      for (const m of [lines.material, dots.material]) m.onBeforeCompile = sh => {
-        sh.uniforms.words = words; sh.uniforms.floorAt = floorAt;
-        sh.fragmentShader = 'uniform vec4 words[3];\nuniform float floorAt;\n' + sh.fragmentShader.replace('void main() {', `void main() {
-          if (gl_FragCoord.y < floorAt) discard;
-          for (int i = 0; i < 3; i++) if (gl_FragCoord.x > words[i].x && gl_FragCoord.x < words[i].z && gl_FragCoord.y > words[i].y && gl_FragCoord.y < words[i].w) discard;`);
-      };
-      const findWords = () => {
-        const r = sheet.getBoundingClientRect(), k = sheet.width / r.width; floorAt.value = over.b * k;
-        opts.traces.forEach((e, i) => { const q = e.getBoundingClientRect(); words.value[i].set((q.left - r.left - 12) * k, (r.bottom - q.bottom - 10) * k, (q.right - r.left + 12) * k, (r.bottom - q.top + 10) * k); });
-      };
       let power = 0;
       stepTraces = dt => {
-        if (look-- <= 0) { look = 30; findWords(); }
         const bat = parts.find(p => p.type === 'battery'); power += ((bat && !bat.off ? 1 : 0) - power) * Math.min(1, dt * 3 + (calm.matches ? 1 : 0));
         runs.forEach((R, i) => { R.t = (R.t + dt * R.v / (R.L + 9)) % 1; for (let j = 0; j < TAIL; j++) {
-          let d = R.t * (R.L + 9) - j * .3, k = (i * TAIL + j), show = d > 1.6 && d < R.L; let n = 0, x = R.w[0][0], z = R.w[0][1];
+          let d = R.t * (R.L + 9) - j * .22, k = (i * TAIL + j), show = d > 1.6 && d < R.L; let n = 0, x = R.w[0][0], z = R.w[0][1];
           if (show) for (; n < 3; n++) { const a = R.w[n], b = R.w[n + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { x = a[0] + (b[0] - a[0]) * d / l; z = a[1] + (b[1] - a[1]) * d / l; break; } d -= l; }
           sp.set([x, Y + .02, z], k * 3); sc.set([1, 1, 1, show ? power * (1 - j / TAIL) ** 1.6 * Math.min(1, far(x, z) * 2) : 0], k * 4);
         } });
@@ -243,18 +230,7 @@
           path = { getLength: () => c.getLength(), getPointAt: (t, v) => v.copy(c.getPointAt(t)).applyMatrix4(mid.matrixWorld) };
         } else if (p.type === 'led') {
           // clear coloured plastic you can look into: thin in the middle, deep at the rim, with the metal cup and the chip inside
-          const col = CF.LED[p.color].hex, mat = new T.MeshPhysicalMaterial({ color: col, roughness: .07, transparent: true, emissive: col, emissiveIntensity: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .9, depthWrite: false });
-          const lit = { value: 0 };
-          mat.onBeforeCompile = sh => {
-            sh.uniforms.emissiveGlow = lit;
-            sh.vertexShader = 'varying float vHigh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHigh = position.y;');
-            sh.fragmentShader = 'uniform float emissiveGlow;\nvarying float vHigh;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
-              // light leaves through the front of the dome; seen edge on, the plastic is deeper and stays strongly coloured
-              float low = smoothstep(3.6, 1.4, vHigh);
-              outgoingLight = mix(outgoingLight, outgoingLight * .55 + emissive * (.45 + .75 * pow(facing, 2.)) * (1. - .35 * low), clamp(emissiveGlow, 0., 1.));
-              diffuseColor.a = mix(.96, .62, pow(facing, 1.4)) + .2 * emissiveGlow;
-              #include <opaque_fragment>`);
-          };
+          const col = CF.LED[p.color].hex, mat = new T.MeshPhysicalMaterial({ color: col, roughness: .07, transparent: true, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .9, depthWrite: false });
           leg(mid, -len / 2, 0, 1.4); leg(mid, len / 2, 0, 1.4);
           const shape = [[0, 1.3], [1.14, 1.3], [1.18, 1.36], [1.18, 1.58], [1.12, 1.64], [1, 1.66], [.97, 3.3]]; for (let i = 1; i <= 12; i++) { const t = i / 12 * Math.PI / 2; shape.push([.97 * Math.cos(t), 3.3 + .97 * Math.sin(t)]); }
           const lens = mesh(new T.LatheGeometry(shape.map(([r, y]) => new T.Vector2(Math.max(r, 0), y)), 40), mat); lens.renderOrder = 2; mid.add(lens);
@@ -262,11 +238,8 @@
           const cup = mesh(new T.CylinderGeometry(.36, .2, .34, 20), M.steel, -.16, 2.62, 0), post = mesh(new T.BoxGeometry(.3, 1, .14), M.steel, -.22, 1.95, 0), thin = mesh(new T.BoxGeometry(.13, 1.2, .14), M.steel, .34, 2.05, 0);
           [cup, post, thin].forEach(m => { m.castShadow = false; mid.add(m); });
           const soft = (stops, n = 128) => labelTexture(T, n, n, c => { const q = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); stops.forEach(([k, v]) => q.addColorStop(k, v)); c.fillStyle = q; c.fillRect(0, 0, n, n); });
-          const light = (stops, size, y, order) => { const o = new T.Sprite(new T.SpriteMaterial({ map: soft(stops), transparent: true, opacity: 0, depthWrite: false, depthTest: order < 3, toneMapped: false })); o.scale.setScalar(size); o.position.y = y; o.renderOrder = order; o.raycast = () => { }; mid.add(o); return o.material; };
-          const { r, g: gr, b: bl } = new T.Color(col).lerp(new T.Color('#fff'), .25).getRGB({}, T.SRGBColorSpace), tint = a => `rgba(${[r, gr, bl].map(v => Math.round(v * 255))},${a})`;
-          // the chip is a small, nearly white point; the glow around it falls off fast, the way it does to the eye
-          const core = light([[0, 'rgba(255,255,255,1)'], [.12, 'rgba(255,255,255,.95)'], [.26, tint(.75)], [.55, tint(.22)], [1, tint(0)]], 2.3, 2.85, 3);
-          const halo = light([[0, tint(.5)], [.16, tint(.3)], [.34, tint(.12)], [.62, tint(.035)], [1, tint(0)]], 9.5, 2.9, 1);
+          const inner = ledLight(T, mat, lens.geometry.boundingBox ?? (lens.geometry.computeBoundingBox(), lens.geometry.boundingBox)); inner.color(p.color);
+          const air = ledHalo(T, 9.6), halo = air.material; halo.color.set((LED_GLOW[p.color] ?? [col])[0]); halo.toneMapped = false; air.visible = true; air.position.y = 2.9; air.renderOrder = 1; mid.add(air);
           // on the board: the light colours the white plastic, strongest right under the LED, and leaves the holes dark
           const wash = new T.Color(col).lerp(new T.Color('#fff'), .12);
           const pool = new T.Mesh(new T.PlaneGeometry(17, 17), new T.MeshBasicMaterial({ color: wash, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
@@ -275,7 +248,7 @@
           // and a real lamp, so the parts around it pick up the colour on the side that faces it
           const lamp = parts.filter(q => q.type === 'led').indexOf(p) < 6 ? new T.PointLight(col, 0, 16, 1.7) : null; if (lamp) { lamp.position.y = 3.1; mid.add(lamp); }
           let glow = 0;
-          update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.6 + glow * .4); mat.emissiveIntensity = glow * 1.25; lit.value = glow; core.opacity = Math.min(1, glow * 1.3); halo.opacity = glow; pool.material.opacity = glow * .8; if (lamp) lamp.intensity = glow * 26; return Math.abs(b - glow) > .01; };
+          update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.6 + glow * .4); inner.lit(glow); halo.opacity = glow * .7; pool.material.opacity = glow * .8; if (lamp) lamp.intensity = glow * 26; return Math.abs(b - glow) > .01; };
           // no beads here: the legs are so short that they would only bob in place, and the light already shows the current
         } else if (p.type === 'capacitor') {
           leg(mid, -len / 2, 0, .6); leg(mid, len / 2, 0, .6);
@@ -480,7 +453,7 @@
       if (opts.bleed) {
         const r = canvas.getBoundingClientRect(), page = document.documentElement.clientWidth, up = opts.bleed.top ?? .45, down = opts.bleed.bottom ?? .45;
         Object.assign(over, { l: Math.round(Math.max(0, Math.min(r.left, w * .3))), r: Math.round(Math.max(0, Math.min(page - r.right, w * .3))), t: Math.round(h * up), b: Math.round(h * down) });
-        sheet.style.cssText = `position:absolute;left:${canvas.offsetLeft - over.l}px;top:${canvas.offsetTop - over.t}px;width:${w + over.l + over.r}px;height:${h + over.t + over.b}px;max-width:none;margin:0;opacity:1;pointer-events:none;z-index:2`;
+        sheet.style.cssText = `position:absolute;left:${canvas.offsetLeft - over.l}px;top:${canvas.offsetTop - over.t}px;width:${w + over.l + over.r}px;height:${h + over.t + over.b}px;max-width:none;margin:0;opacity:1;pointer-events:none;z-index:${opts.bleed.under ? 0 : 2}`;
       }
       const fw = w + over.l + over.r, fh = h + over.t + over.b; renderer.setSize(fw, fh, false);
       const s = view.shift || [0, 0]; if (view.shift || opts.bleed) cam.setViewOffset(w, h, -s[0] * w - over.l, -s[1] * h - over.t, fw, fh); else cam.clearViewOffset();

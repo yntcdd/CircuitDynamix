@@ -145,7 +145,10 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
   const pinsEl = $('code-pins'), serialOut = $('serial-out'), runBtn = $('code-run'), stopBtn = $('code-stop');
   const btnCode = $('btn-code');
 
-  let targetId = null, runtime = null, running = false, dirtyPins = false, flushTimer = 0;
+  let targetId = null, dirtyPins = false, flushTimer = 0, pinsDrawn = 0;
+  // every board can run its own sketch at the same time: board id → { rt, part, items, status, live, auto }
+  const runs = new Map();
+  const runOf = id => runs.get(id) ?? null, isLive = id => !!runs.get(id)?.live;
   let exampleValue = 'blink';
 
   if (exampleSel) {
@@ -234,19 +237,37 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     updatePins();
     const title = $('code-title');
     if (title) title.textContent = `${boardName(b)} sketch`;
+    showRun(b.id);
   }
 
-  function stopRunning(quiet = false) {
-    if (flushTimer) { clearTimeout(flushTimer); flushTimer = 0; }
-    if (runtime) {
-      const old = runtime;
-      runtime = null;
-      old.stop();
-    }
-    running = false;
-    setRunningUi(false);
-    if (!quiet) setStatus('Stopped');
-    flushPins();
+  /** the status line, the buttons and the serial monitor of the board whose code is on screen */
+  function showRun(id) {
+    btnCode?.classList.toggle('live', [...runs.values()].some(r => r.live));
+    if (id !== targetId) return;
+    const run = runOf(id);
+    setRunningUi(!!run?.live);
+    setStatus(...(run?.status ?? ['Ready']));
+    if (serialOut) { serialOut.textContent = serialLines(run?.items); serialOut.scrollTop = serialOut.scrollHeight; }
+  }
+
+  function stopBoard(id) {
+    const run = runOf(id);
+    if (!run) return;
+    run.rt.stop();
+    if (run.live) { run.live = false; run.status = ['Stopped']; }
+    showRun(id);
+  }
+  /** stop the sketch on the board that is on screen */
+  function stopRunning() { if (targetId != null) stopBoard(targetId); flushPins(); }
+  function stopAll(only = () => true) { for (const [id, run] of runs) if (run.live && only(run)) stopBoard(id); flushPins(); }
+
+  /** the board a sketch drives. Undo and redo rebuild the parts, so a board with the same id and sketch goes on running; any other is let go */
+  function boardOf(run, id) {
+    const now = app.parts.get(id);
+    if (now === run.part) return now;
+    if (now && now.type === run.part.type && now.props.sketch === run.part.props.sketch) { run.part = now; now.props.modes = { ...run.rt.modes }; dirtyPins = true; return now; }
+    run.rt.stop(); run.live = false; runs.delete(id); showRun(id);
+    return null;
   }
 
   function scheduleFlush() {
@@ -254,13 +275,12 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     flushTimer = setTimeout(() => { flushTimer = 0; flushPins(); }, 0);
   }
 
+  /** solve the circuit with the pins the sketches have changed */
   function flushPins() {
     if (!dirtyPins) return;
     dirtyPins = false;
-    const b = targetBoard();
-    if (!b || !app.parts.has(b.id)) { stopRunning(true); return; }
     app.runSim();
-    updatePins();
+    if (!pinsDrawn && !panel.classList.contains('hidden')) pinsDrawn = setTimeout(() => { pinsDrawn = 0; updatePins(); }, 60);
   }
 
   function open(boardId) {
@@ -276,21 +296,17 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
       b = id != null ? app.parts.get(id) : null;
     }
     if (!b) { onToast?.('Add an Arduino board first.', 'warn'); return; }
-    if (running || targetId !== b.id) stopRunning(true);
     targetId = b.id;
     panel.classList.remove('hidden');
     btnCode?.classList.add('on');
     document.body.classList.add('code-open');
     refreshBoardSelect();
     loadBoard(b);
-    setStatus('Ready');
-    clearSerial();
-    updatePins();
     setTimeout(() => editor?.focus(), 40);
   }
 
+  // closing the editor leaves the sketch running, the way a real board goes on without the computer
   function close() {
-    stopRunning(true);
     panel.classList.add('hidden');
     btnCode?.classList.remove('on');
     document.body.classList.remove('code-open');
@@ -301,14 +317,11 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
   }
 
   function switchBoard(id) {
-    stopRunning(true);
     targetId = id;
     const b = targetBoard();
     if (!b) return;
     refreshBoardSelect();
     loadBoard(b);
-    setStatus('Ready');
-    clearSerial();
   }
 
   function editorChanged() {
@@ -320,63 +333,64 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     const match = SKETCH_EXAMPLES.find(e => e.code === editor.value);
     exampleValue = match ? match.id : 'custom';
     setExampleSelect();
-    if (running) setStatus('Edited — press Stop, then Run again to apply', 'warn');
+    if (isLive(b.id)) setStatus('Edited — press Stop, then Run again to apply', 'warn');
   }
 
   async function runSketch() {
     const b = targetBoard();
     if (!b) { onToast?.('No Arduino board is selected.', 'warn'); return; }
-    if (running) stopRunning(true);
-    const code = editor.value;
-    b.props.sketch = code;
+    b.props.sketch = editor.value;
     app.saveNow?.();
-    clearSerial();
-    setStatus('Starting…');
-    const rt = new ArduinoRuntime({
-      boardId: b.id, boardType: b.type, pins: boardPins(b),
-      onScreen: (id, lines) => app.showOnScreens?.(id, lines),
-      getPinVoltage: (id, pin) => { flushPins(); return app.pinVoltage(id, pin); },
-      onModeChange: (id, modes, pwm) => {
-        const board = app.parts.get(id);
-        if (!board) return;
+    await runBoard(b);
+  }
+
+  /** run the sketches of all boards that have one and are not running yet (Simulate) */
+  function runAll() {
+    for (const b of boards()) if (typeof b.props.sketch === 'string' && b.props.sketch.trim() && !isLive(b.id)) runBoard(b, true);
+  }
+
+  async function runBoard(b, auto = false) {
+    const id = b.id;
+    stopBoard(id);
+    const run = { part: b, code: b.props.sketch, items: [], live: true, auto, status: ['Starting…'] };
+    const mine = () => runs.get(id) === run;
+    const rt = run.rt = new ArduinoRuntime({
+      boardId: id, boardType: b.type, pins: boardPins(b),
+      onScreen: (_, lines, shapes) => { if (mine()) app.showOnScreens?.(id, lines, shapes); },
+      getPinVoltage: (_, pin) => { flushPins(); return app.pinVoltage(id, pin); },
+      onSync: flushPins,
+      attached: (pin, types) => app.attachedTo?.(id, pin, types) ?? [],
+      onPixels: (part, colors) => { app.showPixels?.(part, colors); dirtyPins = true; scheduleFlush(); },
+      onModeChange: (_, modes, pwm) => {
+        const board = mine() && boardOf(run, id);
+        if (!board) { rt.stop(); return; }
         board.props.modes = modes;
         if (Object.keys(pwm).length) board.props.pwm = pwm; else delete board.props.pwm;
         dirtyPins = true;
-        scheduleFlush();
-        if (id === targetId) updatePins();
+        if (app.everyEdge?.()) flushPins(); else scheduleFlush();
       },
-      onSerial: items => { if (serialOut) { serialOut.textContent = serialLines(items); serialOut.scrollTop = serialOut.scrollHeight; } },
+      onSerial: items => { run.items = items; if (mine() && id === targetId && serialOut && !panel.classList.contains('hidden')) { serialOut.textContent = serialLines(items); serialOut.scrollTop = serialOut.scrollHeight; } },
       onStatus: (status, err) => {
-        if (runtime !== rt) return;
-        if (status === 'running') { running = true; setRunningUi(true); setStatus('Running', 'live'); }
-        else if (status === 'error') { running = false; setRunningUi(false); setStatus(err?.message ?? 'Sketch error', 'error'); }
-        else if (status === 'done') { running = false; setRunningUi(false); setStatus('Finished'); }
+        if (!mine()) return;
+        run.live = status === 'running';
+        run.status = status === 'running' ? ['Running', 'live'] : status === 'error' ? [err?.message ?? 'Sketch error', 'error'] : ['Finished'];
+        showRun(id);
       },
     });
-    runtime = rt;
-    running = true;
-    setRunningUi(true);
-    try {
-      await rt.run(code);
-    } catch (e) {
-      if (runtime === rt) {
-        runtime = null;
-        running = false;
-        setRunningUi(false);
-        const msg = e?.message ?? String(e);
-        setStatus(msg, 'error');
-        if (!serialOut?.textContent) clearSerial();
-        if (serialOut) serialOut.textContent = `Error: ${msg}`;
-        onToast?.(msg, 'warn');
-      }
-      return;
-    }
-    if (runtime === rt) {
-      running = false;
-      setRunningUi(false);
-      if (!statusEl?.classList.contains('error')) setStatus('Finished');
+    runs.set(id, run);
+    showRun(id);
+    try { await rt.run(run.code); } catch (e) {
+      if (!mine()) return;
+      const msg = e?.message ?? String(e);
+      run.live = false;
+      run.status = [msg, 'error'];
+      run.items = [{ text: `Error: ${msg}` }];
+      showRun(id);
+      onToast?.(auto ? `${boardName(b)}: ${msg}` : msg, 'warn');
     }
   }
+  // a board that was deleted, or whose circuit was closed, stops
+  setInterval(() => { for (const [id, run] of runs) if (run.live) boardOf(run, id); }, 500);
 
   // ---------------------------------------------------------------- events
   editor?.addEventListener('input', editorChanged);
@@ -401,7 +415,7 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     editor.value = ex.code;
     editor.scrollTop = 0;
     editor.scrollLeft = 0;
-    stopRunning(true);
+    stopRunning();
     const b = targetBoard();
     if (b) { b.props.sketch = ex.code; app.saveNow?.(); }
     updateLineNumbers();
@@ -410,11 +424,21 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     editor.focus();
   });
   runBtn?.addEventListener('click', runSketch);
-  stopBtn?.addEventListener('click', () => stopRunning(false));
+  stopBtn?.addEventListener('click', () => stopRunning());
   $('code-close')?.addEventListener('click', close);
-  $('serial-clear')?.addEventListener('click', clearSerial);
+  $('serial-clear')?.addEventListener('click', () => { const run = runOf(targetId); if (run) { run.items = []; run.rt.serial = []; run.rt.text = ''; } clearSerial(); });
+  // what is typed here reaches Serial.read() in the sketch, with the line ending the Arduino monitor adds
+  $('serial-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const box = $('serial-in');
+    if (!isLive(targetId)) { onToast?.('Run the sketch first, then send it a message.', 'warn'); return; }
+    runOf(targetId).rt.receive(box.value + '\n');
+    box.value = '';
+  });
 
-  return { open, close, toggle, runSketch, stopRunning, isOpen: () => !panel.classList.contains('hidden'), get targetId() { return targetId; }, get running() { return running; },
-    /** the board whose pins a sketch is driving right now, or null */
-    get runningId() { return running ? runtime?.boardId ?? null : null; } };
+  return { open, close, toggle, runSketch, stopRunning, runAll,
+    /** stop the sketches that Simulate started */
+    stopAuto: () => stopAll(r => r.auto), stopAll, isOpen: () => !panel.classList.contains('hidden'), get targetId() { return targetId; }, get running() { return isLive(targetId); },
+    /** the boards whose pins a sketch is driving right now */
+    get runningIds() { return [...runs].filter(([, r]) => r.live).map(([id]) => id); } };
 }

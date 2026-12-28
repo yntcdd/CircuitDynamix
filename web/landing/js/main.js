@@ -67,7 +67,7 @@
     $('#power').onclick = () => { const on = $('#power').getAttribute('aria-checked') !== 'true'; bench?.endIntro(); power(on); };
     show();
     const draw = $('#draw'); let avg = 0;
-    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: ['h1', '.lead', '.cta'].map(s => $('#home ' + s)), bleed: { top: innerWidth <= 760 ? .45 : 0, bottom: .3 }, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.dropIn(() => power(true)); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
+    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: true, bleed: { top: innerWidth <= 760 ? .45 : 0, bottom: innerWidth <= 760 ? .7 : .3, under: true }, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.setView(view()); /* the window may have changed size while this was loading */ b.dropIn(() => power(true)); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
   }
 
   /* ---- schematic to 3D: the phone takes the picture, the parts it found pop up one by one, then the board is built ---- */

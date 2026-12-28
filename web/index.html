@@ -35,8 +35,8 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<filter id="bulb" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3.6" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".34 .2 .07 .01 0"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="erode" radius="5.2"/><feGaussianBlur stdDeviation="2.4" result="mid"/><feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="mid" operator="in" result="core"/><feSpecularLighting in="round" surfaceScale="7" specularConstant="1.15" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="core"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
-<filter id="bulb-small" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.16" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".34 .2 .07 .01 0"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="erode" radius="3.12"/><feGaussianBlur stdDeviation="1.44" result="mid"/><feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="mid" operator="in" result="core"/><feSpecularLighting in="round" surfaceScale="4.2" specularConstant="1.15" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="core"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
+<filter id="bulb" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3.6" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".2 .1 .03 0 0"/></feComponentTransfer><feSpecularLighting in="round" surfaceScale="7" specularConstant=".62" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
+<filter id="bulb-small" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.16" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".2 .1 .03 0 0"/></feComponentTransfer><feSpecularLighting in="round" surfaceScale="4.2" specularConstant=".62" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
 <symbol id="logo" viewBox="0 0 36 30"><path d="M8 22V13a10 10 0 0 1 20 0v9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 20h12v9H2zM22 20h12v9H22z" fill="currentColor"/></symbol>
 <symbol id="talk" viewBox="0 0 24 24"><path d="M4 4.500h16v11.500h-9L6.500 20v-4H4z"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
@@ -69,9 +69,9 @@
       <h1 id="title"><span class="w"><span class="vh">Breadboard&#8288;</span></span><br> <span class="w"><span class="vh">Simulator</span></span> <span class="w"><span class="vh">3D</span></span></h1>
       <script>
         // The words above stay whole for screen readers and the translations; what is seen is drawn from them:
-        // the word for breadboard in white with a row of breadboard holes along its edges, the word for simulator plain, 3D in glossy red and blue.
+        // the word for breadboard in white with a row of breadboard holes along its edges, the word for simulator plain, 3D like two lit LEDs, red and blue.
         (function () {
-          var title = document.getElementById('title'), words = title.querySelectorAll('.w'), NS = 'http://www.w3.org/2000/svg', DEPTH = 3;
+          var title = document.getElementById('title'), words = title.querySelectorAll('.w'), NS = 'http://www.w3.org/2000/svg', DEPTH = 5;
           function board(seen, text) {
             var svg = document.createElementNS(NS, 'svg');
             var copy = function (cls, k) { var t = document.createElementNS(NS, 'text'); t.setAttribute('class', cls); t.textContent = text; if (k) t.style.setProperty('--k', k); svg.append(t); };
@@ -83,7 +83,14 @@
           // the drawing sits on the same baseline as the plain words
           function line() {
             var base = title.querySelector('.board i'), em = parseFloat(getComputedStyle(title).fontSize);
-            base.parentNode.style.setProperty('--y', base.offsetTop / em + 'em');
+            var seen = base.parentNode, words = title.querySelectorAll('.w'), last = words[2], first = words[1], n = Array.from(seen.querySelector('.hold').textContent).length;
+            // where the board word has a line of its own, its letters are spaced to end exactly where the line below ends
+            seen.style.letterSpacing = '';
+            if (first.offsetTop === last.offsetTop && seen.parentNode.offsetTop < last.offsetTop && n > 4) {
+              var gap = last.getBoundingClientRect().right - seen.getBoundingClientRect().right + .035 * em;  // the space after the last letter does not count
+              if (Math.abs(gap) < em) seen.style.letterSpacing = parseFloat(getComputedStyle(seen).letterSpacing) / em + gap / em / (n - 1) + 'em';
+            }
+            seen.style.setProperty('--y', base.offsetTop / em + 'em');
           }
           function draw() {
             var n = 0, plain = title.matches(':lang(fr)') ? 0 : 1;  // the word for simulator comes first in French
@@ -104,7 +111,7 @@
         })();
       </script>
       <p class="lead">Place real parts on a breadboard, wire them up, and see what the current does before you touch a battery.</p>
-      <div class="cta"><a class="btn main" href="app.html?new=1">Launch Editor</a><a class="btn line" href="#explore">Explore Gallery</a></div>
+      <div class="cta"><a class="btn main" href="app.html?new=1">Launch Editor</a><a class="btn bare" href="#explore">Explore Gallery</a></div>
     </div>
     <canvas id="heroCanvas" role="img" aria-label="A working 3D breadboard: a 555 timer flashing a red and a blue LED in turn, powered by a 9 volt battery."></canvas>
     <img src="landing/images/circuit-wigwag.webp" alt="" loading="lazy">

@@ -55,7 +55,7 @@ if (main) {
 
   let height = 0, width = 0;
   function tidy() {
-    const o = main.getBoundingClientRect(), W = o.width, H = o.height, boxes = taken(), step = W < 760 ? 560 : 430, size = W < 760 ? .72 : W < 1200 ? .9 : 1;
+    const o = main.getBoundingClientRect(), W = o.width, H = o.height, boxes = taken(), step = W < 760 ? 1500 : 1250, size = W < 760 ? .72 : W < 1200 ? .9 : 1;
     if (W !== width) { lying.forEach(l => l.el.remove()); lying = []; }
     width = W; height = H;
     // keep the ones that are still out of the way, so nothing jumps
@@ -64,7 +64,7 @@ if (main) {
       if (lying.some(l => l.band === band)) continue;
       const rnd = random(band * 977 + location.pathname.length * 31), top = band * step, near = boxes.filter(b => b[3] > top - 420 && b[1] < top + step + 420);
       let first = null;
-      for (let tries = 0, want = rnd() < .4 ? 2 : 1; tries < 260 && want; tries++) {
+      for (let tries = 0, want = 1; tries < 260 && want; tries++) {
         const shape = bend(rnd, size * (tries > 130 ? .72 : 1)), side = rnd();
         // mostly along the sides of the page, where a wire may run out of sight
         const cx = first ? first[0] + (rnd() - .5) * 90 : side < .4 ? rnd() * W * .16 : side < .8 ? W - rnd() * W * .16 : rnd() * W, cy = first ? first[1] + (rnd() - .5) * 90 : top + rnd() * step;

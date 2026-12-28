@@ -1,11 +1,13 @@
 // The Animate screen: the circuit on its own, its pieces falling into place, free to turn and to
 // download as a video or a picture. It borrows the editor's scene and hands it back untouched.
 import * as THREE from 'three';
+import { createRobot } from './robot.js';
 
 const HIGH = 30;                      // how far above its place a piece starts
 const FALL = 0.62;                    // seconds one piece is in the air
 const LONGEST = 5;                    // seconds between the first and the last piece, however many there are
 const VIDEO_TURN = 9;                 // seconds a video spends going round the finished circuit
+const ROBOT_AFTER = 7;                // seconds a video goes on after the robot has finished: it waves and the camera comes closer
 const FPS = 30;
 
 /** height above its place, t seconds after a piece was let go: a fall, then one small hop */
@@ -19,8 +21,9 @@ const height = t => {
 const VIDEO_TYPES = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 const videoType = () => (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null);
 
-export function createAnimate({ parts, wires, camera, controls, canvas, render, isBoard, before, after, toast, title }) {
+export function createAnimate({ parts, wires, camera, controls, canvas, render, isBoard, before, after, toast, title, scene, sun, nameOf }) {
   const bar = document.getElementById('animate-bar'), $ = id => document.getElementById(id);
+  let robot = null, shots = null, framed = 0, button = null, sway = 0;
   let on = false, t = 0, end = 0, list = [], touched = false, saved = null, rec = null, wantPicture = false;
   const type = videoType();
   $('animate-video').hidden = !type;
@@ -42,15 +45,44 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     return all;
   }
   function pose() {
+    if (robot) { robot.pose(t); return; }
     for (const p of list) {
       const y = t >= end ? 0 : height(t - p.at);
       p.objs.forEach((o, i) => { o.visible = t > p.at; o.position.y = p.y[i] + y; });
     }
   }
-  function settle() { for (const p of list) p.objs.forEach((o, i) => { o.visible = true; o.position.y = p.y[i]; }); }
-  function replay() { settle(); list = line(); t = 0; pose(); }
+  function settle() { if (robot) robot.settle(); for (const p of list) p.objs.forEach((o, i) => { o.visible = true; o.position.y = p.y[i]; }); }
+  function start() { if (robot) { list = []; end = robot.end; } else list = line(); t = 0; pose(); }
+  function replay() { settle(); start(); }
+
+  /** two places for the camera with the robot: one that shows the rack as well, one for the circuit alone */
+  function robotShots() {
+    framed = camera.aspect;
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), back = new THREE.Vector3(-0.3, 0.52, 0.8).normalize();
+    const right = new THREE.Vector3().crossVectors(camera.up, back).normalize(), up = new THREE.Vector3().crossVectors(back, right), v = new THREE.Vector3();
+    shots = robot.views.map((boxes, i) => {
+      const target = boxes[0].getCenter(new THREE.Vector3()), wide = half * camera.aspect * (i ? 0.82 : 0.93), tall = half * (i ? 0.68 : 0.78), corners = []; let d = 14;
+      for (const box of boxes) for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+      // stand back far enough for every corner, then move the middle until there is as much room on every side, and again
+      for (let k = 0; k < 14; k++) {
+        const seen = corners.map(c => { v.copy(c).sub(target); return [v.dot(right), v.dot(up), v.dot(back)]; });
+        d = Math.max(14, ...seen.map(([a, b, near]) => near + Math.max(Math.abs(a) / wide, Math.abs(b) / tall)));
+        if (k === 13) break;
+        const mid = j => { const l = seen.map(s => s[j] / (d - s[2])); return (Math.min(...l) + Math.max(...l)) / 2 * d; };
+        target.addScaledVector(right, mid(0)).addScaledVector(up, mid(1));
+      }
+      target.addScaledVector(up, -d * half * 0.13);                      // the buttons take some room at the bottom
+      return { target, d: Math.min(d, controls.maxDistance), back };
+    });
+  }
+  function robotCamera() {
+    const k = robot.closer(t), [a, b] = shots, turn = 0.16 * Math.sin(sway * 0.16);
+    controls.target.lerpVectors(a.target, b.target, k);
+    camera.position.copy(a.back).applyAxisAngle(camera.up, turn).multiplyScalar(THREE.MathUtils.lerp(a.d, b.d, k)).add(controls.target);
+  }
 
   function frame() {
+    if (robot) { robotShots(); robotCamera(); controls.update(); return; }
     const box = new THREE.Box3();
     for (const p of parts.values()) box.expandByObject(p.model);
     for (const w of wires.values()) box.expandByObject(w.mesh);
@@ -71,28 +103,31 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     controls.update();
   }
 
-  function open() {
+  function open(withRobot = false) {
     if (on) return;
     if (!parts.size) { toast('Put some parts on the bench first, then press Animate.'); return; }
+    button = $(withRobot ? 'btn-robot' : 'btn-animate');
     before();
+    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, nameOf }); sway = 0; }
     saved = { pos: camera.position.clone(), target: controls.target.clone() };
     on = true; touched = false;
     document.body.classList.add('animating');
     bar.hidden = false;
+    start();
     frame();
-    list = line(); t = 0; pose();
     $('animate-done').focus({ preventScroll: true });
   }
   function close() {
     if (!on) return;
     stopVideo(false);
     settle();
+    robot?.remove(); robot = null;
     on = false; list = [];
     document.body.classList.remove('animating');
     bar.hidden = true;
     camera.position.copy(saved.pos); controls.target.copy(saved.target); controls.update();
     after();
-    $('btn-animate').focus({ preventScroll: true });
+    button.focus({ preventScroll: true });
   }
 
   function save(blob, ext) {
@@ -134,13 +169,14 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     $('animate-note').textContent = '';
   }
 
-  $('btn-animate').onclick = open;
+  $('btn-animate').onclick = () => open();
+  $('btn-robot').onclick = () => open(true);
   $('animate-done').onclick = close;
   $('animate-replay').onclick = () => { stopVideo(false); replay(); };
   $('animate-video').onclick = startVideo;
   $('animate-picture').onclick = () => { wantPicture = true; };
   // a phone turned on its side gets the whole circuit back in the picture
-  window.addEventListener('resize', () => { if (on) { settle(); frame(); pose(); } });
+  window.addEventListener('resize', () => { if (on) { if (!robot) settle(); frame(); pose(); } });
   // a hidden page draws nothing, so a video would freeze: say so instead of saving a broken one
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && rec) { stopVideo(false); toast('The recording stopped because you left this tab. Keep it open while it records.', 'warn', 8000); }
@@ -150,14 +186,16 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     get on() { return on; },
     /** nothing lights up and no current moves until the last piece is down */
     get falling() { return on && t < end; },
+    get robot() { return robot; },
     open, close,
     touch() { touched = true; },
     /** before the picture is drawn */
     tick(dt) {
       if (!on) return;
       t += dt;
-      if (t < end + 0.1) pose();
+      if (robot || t < end + 0.1) pose();
       if (touched) return;
+      if (robot) { sway += dt; if (camera.aspect !== framed) robotShots(); robotCamera(); return; }
       // turn slowly by itself until someone takes hold; a video goes once round
       const after = Math.min(1, Math.max(0, t - end) / 0.8);
       const speed = rec ? 0.12 + (Math.PI * 2 / VIDEO_TURN - 0.12) * after : 0.12;
@@ -170,7 +208,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
       if (rec) {
         rec.g.drawImage(canvas, 0, 0, rec.copy.width, rec.copy.height);
         if (!rec.started) { rec.started = true; rec.recorder.start(1000); }
-        const left = end + VIDEO_TURN - t;
+        const left = end + (robot ? ROBOT_AFTER : VIDEO_TURN) - t;
         $('animate-note').textContent = `Recording, ${Math.max(1, Math.ceil(left))} s left. You can turn the circuit.`;
         if (left <= 0) stopVideo(true);
       }

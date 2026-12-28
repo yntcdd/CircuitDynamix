@@ -53,9 +53,9 @@ export function createSession(app) {
    */
   function snapshot() {
     const state = JSON.parse(JSON.stringify(app.serialize()));
-    const running = app.runningBoard?.();
-    const board = running != null && state.parts.find(p => p.id === running);
-    if (board) {
+    for (const running of app.runningBoards?.() ?? []) {
+      const board = state.parts.find(p => p.id === running);
+      if (!board) continue;
       const before = synced?.parts.find(p => p.id === running)?.props ?? {};
       for (const k of ['modes', 'pwm']) { if (before[k] === undefined) delete board.props[k]; else board.props[k] = before[k]; }
     }

@@ -44,6 +44,8 @@ Click **■ Stop simulation** or press `Esc` to go back to building.
 
 Press **Animate** in the top bar to see your circuit on its own, with its pieces falling into place: breadboards first, then components, then wires. It lights up once the last one lands.
 
+Press **Animate with robot** to watch a robot build it instead. It takes each part from a rack, puts it in place and draws the wires with wire pens, one colour at a time. This takes up to about a minute, however large the circuit is.
+
 - Move around it exactly as in the editor: right-drag to turn, drag to move, scroll to zoom, or use **W A S D** and **Q** / **E**. On a touch screen, drag with one finger to turn and two to move.
 - **Download video** records the pieces falling and one turn around the circuit, usually 12 to 17 seconds. You can turn it yourself while it records. Keep the tab open until it finishes. The file is MP4 or WebM, depending on your browser.
 - **Download picture** saves what you see as a PNG.
@@ -78,9 +80,19 @@ void loop() {
 }
 ```
 
-Press **Run sketch** and the code runs on the board in real time while the circuit keeps simulating. The editor understands the usual beginner Arduino subset: `setup()`/`loop()`, variables and arrays, `if`/`else`, `for`/`while`, your own functions, `pinMode` (`OUTPUT`, `INPUT`, `INPUT_PULLUP`), `digitalWrite`/`digitalRead`, `analogRead`, `analogWrite` (PWM brightness on LEDs), `tone`/`noTone`, `delay`, `millis`, `map`, `constrain`, `Serial.print`/`println` and a Serial monitor. `LiquidCrystal_I2C` and `Adafruit_SSD1306` write text on the screens wired to A4 (SDA) and A5 (SCL), and `Servo` turns a servo. Pin changes are saved with the board (`props.sketch`), so a sketch survives saving, sharing and reopening the circuit. Inputs read the solved voltage on the pin — wire a pushbutton from a pin to GND with `INPUT_PULLUP`, or a potentiometer from 5 V/GND to A0. Stop responds immediately, even in the middle of a `delay()`.
+Press **Run sketch** and the code runs on the board in real time while the circuit keeps simulating. Closing the editor leaves it running (a green dot on the `</>` button shows that a sketch is live). Every board can run its own sketch at the same time, and **Simulate** starts the sketches of all boards at once.
 
-The runner lives in [`web/js/arduino.js`](../web/js/arduino.js) and the panel in [`web/js/code-panel.js`](../web/js/code-panel.js).
+The code behaves the way it does on the real board: whole numbers have their real size (an `int` is 16 bits on an Uno and 32 bits on an ESP32) and wrap around, `7 / 2` is 3, and a `static` variable keeps its value. You can use:
+
+- **Language:** all number types, `char`, `String` and its functions, arrays (also of more than one dimension), `struct`, `class`, `enum`, `switch`, `for`/`while`/`do`, references, pointers, `#define`, `#ifdef`, your own functions.
+- **Pins:** `pinMode`, `digitalWrite`, `digitalRead`, `analogRead` (0 to 1023), `analogWrite`, `tone`, `pulseIn`, `shiftOut`, `attachInterrupt`.
+- **Time and numbers:** `delay`, `delayMicroseconds`, `millis`, `micros`, `map`, `constrain`, `random`, and the usual maths and bit functions.
+- **Serial monitor:** `Serial.print`, `println`, `printf`, and the box under the monitor sends text to `Serial.read`, `parseInt` or `readString`.
+- **Libraries:** `Servo`, `Stepper`, `LiquidCrystal_I2C`, `Adafruit_SSD1306` (text and shapes), `DHT`, `DallasTemperature`, `Adafruit_NeoPixel`, `Keypad`, `NewPing`, `RTC_DS3231`, `Adafruit_BMP280`. Screens go on A4 (SDA) and A5 (SCL).
+
+Templates, inheritance and other libraries are not available. A mistake is shown with its line number. Inputs read the solved voltage on the pin: wire a pushbutton from a pin to GND with `INPUT_PULLUP`, or a potentiometer from 5 V and GND to A0. Pins are numbered 0 to 13 and A0 to A5 on every board. The code is saved with the board (`props.sketch`), so it survives saving, sharing and reopening the circuit.
+
+[`web/js/sketch.js`](../web/js/sketch.js) turns the sketch into JavaScript, [`web/js/arduino.js`](../web/js/arduino.js) runs it, and the panel is in [`web/js/code-panel.js`](../web/js/code-panel.js).
 
 ### Jumper wires
 
