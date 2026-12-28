@@ -65,7 +65,7 @@ h1 .board text{transform:translateY(calc(var(--y,.8em) + var(--k,0)*.009em));str
 h1 .side{fill:#e3dcc4;stroke:#e3dcc4;animation:side .9s linear .4s backwards}
 h1 .cast{fill:#8a5a00;stroke:#8a5a00;opacity:.42;filter:blur(.04em);translate:.02em .035em;animation:side .9s linear .4s backwards,cast .9s linear .4s backwards}
 h1 .rim{display:none}h1 .board .face{fill:#fff;stroke:#fff}
-h1 .board .holes{fill:none;stroke:#c4b78c;stroke-width:.02em;stroke-linecap:round;stroke-dasharray:0 .066em}
+h1 .board .holes{fill:none;stroke:#968e74;stroke-width:.024em;stroke-linecap:round;stroke-dasharray:0 .07em}
 /* 3 and D: glossy plastic, lighter at the top, with a soft shadow in their own colour */
 h1 .leds>span{--hi:#ff6a5c;--led:#ea3b30;--deep:#9c1a12;position:relative;display:inline-block;margin-right:.012em;color:transparent;animation:extend .11s linear calc(1.3s + var(--n)*.11s) backwards}h1 .leds>span+span{--hi:#5b9dff;--led:#2a6cf0;--deep:#123f9e}
 h1 .leds>span::after{content:attr(data-c);position:absolute;inset:0;background:linear-gradient(var(--hi) 22%,var(--led) 78%);-webkit-background-clip:text;background-clip:text;filter:url(#bulb)}
@@ -102,7 +102,7 @@ section{position:relative}#builds,#together,#explore,#learn{scroll-margin-top:-3
 .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
 .seg button{transition:background-color .5s,color .5s;min-height:44px;padding:0 16px;font-weight:500;font-size:.97rem}.seg button+button{border-left:1.5px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}.seg :focus-visible{outline-offset:-4px}
-.view3{position:relative;overflow:hidden}
+.view3{position:relative}
 .view3 canvas{width:100%;height:100%;opacity:0;transition:opacity .5s}.view3 canvas.on{opacity:1}
 .view3 .fail{position:absolute;inset:0;padding:32px}.failed .fail{max-width:34rem}
 #builds .view3{height:clamp(320px,46vw,620px)}
@@ -168,7 +168,7 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 @media(max-width:760px){.duo{grid-template-columns:1fr}.pals{grid-template-columns:1fr 1fr;gap:18px 14px}.pals h2{grid-column:1/-1;grid-row:1}}
 
 /* learn */
-.lesson{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);border-radius:var(--round);background:var(--white);overflow:hidden}
+.lesson{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);border-radius:var(--round);background:var(--white);}
 .lesson .view3{min-height:clamp(330px,42vw,580px)}.lesson .view3 canvas{position:absolute;inset:0}
 .side{display:flex;flex-direction:column;padding:clamp(20px,2.4vw,34px);border-left:1.5px solid var(--line)}
 .side .where{font-size:.95rem;color:var(--ink-2);margin-bottom:22px}

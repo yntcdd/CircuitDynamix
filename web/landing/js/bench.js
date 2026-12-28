@@ -50,7 +50,11 @@
   /* opts: parts, view {az,el, and either target,w,h,shift:[x,y] or fit: the space to leave on every side, as a share of the shorter side}, interactive, traces, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
   CF.createBench = async function (canvas, opts) {
     const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize } } = await load();
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.capture });
+    // opts.bleed: draw on a bigger sheet laid over the page, so a turned board or a falling battery is never cut off at the edge of
+    // its box. The canvas itself stays where it is: it sets the size and takes the pointer, and the sheet lets every click through.
+    const sheet = opts.bleed ? document.createElement('canvas') : canvas, over = { l: 0, t: 0, r: 0, b: 0 };
+    if (opts.bleed) { sheet.className = 'bench-sheet'; sheet.setAttribute('aria-hidden', 'true'); }
+    const renderer = new T.WebGLRenderer({ canvas: sheet, antialias: true, alpha: true, preserveDrawingBuffer: !!opts.capture });
     renderer.setPixelRatio(opts.capture ? 1 : Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1;
@@ -77,11 +81,11 @@
     /* opts.traces: copper lines of a circuit board run out from under the breadboard over the table, with light running along some of them */
     let stepTraces = null;
     if (opts.traces) {
-      const Y = -1.7, WIDE = .13, ways = [];
+      const Y = -1.7, WIDE = .07, ways = [];
       // each side sends out bundles that lean away from the middle; the outer lines bend first, so none ever cross
       const side = (half, edge, n, turn, long) => { for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
         if ((i * 7 + (s > 0 ? 3 : 0) + n) % 5 === 4) continue;                       // gaps make it look laid out, not combed
-        const u = (i + .6) / n * half, out = edge + 1.2 + (n - 1 - i) * 1.05, lean = 1.6 + i * i * .16 + i * .9, end = 3 + ((i * 5 + n + (s > 0 ? 2 : 0)) % 4) * 2.3 * long;
+        const u = (i + .6) / n * half, out = edge + .8 + (n - 1 - i) * .5, lean = .9 + i * i * .06 + i * .5, end = 1 + ((i * 5 + n + (s > 0 ? 2 : 0)) % 4) * 1.1 * long;
         ways.push([[s * u, edge - 1.5], [s * u, out], [s * (u + lean), out + lean], [s * (u + lean), out + lean + end]].map(([a, o]) => turn(a, o)));
       } };
       side(14.6, 10, 9, (a, o) => [a, o], 1); side(14.6, 10, 9, (a, o) => [a, -o], .7);
@@ -92,7 +96,7 @@
       ways.forEach((w, n) => {
         for (let i = 0; i < 3; i++) { const [a, b] = [w[i], w[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * WIDE / 2, nz = (b[0] - a[0]) / L * WIDE / 2, m = Math.ceil(L / 2);
           for (let j = 0; j < m; j++) { const q = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], c = q(j / m), d = q((j + 1) / m); quad([[c[0] + nx, c[1] + nz], [c[0] - nx, c[1] - nz], [d[0] - nx, d[1] - nz], [d[0] + nx, d[1] + nz]]); } }
-        const [x, z] = w[3], v = [Math.sign(w[3][0] - w[2][0]), Math.sign(w[3][1] - w[2][1])]; n % 3 ? ring(x + v[0] * .4, z + v[1] * .4, .27, .42) : ring(x + v[0] * .3, z + v[1] * .3, 0, .36);
+        const [x, z] = w[3], v = [Math.sign(w[3][0] - w[2][0]), Math.sign(w[3][1] - w[2][1])]; n % 3 ? ring(x + v[0] * .28, z + v[1] * .28, .2, .3) : ring(x + v[0] * .2, z + v[1] * .2, 0, .25);
       });
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(tone, 4)); geo.setIndex(idx);
       const lines = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#a87700', vertexColors: true, transparent: true, opacity: .62, depthWrite: false, side: T.DoubleSide, toneMapped: false })); lines.raycast = () => { }; scene.add(lines);
@@ -100,7 +104,7 @@
       const runs = ways.filter((_, i) => i % 4 === 1).map((w, i) => ({ w, L: w.slice(1).reduce((t, q, k) => t + Math.hypot(q[0] - w[k][0], q[1] - w[k][1]), 0), t: (i * .37) % 1, v: 5.5 + i % 3 * 1.4 }));
       const TAIL = 16, spark = new T.BufferGeometry(), sp = new Float32Array(runs.length * TAIL * 3), sc = new Float32Array(runs.length * TAIL * 4);
       spark.setAttribute('position', new T.BufferAttribute(sp, 3)); spark.setAttribute('color', new T.BufferAttribute(sc, 4));
-      const dots = new T.Points(spark, new T.PointsMaterial({ size: 1.15, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, map: labelTexture(T, 64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,252,225,.9)'); q.addColorStop(.5, 'rgba(255,244,170,.35)'); q.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) }));
+      const dots = new T.Points(spark, new T.PointsMaterial({ size: .8, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, map: labelTexture(T, 64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,252,225,.9)'); q.addColorStop(.5, 'rgba(255,244,170,.35)'); q.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) }));
       dots.frustumCulled = false; dots.raycast = () => { }; scene.add(dots);
       // two spare jumper wires lie on the table: soft wire, black plugs, a steel pin at each end
       const spare = (pts, color) => {
@@ -111,8 +115,21 @@
         });
       };
       spare([[21, 15], [25, 13.2], [29, 15.6], [33, 19.5], [38, 19]], CF.WIRE.green); spare([[23.5, 20.5], [26.5, 18], [29.6, 14.9, -1.05], [33.5, 12.6], [38, 14]], CF.WIRE.red);
+      // the lines belong to the table: they stop at the hero's lower edge and never run across its words
+      const words = { value: [0, 1, 2].map(() => new T.Vector4()) }, floorAt = { value: 0 }; let look = 0;
+      for (const m of [lines.material, dots.material]) m.onBeforeCompile = sh => {
+        sh.uniforms.words = words; sh.uniforms.floorAt = floorAt;
+        sh.fragmentShader = 'uniform vec4 words[3];\nuniform float floorAt;\n' + sh.fragmentShader.replace('void main() {', `void main() {
+          if (gl_FragCoord.y < floorAt) discard;
+          for (int i = 0; i < 3; i++) if (gl_FragCoord.x > words[i].x && gl_FragCoord.x < words[i].z && gl_FragCoord.y > words[i].y && gl_FragCoord.y < words[i].w) discard;`);
+      };
+      const findWords = () => {
+        const r = sheet.getBoundingClientRect(), k = sheet.width / r.width; floorAt.value = over.b * k;
+        opts.traces.forEach((e, i) => { const q = e.getBoundingClientRect(); words.value[i].set((q.left - r.left - 12) * k, (r.bottom - q.bottom - 10) * k, (q.right - r.left + 12) * k, (r.bottom - q.top + 10) * k); });
+      };
       let power = 0;
       stepTraces = dt => {
+        if (look-- <= 0) { look = 30; findWords(); }
         const bat = parts.find(p => p.type === 'battery'); power += ((bat && !bat.off ? 1 : 0) - power) * Math.min(1, dt * 3 + (calm.matches ? 1 : 0));
         runs.forEach((R, i) => { R.t = (R.t + dt * R.v / (R.L + 9)) % 1; for (let j = 0; j < TAIL; j++) {
           let d = R.t * (R.L + 9) - j * .3, k = (i * TAIL + j), show = d > 1.6 && d < R.L; let n = 0, x = R.w[0][0], z = R.w[0][1];
@@ -227,10 +244,15 @@
         } else if (p.type === 'led') {
           // clear coloured plastic you can look into: thin in the middle, deep at the rim, with the metal cup and the chip inside
           const col = CF.LED[p.color].hex, mat = new T.MeshPhysicalMaterial({ color: col, roughness: .07, transparent: true, emissive: col, emissiveIntensity: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .9, depthWrite: false });
+          const lit = { value: 0 };
           mat.onBeforeCompile = sh => {
-            sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
-              outgoingLight += emissive * pow(facing, 2.5) * .35;
-              diffuseColor.a = mix(.96, .62, pow(facing, 1.4)) + .25 * dot(emissive, vec3(.34));
+            sh.uniforms.emissiveGlow = lit;
+            sh.vertexShader = 'varying float vHigh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHigh = position.y;');
+            sh.fragmentShader = 'uniform float emissiveGlow;\nvarying float vHigh;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
+              // light leaves through the front of the dome; seen edge on, the plastic is deeper and stays strongly coloured
+              float low = smoothstep(3.6, 1.4, vHigh);
+              outgoingLight = mix(outgoingLight, outgoingLight * .55 + emissive * (.45 + .75 * pow(facing, 2.)) * (1. - .35 * low), clamp(emissiveGlow, 0., 1.));
+              diffuseColor.a = mix(.96, .62, pow(facing, 1.4)) + .2 * emissiveGlow;
               #include <opaque_fragment>`);
           };
           leg(mid, -len / 2, 0, 1.4); leg(mid, len / 2, 0, 1.4);
@@ -242,12 +264,18 @@
           const soft = (stops, n = 128) => labelTexture(T, n, n, c => { const q = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); stops.forEach(([k, v]) => q.addColorStop(k, v)); c.fillStyle = q; c.fillRect(0, 0, n, n); });
           const light = (stops, size, y, order) => { const o = new T.Sprite(new T.SpriteMaterial({ map: soft(stops), transparent: true, opacity: 0, depthWrite: false, depthTest: order < 3, toneMapped: false })); o.scale.setScalar(size); o.position.y = y; o.renderOrder = order; o.raycast = () => { }; mid.add(o); return o.material; };
           const { r, g: gr, b: bl } = new T.Color(col).lerp(new T.Color('#fff'), .25).getRGB({}, T.SRGBColorSpace), tint = a => `rgba(${[r, gr, bl].map(v => Math.round(v * 255))},${a})`;
-          const core = light([[0, 'rgba(255,255,255,1)'], [.22, 'rgba(255,255,255,.85)'], [.5, tint(.5)], [1, tint(0)]], 2, 2.8, 3);
-          const halo = light([[0, tint(.62)], [.3, tint(.3)], [.65, tint(.07)], [1, tint(0)]], 7.4, 2.9, 1);
-          const pool = new T.Mesh(new T.PlaneGeometry(13, 13), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, map: soft([[0, 'rgba(255,255,255,1)'], [.35, 'rgba(255,255,255,.42)'], [1, 'rgba(255,255,255,0)']]) }));
+          // the chip is a small, nearly white point; the glow around it falls off fast, the way it does to the eye
+          const core = light([[0, 'rgba(255,255,255,1)'], [.12, 'rgba(255,255,255,.95)'], [.26, tint(.75)], [.55, tint(.22)], [1, tint(0)]], 2.3, 2.85, 3);
+          const halo = light([[0, tint(.5)], [.16, tint(.3)], [.34, tint(.12)], [.62, tint(.035)], [1, tint(0)]], 9.5, 2.9, 1);
+          // on the board: the light colours the white plastic, strongest right under the LED, and leaves the holes dark
+          const wash = new T.Color(col).lerp(new T.Color('#fff'), .12);
+          const pool = new T.Mesh(new T.PlaneGeometry(17, 17), new T.MeshBasicMaterial({ color: wash, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+            map: soft([[0, 'rgba(255,255,255,1)'], [.12, 'rgba(255,255,255,.86)'], [.25, 'rgba(255,255,255,.52)'], [.42, 'rgba(255,255,255,.24)'], [.65, 'rgba(255,255,255,.08)'], [1, 'rgba(255,255,255,0)']], 256) }));
           pool.rotation.x = -Math.PI / 2; pool.position.y = .03; pool.raycast = () => { }; mid.add(pool);
+          // and a real lamp, so the parts around it pick up the colour on the side that faces it
+          const lamp = parts.filter(q => q.type === 'led').indexOf(p) < 6 ? new T.PointLight(col, 0, 16, 1.7) : null; if (lamp) { lamp.position.y = 3.1; mid.add(lamp); }
           let glow = 0;
-          update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.6 + glow * .4); mat.emissiveIntensity = glow * .8; core.opacity = glow; halo.opacity = glow * .8; pool.material.opacity = glow * .6; return Math.abs(b - glow) > .01; };
+          update = (now) => { const b = Math.min(1, Math.sqrt(Math.max(0, sim.state[p.id]?.i || 0) / .018)); glow += (b - glow) * (now ? 1 : .35); mat.color.set(col).multiplyScalar(.6 + glow * .4); mat.emissiveIntensity = glow * 1.25; lit.value = glow; core.opacity = Math.min(1, glow * 1.3); halo.opacity = glow; pool.material.opacity = glow * .8; if (lamp) lamp.intensity = glow * 26; return Math.abs(b - glow) > .01; };
           // no beads here: the legs are so short that they would only bob in place, and the light already shows the current
         } else if (p.type === 'capacitor') {
           leg(mid, -len / 2, 0, .6); leg(mid, len / 2, 0, .6);
@@ -410,13 +438,18 @@
     function distance() { const t = Math.tan(cam.fov * Math.PI / 360) * 2; return Math.max(view.h / t, view.w / (t * cam.aspect)); }
     let turn = null;                                       // the opening turn: how far round the camera still has to come
     function place() {
-      const togo = turn ? (1 - turn.t) ** 2 : 0, d = distance() * (1 + togo * (turn?.back || 0)), c = Math.cos(view.el), az = view.az + togo * TURN; ctl.target.set(...view.target);
+      const togo = turn ? (1 - turn.t) ** 2 : 0, d = distance(), c = Math.cos(view.el), az = view.az + togo * TURN; ctl.target.set(...view.target);
       cam.position.set(view.target[0] + d * c * Math.sin(az), view.target[1] + d * Math.sin(view.el), view.target[2] + d * c * Math.cos(az));
       ctl.minDistance = d * .35; ctl.maxDistance = d * 1.8; ctl.update(); dirty = true;
     }
     /* where to stand so the board and every part on it sit in the middle, with the same space left on each side */
     function fitted(v) {
       if (!v.fit || !W || !H) return v;
+      // v.steady: every view the board is shown from. All are seen from the same distance, so it never grows or shrinks between them
+      const own = fitOne(v), far = (v.steady || []).map(s => fitOne({ ...v, ...s })).reduce((a, b) => b.h > a.h ? b : a, own);
+      return { ...own, w: far.w, h: far.h };
+    }
+    function fitOne(v) {
       const pts = [], box = new T.Box3();
       const add = o => { if (!o.isMesh || !o.castShadow) return; box.setFromObject(o); for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)); };
       scene.updateMatrixWorld(true); add(base); root.traverse(add);
@@ -443,15 +476,21 @@
       const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (!force && w === W && h === H)) return;
       const refit = view.fit && (w !== W || h !== H); if (refit) { W = w; H = h; glide = null; view = fitted(view); force = true; }
       const first = !W || force; const old = first ? 1 : cam.position.distanceTo(ctl.target) / distance();
-      W = w; H = h; renderer.setSize(w, h, false); cam.aspect = w / h;
-      const s = view.shift; if (s) cam.setViewOffset(w, h, -s[0] * w, -s[1] * h, w, h); else cam.clearViewOffset();
+      W = w; H = h; cam.aspect = w / h;
+      if (opts.bleed) {
+        const r = canvas.getBoundingClientRect(), page = document.documentElement.clientWidth, up = opts.bleed.top ?? .45, down = opts.bleed.bottom ?? .45;
+        Object.assign(over, { l: Math.round(Math.max(0, Math.min(r.left, w * .3))), r: Math.round(Math.max(0, Math.min(page - r.right, w * .3))), t: Math.round(h * up), b: Math.round(h * down) });
+        sheet.style.cssText = `position:absolute;left:${canvas.offsetLeft - over.l}px;top:${canvas.offsetTop - over.t}px;width:${w + over.l + over.r}px;height:${h + over.t + over.b}px;max-width:none;margin:0;opacity:1;pointer-events:none;z-index:2`;
+      }
+      const fw = w + over.l + over.r, fh = h + over.t + over.b; renderer.setSize(fw, fh, false);
+      const s = view.shift || [0, 0]; if (view.shift || opts.bleed) cam.setViewOffset(w, h, -s[0] * w - over.l, -s[1] * h - over.t, fw, fh); else cam.clearViewOffset();
       cam.updateProjectionMatrix();
       if (first) place(); else { cam.position.sub(ctl.target).setLength(distance() * old).add(ctl.target); dirty = true; }
     }
 
     // pointer
     const ray = new T.Raycaster(), ptr = new T.Vector2();
-    const cast = e => { const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); };
+    const cast = e => { const r = sheet.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); };
     const partAt = e => { cast(e); return ray.intersectObjects(root.children, true)[0]?.object.userData.part || null; };
     function holeAt(e) {
       cast(e); const hit = ray.intersectObject(top)[0]; if (!hit) return null;
@@ -479,11 +518,11 @@
     const FALL = .46, GAP = .085, HIGH = 24, ORDER = { timer: 0, capacitor: 1, resistor: 2, led: 3, wire: 4, battery: 6 };
     // the board turns by this much meanwhile and comes to rest as the last part lands; taking hold of it stops the turn
     const TURN = -1.35;
-    function dropIn(done, back = 0) {   // back: how much further away to start, for a canvas too short for the board end on
+    function dropIn(done) {
       if (calm.matches) return done?.();
       const list = [...built.values()].sort((a, b) => (ORDER[a.g.userData.part.type] ?? 5) - (ORDER[b.g.userData.part.type] ?? 5));
       list.forEach(b => { const p = b.g.userData.part; b.g.visible = false; b.home = p.type !== 'battery' && pos(p.at || p.a); });
-      intro = { list, t: -.35, done }; turn = { back, t: 0, secs: .35 + (list.length - 1) * GAP + FALL * 1.5 }; place();
+      intro = { list, t: -.35, done }; turn = { t: 0, secs: .35 + (list.length - 1) * GAP + FALL * 1.5 }; place();
     }
     function stepIntro(dt) {
       intro.t += dt; let left = 0; const az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
@@ -533,9 +572,10 @@
       get beads() { return [...built].filter(([, b]) => b.path).map(([id, b]) => ({ id, len: b.len / (b.path.runs || 1), count: b.runs?.[0].count || 0, ...b.flow })); },
       // where every bead is on screen (-1 to 1), by part and bead: lets a test see what a visitor sees
       get spots() { const o = []; built.forEach((b, id) => { if (b.runs && b.flow.level) b.runs.forEach((R, r) => { const k = R.count; for (let j = 0; j < k; j++) { placeBead(R, (j + R.flow.phase) / k, tmp); const q = tmp.clone().project(cam); o.push([id + '.' + r, j, q.x, q.y, placeBead(R, (j + R.flow.phase) / k, tmp)]); } }); }); return o; },
-      snapshot() { resize(true); sim.run(1.2); built.forEach(b => { (b.runs || [b]).forEach(R => R.flow.phase = .3); b.update?.(true); }); drawBeads(0, true); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); return canvas.toDataURL('image/webp', .86); },
-      dispose() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); ctl.dispose(); room.dispose?.(); renderer.dispose(); renderer.forceContextLoss(); }
+      snapshot() { resize(true); sim.run(1.2); built.forEach(b => { (b.runs || [b]).forEach(R => R.flow.phase = .3); b.update?.(true); }); drawBeads(0, true); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); return sheet.toDataURL('image/webp', .86); },
+      dispose() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); ctl.dispose(); room.dispose?.(); renderer.dispose(); renderer.forceContextLoss(); if (sheet !== canvas) sheet.remove(); }
     };
+    if (sheet !== canvas) canvas.after(sheet);
     setParts(opts.parts); resize(true); ro.observe(canvas); io.observe(canvas);
     return api;
   };

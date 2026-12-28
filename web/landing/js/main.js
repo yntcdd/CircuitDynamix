@@ -67,7 +67,7 @@
     $('#power').onclick = () => { const on = $('#power').getAttribute('aria-checked') !== 'true'; bench?.endIntro(); power(on); };
     show();
     const draw = $('#draw'); let avg = 0;
-    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: true, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.dropIn(() => power(true), narrow.matches ? .45 : 0); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
+    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: ['h1', '.lead', '.cta'].map(s => $('#home ' + s)), bleed: { top: innerWidth <= 760 ? .45 : 0, bottom: .3 }, onTick: s => { avg = bat.off ? 0 : avg + (s.supply() - avg) * .25; draw.textContent = CF.fmtAmps(avg < 1e-5 ? 0 : avg); } }, b => { bench = b; bat.off = true; b.refresh(); show(); /* the switch says on; the power waits for the parts to land */ b.dropIn(() => power(true)); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } }); });
   }
 
   /* ---- schematic to 3D: the phone takes the picture, the parts it found pop up one by one, then the board is built ---- */
@@ -100,11 +100,11 @@
       listed = reached(shot, .9, 22).then(shutter).then(() => reached($('.bill'), .35)).then(popUp);
     }
     const parts = copyParts('parallel'), bat = parts.find(p => p.type === 'battery'); parts.forEach(p => { if (p.type === 'led') p.color = 'red'; });
-    mount(board, { parts: [], view: { target: [9, 0, -1], w: 62, h: 38, az: -.62, el: .98, fit: .07 }, interactive: true }, b => {
+    mount(board, { parts: [], view: { target: [9, 0, -1], w: 62, h: 38, az: -.62, el: .98, fit: .07 }, interactive: true, bleed: {} }, b => {
       if (still.matches) ghost.remove();
       Promise.all([listed, reached(board, .6)]).then(() => {
         board.style.opacity = ''; ghost.animate([{ opacity: 0 }], { duration: 130, fill: 'forwards' }).finished.then(() => ghost.remove(), () => { });
-        if (!still.matches) board.animate([{ opacity: 0, transform: 'translateY(60px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
+        if (!still.matches) board.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
         bat.off = true; b.setParts(parts); b.setView({}); b.dropIn(() => { bat.off = false; b.refresh(); });
       });
     });
@@ -123,7 +123,7 @@
     $$('[data-cam]').forEach(b => { b.onclick = () => show(b.dataset.cam); b.onfocus = () => hold(b.matches(':focus-visible')); b.onblur = () => hold(false); });
     host.addEventListener('pointerdown', () => { hold(true); const off = () => { hold(false); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wait(); }, { threshold: .4 }).observe(host);
-    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: { target: [7, 0, -1], w: 76, h: 39, fit: .04, size: .8, ...cams.desk }, interactive: true }, b => { bench = b; wait(); });
+    mount($('#buildCanvas'), { parts: copyParts('dimmer'), view: { target: [7, 0, -1], w: 76, h: 39, fit: .04, size: .8, steady: Object.values(cams), ...cams.desk }, interactive: true, bleed: {} }, b => { bench = b; wait(); });
   }
 
   /* ---- gallery: three circuits to look at; searching, sorting and likes are on gallery.html ---- */
@@ -237,7 +237,7 @@
   };
   loadLesson(CF.lessons.find(l => !me.lessons.includes(l.id)) || CF.lessons[0]);
   let hov = null;
-  mount($('#lessonCanvas'), { parts, view: lessonView(les), interactive: true, onTick: s => showReads(s),
+  mount($('#lessonCanvas'), { parts, view: lessonView(les), interactive: true, bleed: { top: .2, bottom: .2 }, onTick: s => showReads(s),
     onHover: h => { const st = les.steps[step]; if (!st.probe || h === hov) return; hov = h; lb?.mark(h ? [CF.net(h)] : st.hi, h ? [h] : []); } },
     b => { lb = b; apply(); b.setView(lessonView(les)); b.mark(les.steps[step].hi || []); });
 

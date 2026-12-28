@@ -25,7 +25,6 @@ import { createCodePanel } from './code-panel.js';
 import { createAnimate } from './animate.js';
 import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
-import { createPartsGuide } from './parts-guide.js';
 import { createDebug } from './debug.js';
 
 startI18n();
@@ -3719,12 +3718,6 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
   }
   PAL_SECTIONS.push(secEntry);
 }
-
-createPartsGuide(PART_GROUPS, {
-  info: INFO, add: pickFromList,
-  image: type => `assets/thumbs/${type}.png?v=6`,
-  words: type => `${INFO[type].name} ${INFO[type].spec} ${type} ${SEARCH_HINTS[type] ?? ''}`,
-});
 
 let palScope = 'important';        // 'important' | 'all'
 let palQuery = '';
