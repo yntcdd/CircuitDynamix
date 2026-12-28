@@ -3,7 +3,7 @@
 // planned first (the plan), and then shown for any moment (pose).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFigure, box, rod, S, R } from './robot-figure.js';
+import { createFigure, box, rod, S, R, TALL as HEIGHT } from './robot-figure.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), { clamp, lerp } = THREE.MathUtils;
 const ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));
@@ -27,7 +27,7 @@ class Track {
   }
 }
 
-export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place
+export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place; then it does a backflip onto the steps
   const root = new THREE.Group(), trash = [];
   root.name = 'robot';
   const keep = o => { trash.push(o); return o; };
@@ -286,19 +286,39 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
     now += 0.8;
     const [x, z] = stand(flick.to, 0);
     T.x.go(now, now + 0.55, x); T.z.go(now, now + 0.55, z);
-    flicked = now + 0.2; now += 1.5;
+    flicked = now + 0.2; now += 1.1;
   }
   // done: it stands behind the finished circuit, hops for joy with its arms up, and its visor flashes
   const END = V(CX, 0, bounds.min.z - 3.5 + R);
-  walk(END, 0, { end: false });
-  const built = now, floor = T.y.end;
+  if (!flick) walk(END, 0, { end: false });
+  const built = now;
   let at = now + 0.15;
+  const airs = [];                                                                   // its backflips; cheer: how long its arms stay up after it
+  /** backwards through the air, onto the lowest step, beside the pens; or, when it is there already, on the spot */
+  function backflip(cheer) {
+    const x0 = T.x.end, z0 = T.z.end, y0 = T.y.end, x1 = clamp(x0, X0 + 4, (pensW ? tiers[0].pens - pensW / 2 : X0 + width) - 3.5), z1 = FRONT - 3.2, y1 = tiers[0].y, us = Array.from({ length: 31 }, (_, i) => i / 30), air = { t0: now + 0.35, t1: now + 1.4, cheer };
+    T.reach.go(now, now + 0.25, 0); T.work.go(now, now + 0.25, 0);
+    T.x.path(air.t0, air.t1, us.map(u => lerp(x0, x1, u))); T.z.path(air.t0, air.t1, us.map(u => lerp(z0, z1, u))); T.y.path(air.t0, air.t1, us.map(u => lerp(y0, y1, u) + 32 * u * (1 - u)));
+    airs.push(air); now = air.t1;
+  }
+  if (flick) { backflip(4); at = now + 0.5; }
+  const floor = T.y.end;
   for (const h of [2, 2, 1.2]) { T.y.go(at, at + 0.17, floor + h); T.quack.go(at, at + 0.15, 1); T.y.go(at + 0.17, at + 0.34, floor); T.quack.go(at + 0.2, at + 0.34, 0); at += 0.42; }
   for (const t of [at + 1, at + 1.3, at + 2.6]) { T.quack.go(t, t + 0.1, 1); T.quack.go(t + 0.12, t + 0.24, 0); }
-  const rate = Math.max(pace, built / longest);
+  // what it can do afterwards, each from its place on the step and back to it: switch the circuit off and on again, and one more backflip
+  const landed = airs[0]?.t1; let encore = null, trick = null;
+  if (flick) {
+    now = landed + 7; encore = { t0: now };
+    walk(flick.to, 0, { open: 0.5, held: holdOf.pinch() });
+    const push = to => { const [x, z] = stand(to, 0); now += 0.35; T.x.go(now, now + 0.45, x); T.z.go(now, now + 0.45, z); now += 0.2; return now; };
+    encore.off = push(flick.from); now += 1.1; encore.on = push(flick.to); now += 0.6;
+    backflip(1); encore.t1 = now + 1.8;
+    now += 4; trick = { t0: now }; backflip(0.8); trick.t1 = now + 1.6; now += 2;
+  }
+  const rate = Math.max(pace, built / longest), real = t => built / rate + t - built, times = o => o && Object.fromEntries(Object.entries(o).map(([k, t]) => [k, real(t)]));
   // the steps it has taken by any moment, for its legs: longer steps when it is quicker, never more than five a second
   const TICK = 1 / 40, steps = [0];
-  for (let i = 1, x = T.x.at(0), z = T.z.at(0), a = T.az.at(0); i < (built + 1) / TICK; i++) {
+  for (let i = 1, x = T.x.at(0), z = T.z.at(0), a = T.az.at(0); i < (Math.max(built, now) + 1) / TICK; i++) {
     const X = T.x.at(i * TICK), Z = T.z.at(i * TICK), A = T.az.at(i * TICK);
     const d = Math.hypot(X - x, Z - z) + 1.2 * Math.abs(A - a);
     steps.push(steps[i - 1] + d / (3 + d / TICK * rate / 5)); x = X; z = Z; a = A;
@@ -318,26 +338,34 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
     g.setDrawRange(0, u >= 1 ? Infinity : Math.floor(n / tube) * Math.ceil(tube * u));
     w.ends[0].visible = u > 0; w.ends[1].visible = u >= 1;
   }
-  const go = V();
-  function pose(real) {
+  const go = V(), axis = V(), middleUp = V(), turnOver = new THREE.Quaternion(), step01 = THREE.MathUtils.smoothstep;
+  let away = false;                                                                  // it is not here now: what it was carrying waits in its place
+  function pose(real, clock = real) {                                                 // clock: for what moves by itself, also when it stands still
     const t = Math.min(real, built / rate) * rate + Math.max(0, real - built / rate);     // the dance at the end is always at an easy pace
     const x = T.x.at(t), z = T.z.at(t), y = T.y.at(t), az = T.az.at(t), open = T.open.at(t);
-    const up = lerp(T.carry.at(t), T.tip.at(t) - y, T.work.at(t)), fun = clamp((t - built) * 2, 0, 1);
+    const up = lerp(T.carry.at(t), T.tip.at(t) - y, T.work.at(t)), air = airs.findLast(a => t >= a.t0 - 0.4), fun = air ? clamp((t - air.t0) * 5, 0, 1) * (1 - ease((t - air.t1 - air.cheer) / 0.6)) : airs.length ? 0 : clamp((t - built) * 2, 0, 1);
     tcp.set(x + R * Math.sin(az), y + up, z + R * Math.cos(az));
     // legs: they step in whatever direction it moves
     const speed = (T.x.at(t + 0.03) - T.x.at(t - 0.03)) ** 2 + (T.z.at(t + 0.03) - T.z.at(t - 0.03)) ** 2, v = Math.sqrt(speed) / 0.06 + 1.2 * Math.abs(T.az.at(t + 0.03) - T.az.at(t - 0.03)) / 0.06;
-    const stride = clamp(v / 12, 0, 1), run = clamp(v / 70, 0, 1), phase = walked(t) * Math.PI * 2, reach = T.reach.at(t), hands = up / S;
+    const u = air ? (t - air.t0) / (air.t1 - air.t0) : -1, flying = u > 0 && u < 1, dip = (a, b) => Math.sin(clamp((t - a) / (b - a), 0, 1) * Math.PI);
+    const stride = flying ? 0 : clamp(v / 12, 0, 1), run = clamp(v / 70, 0, 1), phase = walked(t) * Math.PI * 2, reach = T.reach.at(t), hands = up / S;
     go.set(T.x.at(t + 0.03) - T.x.at(t - 0.03), 0, T.z.at(t + 0.03) - T.z.at(t - 0.03)); if (go.lengthSq() > 1e-6) spin(go.normalize(), -az); else go.set(0, 0, 1);
     let past = holds.length - 1; while (past > 0 && holds[past].t > t) past--;
-    figure.stand({ x, y, z, az, phase, stride, run, go, hands, reach, held: holds[past].held, open, fun, real, flash: T.quack.at(t) });
+    const tuck = flying ? step01(u, 0.1, 0.32) * (1 - step01(u, 0.66, 0.92)) : 0, crouch = air ? Math.max(dip(air.t0 - 0.33, air.t0 + 0.04), dip(air.t1, air.t1 + 0.4)) : 0;
+    duck.rotation.set(0, 0, 0);
+    figure.stand({ x, y, z, az, phase, stride, run, go, hands, reach, held: holds[past].held, open, fun, tuck, crouch, real: clock, flash: T.quack.at(t) });
+    if (flying) {                                                                    // over backwards, around its middle
+      turnOver.setFromAxisAngle(axis.set(Math.cos(az), 0, -Math.sin(az)), -step01(u, 0.06, 0.92) * Math.PI * 2);
+      duck.quaternion.premultiply(turnOver); middleUp.set(0, HEIGHT * 0.46, 0); duck.position.add(middleUp).sub(middleUp.applyQuaternion(turnOver));
+    }
     for (const it of items) {
       if (t >= it.t1) { goHome(it); continue; }
       it.p.model.visible = t > it.from;
-      if (t < it.t0) putPart(it, it.hold.x, it.hold.y, it.hold.z, -it.a);
+      if (t < it.t0 || away) putPart(it, it.hold.x, it.hold.y, it.hold.z, -it.a);
       else putPart(it, tcp.x, tcp.y, tcp.z, az - it.a);
     }
     for (const { g: pg, at: home } of pens.values()) pg.position.copy(home);
-    for (const p of penRides) if (t >= p.t0 && t < p.t1) p.pen.g.position.copy(spot.copy(tcp).addScaledVector(UP, -TIP));
+    for (const p of penRides) if (!away && t >= p.t0 && t < p.t1) p.pen.g.position.copy(spot.copy(tcp).addScaledVector(UP, -TIP));
     for (const l of drawn) showWire(l.w, t <= l.t0 ? 0 : t >= l.t1 ? 1 : Math.max(0.001, l.u((t - l.t0) / (l.t1 - l.t0))));
     return tcp;
   }
@@ -355,8 +383,10 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
   return {
     root, duck, pose, settle,
     // what has to be in the picture: while it works, and at the end
-    views: [[new THREE.Box3(V(X0, 0, BACK + 4), V(X0 + width, last.y + 9.5, FRONT)), bounds], [bounds.clone().union(new THREE.Box3(V(CX - 4, 0, bounds.min.z - 7), V(CX + 4, 11.5, bounds.min.z)))]],
-    end: built / rate,
+    views: [[new THREE.Box3(V(X0, 0, BACK + 4), V(X0 + width, last.y + 9.5, FRONT)), bounds], [bounds.clone().union(flick ? new THREE.Box3(V(T.x.end - 4, 0, T.z.end - 3), V(T.x.end + 4, floor + 13, bounds.min.z)) : new THREE.Box3(V(CX - 4, 0, bounds.min.z - 7), V(CX + 4, 11.5, bounds.min.z)))]],
+    end: flick ? real(landed) + 0.1 : built / rate,
+    encore: times(encore), trick: times(trick),
+    set away(yes) { away = yes; },
     flicked: (flicked ?? built) / rate,
     /** how far the camera has moved in on the circuit: 0 shows the rack too, 1 only the finished circuit */
     closer(real) {

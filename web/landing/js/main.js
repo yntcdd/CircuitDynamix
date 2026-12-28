@@ -42,9 +42,9 @@
   // one switch shows or hides the moving current on every board, and the choice is remembered
   const FLOW_KEY = 'circuitforge3d.landing.current', benches = new Set();
   let showCurrent = true; try { showCurrent = localStorage.getItem(FLOW_KEY) !== '0'; } catch { }
-  const setCurrent = on => {
+  const setCurrent = (on, keep = true) => {          // keep: remember it for the next visit
     showCurrent = on; $('#current').setAttribute('aria-checked', on); benches.forEach(b => b.setFlow(on));
-    try { localStorage.setItem(FLOW_KEY, on ? '1' : '0'); } catch { }
+    if (keep) try { localStorage.setItem(FLOW_KEY, on ? '1' : '0'); } catch { }
   };
   // with the first circuit switched off there is no current to show, so the switch is greyed out until it is back on
   $('#current').onclick = () => setCurrent(!showCurrent); $('#current').setAttribute('aria-checked', showCurrent);
@@ -64,7 +64,7 @@
     const view = () => narrow.matches ? { target: [8.5, 0, -.5], az: -.32, el: .74, w: 58, h: 34, shift: [0, .02] }
       : innerWidth < 1100 ? { target: [8, 0, 0], az: -.36, el: .72, w: 82, h: 54.3, shift: [.13, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [8, 0, 0], az: -.42, el: .7, w: 80, h: 51.9, shift: [.18, .07] } : { target: [8, 0, 0], az: -.42, el: .7, w: 72, h: 44, shift: [.155, .04] };
     let bench;
-    const show = () => { fill(tempo); $('#tempoOut').textContent = CF.fmtOhms(rt.ohms); $('#rate').textContent = bat.off ? '0' : CF.blinkRate(rt.ohms).toFixed(1); };
+    const show = () => { fill(tempo); $('#tempoOut').textContent = CF.fmtOhms(rt.ohms); $('#rate').textContent = bat.off ? '–' : (1 / CF.blinkRate(rt.ohms)).toFixed(1); };
     tempo.oninput = () => { rt.ohms = +tempo.value; bench?.refresh(); show(); };
     const power = on => { bat.off = !on; $('#power').setAttribute('aria-checked', on); $('#current').disabled = !on; $('#current').setAttribute('aria-checked', on && showCurrent); bench?.refresh(); show(); };
     $('#power').onclick = () => { const on = $('#power').getAttribute('aria-checked') !== 'true'; bench?.endIntro(); power(on); };
@@ -76,6 +76,55 @@
       turner.turn = angle => { b.endIntro(); b.spin(angle); }; turner.whirl = () => b.whirl();
     });
   }
+
+  /* ---- when nobody does anything for a while, the robot plays with the switches and the slider under the first circuit ---- */
+  walking.then(w => {
+    if (!w) return;
+    const WAIT = 15000, power = $('#power'), current = $('#current'), tempo = $('#tempo'), main = $('#main'), nap = ms => new Promise(ok => setTimeout(ok, ms));
+    let since = performance.now(), pause = 0, turn = 0, playing = false, last = '';
+    const isOn = b => b.getAttribute('aria-checked') === 'true', seen = n => { const r = n.getBoundingClientRect(), y = r.top + r.height / 2; return r.width && y > 110 && y < innerHeight - 8; };
+    const place = n => { const r = n.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: r.left + r.width / 2 - m.left, y: r.top + r.height / 2 - m.top }; };
+    const knob = () => { const r = tempo.getBoundingClientRect(), m = main.getBoundingClientRect(), k = (tempo.value - tempo.min) / (tempo.max - tempo.min); return { x: r.left + 7 + k * (r.width - 14) - m.left, y: r.top + r.height / 2 - m.top }; };
+    const flip = (b, on) => { if (isOn(b) !== on) b === current ? setCurrent(on, false) : b.click(); };
+    let owed = null;                                  // the switch it has turned off, and must turn on again
+    // whatever the reader does stops it, and what it had switched off comes back on
+    const stop = e => {
+      since = performance.now(); pause = 0; if (!playing) return;
+      playing = false; turn++; w.free(); if (owed && !(e.target instanceof Node && owed.contains(e.target))) flip(owed, true); owed = null;
+    };
+    for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) addEventListener(type, stop, { passive: true, capture: true });
+    async function press(b, on, mine) {
+      const i = b.querySelector('i'), side = () => place(i).x < 110 ? -1.2 : 1.2;
+      if (!await w.visit(() => place(i), { push: side }) || mine !== turn) return false;
+      flip(b, on); owed = on ? null : b; await nap(350); return mine === turn;
+    }
+    async function slide(mine) {
+      const lo = +tempo.min, hi = +tempo.max, from = +tempo.value, far = (hi - lo) * .25; let to; do to = lo + Math.random() * (hi - lo); while (Math.abs(to - from) < far);
+      if (!await w.visit(knob, { push: () => to > from ? 1.2 : -1.2 }) || mine !== turn) return;
+      const t0 = performance.now(), secs = 900 + 1500 * Math.abs(to - from) / (hi - lo);
+      await new Promise(ok => requestAnimationFrame(function step() {
+        if (mine !== turn) return ok();
+        const k = Math.min(1, (performance.now() - t0) / secs); tempo.value = from + (to - from) * k * k * (3 - 2 * k); tempo.oninput(); k < 1 ? requestAnimationFrame(step) : ok();
+      }));
+      await nap(250);
+    }
+    async function play() {
+      const can = [isOn(power) && seen(tempo) && 'slide', isOn(power) && isOn(current) && seen(current) && 'current', seen(power) && 'power'].filter(Boolean), some = can.length > 1 ? can.filter(c => c !== last) : can;
+      if (!some.length) return;
+      const mine = ++turn, what = last = some[Math.floor(Math.random() * some.length)]; playing = true;
+      if (what === 'slide') await slide(mine);
+      else {
+        const b = what === 'power' ? power : current;
+        if (!isOn(b)) await press(b, true, mine);
+        else if (await press(b, false, mine)) { await nap(1800); if (mine === turn) { await press(b, true, mine); if (mine === turn) { flip(b, true); owed = null; } } }
+      }
+      if (mine === turn) { w.free(); playing = false; since = performance.now(); pause = 4000 + Math.random() * 6000; }
+    }
+    setInterval(() => {
+      if (playing || document.hidden || performance.now() - since < (pause || WAIT) || !(seen(power) || seen(tempo))) return;
+      if (w.ready()) play(); else w.comeDown();
+    }, 500);
+  });
 
   /* ---- schematic to 3D: the phone takes the picture, the parts it found pop up one by one, then the board is built ---- */
   {
@@ -98,7 +147,7 @@
     const robot = () => Promise.race([walking, nap(1500)]);
     async function photo() {
       const w = await robot(), button = $('.phone .shutter');
-      if (w) await w.visit(h => { const b = page(button); return { x: b.x + h * .26, y: b.y + h * .71 }; }, { tap: true });
+      if (w) await w.visit(h => { const b = page(button); return { x: b.x - h * .28, y: b.y + h * .55 }; }, { tap: true });
       await shutter(!!w);
     }
     const goTo = async (n, cheer) => (await robot())?.visit(h => { const b = page(n); return { x: b.right - h * .42, y: b.bottom - h * .08 }; }, { cheer });
@@ -140,8 +189,9 @@
     const canvas = $('#robotCanvas'), again = $('#robotAgain'), main = $('#main'), view = canvas.parentElement;
     let stage = null, tall = 0, walker = null, here = still.matches;          // here: it has arrived
     const spot = () => { if (!stage) return null; const p = stage.spot(tall), c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top, h: p.h }; };
-    const begin = () => { if (!stage || !here) return; stage.visible(true); if (still.matches) stage.finish(); else { again.disabled = true; stage.start(); } };
-    again.onclick = begin;
+    // what it has built stays, also when the reader scrolls away; and halfway it goes on where it stopped
+    const begin = afresh => { if (!stage || !here) return; stage.visible(true); if (still.matches) stage.finish(); else if (stage.begun && !afresh) { again.disabled = !stage.done; stage.resume(); } else { again.disabled = true; stage.start(); } };
+    again.onclick = () => begin(true);
     mount(canvas, { parts: copyParts('switched'), view: { target: [9, 0, -1], w: 70, h: 40, az: -.34, el: .56 }, interactive: false, bleed: { top: .06, bottom: .1 } }, async b => {
       try {
         const [{ createRobot }, { TALL }, { INFO }, { t }] = await Promise.all([import('../../js/robot.js'), import('../../js/robot-figure.js'), import('../../js/parts-catalog.js'), import('../../js/i18n.js')]);
@@ -151,7 +201,7 @@
     });
     if (still.matches) robotIsHere(null); else import('./walker.js').then(({ createWalker }) => {
       walker = createWalker({ main, turner, title: $('#title'), sections: ['#home', '#diagram', '#together', '#robot'].map(s => $(s)), stage: view, spot, busy: () => !!stage?.busy,
-        onArrive() { here = true; begin(); }, onLeave() { here = false; again.disabled = true; if (stage?.busy) stage.rest(); stage?.visible(false); } });
+        onArrive() { here = true; begin(); }, onLeave() { here = false; again.disabled = true; stage?.pause(); stage?.visible(false); } });
       robotIsHere(walker);
     }).catch(e => { robotIsHere(null); console.warn('[landing] walking robot:', e); here = true; begin(); });
   }

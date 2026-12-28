@@ -553,29 +553,41 @@
       let flick = null;
       if (sw) { const lev = built.get(sw.id).g.getObjectByName('lever'), at = x => lev.parent.localToWorld(v3(x, lev.position.y + .3, 0)), k = lev.userData.way / 2; flick = { from: at(-k), to: at(k) }; }
       const robot = createRobot({ scene: holder, sun, parts: list, wires, isBoard: t => t === 'breadboard', nameOf, pace, longest, flick });
-      let shots = [], w = 0, h = 0, done = false, lit = false;
+      let shots = [], w = 0, h = 0, done = false, lit = false, clock = 0, act = null, next = null, wait = 0;
+      const { encore, trick, flicked } = robot, rest = robot.end + 6, calmDown = () => { wait = 4 + Math.random() * 5; next = trick; };      // act: what it does now that the circuit is finished; next: what comes after the wait
+      /** the circuit is on once it has pushed the switch over, except while it has it switched off for a moment */
+      const light = () => { const on = stage.t >= flicked && !(encore && stage.t >= encore.off && stage.t < encore.on); if (on !== lit) { lit = on; dark(!on); } };
       const stage = show = {
         t: 0, on: false, robot,
         step(dt) {
-          if (stage.on) { stage.t += dt; if (stage.t >= robot.flicked && !lit) { lit = true; dark(false); } if (stage.t >= robot.end && !done) { done = true; onBuilt?.(); } }
+          if (stage.on) {
+            stage.t += dt; clock += dt;
+            if (act && stage.t >= act.t1) { act = null; stage.t = rest; calmDown(); }
+            else if (!act && stage.t >= rest) { stage.t = rest; if (next && (wait -= dt) <= 0) { act = next; stage.t = act.t0; } }
+            light(); if (stage.t >= robot.end && !done) { done = true; calmDown(); onBuilt?.(); }
+          }
           if (w !== W || h !== H) {
             w = W; h = H;
             shots = robot.views.map(boxes => { const pts = []; boxes.forEach(({ min, max }) => { for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)); }); return { ...fitOne({ az: -.34, el: .56, fit: .03 }, pts), fit: 0 }; });
           } else if (!stage.on) return;
-          robot.pose(stage.t);
+          robot.pose(stage.t, clock);
           const k = robot.closer(stage.t) * .55, [a, b] = shots, m = (x, y) => x + (y - x) * k;
           view = { ...b, w: m(a.w, b.w), h: m(a.h, b.h), target: b.target.map((y, i) => m(a.target[i], y)) }; place();
         },
-        /** where the robot stands inside the canvas when it begins, and how tall it is there, in pixels */
-        spot(tall) { stage.step(0); cam.updateMatrixWorld(); const p = first, a = pixels(p), b = pixels(p.clone().setY(p.y + tall)); return { ...a, h: a.y - b.y }; },
-        visible(yes) { robot.duck.visible = yes; dirty = true; },
-        start() { if (lit) dark(true); done = lit = false; stage.t = 0; stage.on = true; dirty = true; wake(); },
+        /** where the robot stands inside the canvas (where it begins, or where it was last), and how tall it is there, in pixels */
+        spot(tall) { stage.step(0); cam.updateMatrixWorld(); const p = robot.duck.position, a = pixels(p), b = pixels(p.clone().setY(p.y + tall)); return { ...a, h: a.y - b.y }; },
+        visible(yes) { robot.duck.visible = yes; robot.away = !yes; robot.pose(stage.t, clock); dirty = true; wake(); },
+        start() { if (lit) dark(true); done = lit = false; act = next = null; stage.t = 0; stage.on = true; dirty = true; wake(); },
         finish() { stage.on = true; stage.t = robot.end + 3; stage.step(0); stage.on = false; dirty = true; wake(); },
-        /** stops halfway and puts everything back on the rack */
-        rest() { if (lit) dark(true); done = lit = false; stage.t = 0; stage.on = true; stage.step(0); stage.on = false; dirty = true; wake(); },
+        /** stops where it is, and goes on from there */
+        pause() { stage.on = false; if (done) { act = null; stage.t = rest; light(); } },
+        resume() { stage.on = true; stage.greet(); dirty = true; wake(); },
+        /** the reader is back at the finished circuit: it shows the switch once more */
+        greet() { if (stage.on && done && encore && !act) { stage.t = rest; next = encore; wait = .7; } },
+        get begun() { return stage.t > 0; }, get done() { return done; },
         get busy() { return stage.on && !done; },
       };
-      resize(true); stage.step(0); const first = robot.duck.position.clone();
+      resize(true); stage.step(0);
       return stage;
     }
 
@@ -602,7 +614,7 @@
       raf = requestAnimationFrame(frame);
     }
     const wake = () => { if (!raf && seen && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-    const ro = new ResizeObserver(() => { resize(); }), io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; dirty = true; wake(); });
+    const ro = new ResizeObserver(() => { resize(); }), io = new IntersectionObserver(es => { const was = seen; seen = es[es.length - 1].isIntersecting; if (seen && !was) show?.greet?.(); dirty = true; wake(); });
 
     const api = {
       sim, setParts, setView, mark, select, dropIn, endIntro, robotShow, spin, whirl, corner,
