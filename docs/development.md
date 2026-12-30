@@ -64,26 +64,34 @@ To set it up again: `firebase login`, `firebase projects:addfirebase circuitforg
 
 ## Rebuild the 3D models in Blender
 
-Double-click **`build_models.bat`**, or run:
+Double-click **`build_models.bat`** to rebuild every part. To rebuild only some, name them:
 
 ```
-"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python blender\build_parts.py
+.\build_models.bat led nano
 ```
 
-The upgraded catalogue models (sensor modules, displays, development boards, transformer, inductor, motors, displays, jumpers, etc.) are built by [`blender/build_catalog_upgrade.py`](../blender/build_catalog_upgrade.py):
+It runs [`blender/remodel_parts.py`](../blender/remodel_parts.py), which you can also start yourself:
 
 ```
-"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python blender\build_catalog_upgrade.py
+"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python blender\remodel_parts.py -- led nano
 ```
 
-Add `-- --only=inductor,transformer --no-thumbs` after `--python blender\build_catalog_upgrade.py` to rebuild only chosen parts without re-rendering thumbnails.
+Add `--out=C:/some/folder` after the `--` to write there instead of `web/assets`, so you can look at the result first.
 
 This regenerates:
 
 - `web/assets/models/*.glb` (the 3D models)
-- `web/assets/models/parts.json` (where every breadboard hole is and which holes are connected)
 - `web/assets/thumbs/*.png` (Eevee renders for the parts list)
-- `blender/circuit_parts.blend` (open it to look at or tweak the parts)
+
+The pins of every part are in `blender/part_pins.json`, and the circuit boards are described in `blender/part_boards.py`. After changing a board, draw its picture again before rebuilding the model (needs `pip install pillow numpy`):
+
+```
+python blender/part_art.py nano
+```
+
+If a pin moved, start the app and run `node tools/gallery/geom.mjs`, then `node tools/check_pinouts.mjs`.
+
+Do not run the older `build_parts.py`, `build_catalog_upgrade.py` or `build_more_parts*.py` for this: they write their old models over the current ones. `build_parts.py` is kept because it is the script that wrote `web/assets/models/parts.json` (where every breadboard hole is and which holes are connected).
 
 Units: 1 Blender unit = 2.54 mm, the spacing between breadboard holes. That's why the legs always line up with the holes. Every pin is an empty with a `pin` property, and moving parts (switch slider, DIP levers, button plunger, knob, motor rotor, servo horn) are empties with a `role` property — the app finds them by name.
 
@@ -100,7 +108,12 @@ circuitsimulation/
 ├─ tinkercad_import.py        Tinkercad .brd importer
 ├─ tools/ocr_windows.ps1      OCR with the engine built into Windows
 ├─ blender/
-│  ├─ build_parts.py          builds every part, exports GLB + thumbnails + parts.json
+│  ├─ remodel_parts.py        builds every part, exports GLB + thumbnails
+│  ├─ kit.py                  the shape tools it uses
+│  ├─ part_pins.json          where the pins of every part are
+│  ├─ part_boards.py          what is on every circuit board
+│  ├─ part_art.py             draws the board pictures and labels
+│  ├─ build_parts.py          older; wrote parts.json
 │  └─ circuit_parts.blend     all the parts, laid out
 ├─ web/
 │  ├─ index.html, app.html    landing page and editor

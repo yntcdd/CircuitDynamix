@@ -9,6 +9,10 @@ service cloud.firestore {
     function roleOf(cid) { return get(memberRef(cid, request.auth.uid)).data.role; }
     function isOwner(cid) { return signedIn() && get(circuitRef(cid)).data.ownerId == request.auth.uid; }
 
+    // a like counter moves by one, up or down. It never goes below zero
+    function oneMore(now, was) { return now == was + 1; }
+    function oneLess(now, was) { return now == was - 1 || (now == 0 && was <= 0); }
+
     // who may look at a circuit and everything inside it (published circuits are public)
     function canRead(cid) {
       return get(circuitRef(cid)).data.published == true
@@ -74,6 +78,8 @@ service cloud.firestore {
       function mine() { return signedIn() && get(circuitRef(pid)).data.ownerId == request.auth.uid; }
       function hasAccount() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
       function myLike() { return /databases/$(database)/documents/gallery/$(pid)/likes/$(request.auth.uid); }
+      function counter() { return /databases/$(database)/documents/gallery/$(pid); }
+      function likesBefore() { return exists(counter()) ? get(counter()).data.likeCount : 0; }
 
       // the like counter of a built-in project moves by one, together with somebody's own like
       allow read: if true;
@@ -83,13 +89,15 @@ service cloud.firestore {
       allow update: if hasAccount() && builtIn()
         && request.resource.data.keys().hasOnly(['likeCount'])
         && ((request.resource.data.likeCount == resource.data.likeCount + 1 && !exists(myLike()) && existsAfter(myLike()))
-          || (request.resource.data.likeCount == resource.data.likeCount - 1 && exists(myLike()) && !existsAfter(myLike())));
+          || (oneLess(request.resource.data.likeCount, resource.data.likeCount) && exists(myLike()) && !existsAfter(myLike())));
 
       match /likes/{uid} {
         allow read: if true;
         allow create: if hasAccount() && builtIn() && uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid', 'at']) && request.resource.data.uid == uid;
-        allow delete: if isSelf(uid);
+          && request.resource.data.keys().hasOnly(['uid', 'at']) && request.resource.data.uid == uid
+          && oneMore(getAfter(counter()).data.likeCount, likesBefore());
+        // a like cannot go without the counter, or giving it again would count twice
+        allow delete: if isSelf(uid) && oneLess(getAfter(counter()).data.likeCount, likesBefore());
       }
 
       // anyone may read them; writing takes an account. The writer and the owner of the circuit can delete one
@@ -114,12 +122,18 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.title is string
         && request.resource.data.published == false
-        && request.resource.data.share.enabled == false;
+        && request.resource.data.share.enabled == false
+        && request.resource.data.get('likeCount', 0) == 0;
       // only the owner changes the circuit itself (title, sharing, publishing);
       // editors may only refresh the counts, the preview and the time it was last saved;
-      // anyone signed in may move the like counter by one, together with their own like
-      allow update: if (signedIn() && resource.data.ownerId == request.auth.uid) || editorMetaChange() || likeChange();
+      // anyone signed in who can see it may move the like counter by one, together with their own like. Not even the owner can set it
+      allow update: if ownerChange() || editorMetaChange() || likeChange();
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      function ownerChange() {
+        return signedIn() && resource.data.ownerId == request.auth.uid
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likeCount', 'lastLikedAt']);
+      }
 
       function editorMetaChange() {
         return signedIn() && roleOf(cid) == 'editor'
@@ -127,13 +141,13 @@ service cloud.firestore {
                .hasOnly(['updatedAt', 'partCount', 'wireCount', 'thumb']);
       }
 
+      function myLike() { return /databases/$(database)/documents/circuits/$(cid)/likes/$(request.auth.uid); }
+
       function likeChange() {
-        return signedIn()
+        return signedIn() && canRead(cid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'lastLikedAt'])
-          && ((request.resource.data.likeCount == resource.data.likeCount + 1
-               && existsAfter(/databases/$(database)/documents/circuits/$(cid)/likes/$(request.auth.uid)))
-            || (request.resource.data.likeCount == resource.data.likeCount - 1
-               && !existsAfter(/databases/$(database)/documents/circuits/$(cid)/likes/$(request.auth.uid))));
+          && ((oneMore(request.resource.data.likeCount, resource.data.get('likeCount', 0)) && !exists(myLike()) && existsAfter(myLike()))
+            || (oneLess(request.resource.data.likeCount, resource.data.get('likeCount', 0)) && exists(myLike()) && !existsAfter(myLike())));
       }
 
       match /parts/{pid} {
@@ -207,8 +221,12 @@ service cloud.firestore {
 
       match /likes/{uid} {
         allow read: if true;
-        allow create: if isSelf(uid) && request.resource.data.uid == uid && canRead(cid);
-        allow delete: if isSelf(uid);
+        allow create: if isSelf(uid) && request.resource.data.uid == uid && canRead(cid)
+          && oneMore(getAfter(circuitRef(cid)).data.likeCount, get(circuitRef(cid)).data.get('likeCount', 0));
+        // a like goes together with the counter, or giving it again would count twice. The owner deletes the circuit with
+        // its likes in one go; what is left of a circuit that is gone may be cleaned up
+        allow delete: if signedIn() && (!existsAfter(circuitRef(cid))
+          || (isSelf(uid) && oneLess(getAfter(circuitRef(cid)).data.likeCount, get(circuitRef(cid)).data.get('likeCount', 0))));
       }
     }
   }

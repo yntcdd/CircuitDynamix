@@ -10,13 +10,16 @@ If you like it, please give it a ⭐ star at the top of this page. It helps othe
 
 ## What you can do
 
-- **Build on a real layout.** Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied to your desk. There are more than 90 parts, from resistors and LEDs to logic chips, sensors, motors and Arduino boards.
-- **Simulate it properly.** The solver uses nodal analysis, the method SPICE uses. LEDs burn out without a resistor, short circuits are flagged, and beads show where current flows.
-- **Write Arduino code.** Run a sketch on the board while the circuit simulates, with a Serial monitor.
-- **Build together.** Share a link and everyone with it works on the same board, live. Links can be view only.
+- **Build on a real layout.** Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied to your desk. There are more than 120 parts, from resistors and LEDs to logic chips, sensors, motors, batteries and Arduino boards. The [Parts page](https://circuitforge-3d.web.app/parts.html) explains each one and shows its pins.
+- **Simulate it properly.** The solver uses nodal analysis, the method SPICE uses. Almost every part can burn out if you overload it, short circuits are flagged, and beads show where current flows.
+- **Find mistakes.** **Debug** lists loose wires and parts that can't work, with the reason. **Tidy wires** lays every wire again, straight and neat, without changing the connections.
+- **Write Arduino code.** Run sketches on an Uno, Mega, Nano, Leonardo, ESP32, ESP8266 or Pico while the circuit simulates, with a Serial monitor.
+- **Watch it being built.** The pieces fall into place, or a robot builds your circuit. Download it as a video or a picture.
+- **Build together.** Share a link and everyone with it works on the same board, live, with chat and voice.
 - **Turn a diagram into a circuit.** Photograph a printed schematic, or open a screenshot or a Tinkercad `.brd` file, and it is wired up on a breadboard beside what you already have.
-- **Learn as you go.** Fifteen guided builds mark where every part and wire goes and check your work. A twelve-lesson beginner's course explains the ideas.
-- **Borrow from others.** Open circuits from the gallery, or import one next to your own.
+- **See it your way.** Switch between 3D, a flat 2D board and a schematic. The app is available in 38 languages.
+- **Learn as you go.** Fifteen guided builds mark where every part and wire goes and check your work. A [twelve-lesson beginner's course](https://circuitforge-3d.web.app/course.html) explains the ideas.
+- **Borrow from others.** Open one of the 36 ready-made projects in the [gallery](https://circuitforge-3d.web.app/gallery.html) or a circuit someone published, or import one next to your own.
 
 ## Follow a guided build
 
@@ -28,17 +31,23 @@ Each step is one action, with the exact spot marked on the bench. Stuck? **Do it
 - [Your first breadboard circuit](https://circuitforge-3d.web.app/app.html?tutorial=breadboard-basics)
 - [Meet the 555 timer](https://circuitforge-3d.web.app/app.html?tutorial=course-555)
 
-## Build bigger circuits
+## Program an Arduino
 
-![A 74LS47 decoder driving a 7-segment display on two breadboards, with yellow beads showing the current](docs/screenshots/app.png)
+![A mini weather station: an Arduino Uno with a temperature sensor, a screen and a warning LED, and its sketch running in the code editor beside it](docs/screenshots/app.png)
+
+This is the [mini weather station](https://circuitforge-3d.web.app/app.html?example=weather-station) from the gallery. Open it, change the code and press **Run sketch**.
+
+## Let a robot build it
+
+![A small robot carries the parts of an Arduino traffic light from a shelf, draws the wires, and waves when the LEDs light up](docs/screenshots/robot.webp)
+
+Press **Animate with robot** in the top bar, then **Download video** to keep it, wide or tall, in up to 4K.
 
 ## Build together
 
-Press **Share**, create a link and send it. Nobody needs to sign in.
+![Two people's views of the same Arduino circuit, each showing the other person's pointer, with chat messages and a voice call](docs/screenshots/together.png)
 
-| Your screen | Your friend's screen |
-|---|---|
-| ![The editor with an Arduino traffic light circuit](web/landing/images/together-1.webp) | ![The same circuit open in another browser, seen from another angle](web/landing/images/together-2.webp) |
+Press **Share**, create a link and send it. Nobody needs to sign in. You choose whether people with the link can edit, only comment, chat and talk, or only look.
 
 ## Photograph a diagram
 
@@ -46,7 +55,8 @@ Press **Share**, create a link and send it. Nobody needs to sign in.
 
 1. Press the camera button and choose **Take a photo**.
 2. Drag the corners so they frame just the circuit.
-3. Press **Add to my circuit**.
+3. Press **Find the parts** and check the list against your diagram.
+4. Press **Add to my circuit**.
 
 The photo is squared up and cleaned of shadows in your browser. Then ordinary code, not an AI model, follows the lines to find the parts and wires.
 

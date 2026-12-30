@@ -171,7 +171,7 @@ export function createSession(app) {
   function setMine(m) {
     if (role === 'owner') return;
     if (!m || m.role === 'removed') {
-      const name = title;
+      const name = String(title).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));      // the organizer chose it, and a message may hold tags
       leave().then(() => app.toast(`The organizer removed you from “${name}”. What is on your bench is now your own copy.`, 'warn', 9000));
       return;
     }

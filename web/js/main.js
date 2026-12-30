@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SPECS, LED_COLORS, solveNetwork, DISPLAY_COLORS, resistorBands, BAND_HEX, GOLD_HEX, fmtOhms, CHIPS, CHIP_TITLES } from './sim.js';
 import { ledLight, ledHalo, ledPool, LED_GLOW } from './led-light.js';
 import { tooMuch, char } from './burn.js';
+import { cleanProps } from './clean-props.js';
 import { loosen, poseLoose, DETENT, ROTARY_AT, DIALS, dialOf } from './moving-parts.js';
 import { boardTexture, boardMeshes as breadboardMeshes, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, wireLegs, legHalf, RAIL_RED, RAIL_BLUE, legFits, legBend, legPoints, legGeometry } from './parts-look.js';
 import { autobuild, SAMPLE_7SEG } from './autobuild.js';
@@ -455,12 +456,23 @@ function makeSwipable(el) {
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 }
+const TOAST_TAGS = new Set(['b', 'br', 'i', 'kbd', 'code', 'svg', 'path']);
+/** a message may have a few simple tags in it; anything else becomes plain text, whoever wrote it */
+function toastHtml(msg) {
+  const box = document.createElement('template');
+  box.innerHTML = msg;                              // in a template nothing loads and nothing runs
+  for (const el of [...box.content.querySelectorAll('*')]) {
+    if (!TOAST_TAGS.has(el.localName)) { el.replaceWith(el.textContent); continue; }
+    for (const { name } of [...el.attributes]) if (/^on|href|^src/i.test(name) || (name === 'style' && el.localName !== 'svg')) el.removeAttribute(name);
+  }
+  return box.content;
+}
 function toast(msg, kind = '', ms = 4500) {
   if ([...toastsEl.children].some(t => t.dataset.msg === msg)) return;        // already on screen
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.dataset.msg = msg;
-  el.innerHTML = msg;
+  el.append(toastHtml(msg));
   makeSwipable(el);
   toastsEl.appendChild(el);
   setTimeout(() => el.classList.add('fade'), ms);
@@ -763,7 +775,7 @@ function createPart(type, opts = {}) {
   scene.add(group);
   const part = {
     id, type, group, model, rot: opts.rot ?? 0, mount: null, pins: {},
-    props: { ...defaultProps(type), ...(opts.props ?? {}) }, burnt: !!opts.burnt, why: opts.why, sch: opts.sch ?? null, comments: cleanComments(opts.comments),
+    props: cleanProps(type, opts.props, defaultProps(type)), burnt: !!opts.burnt, why: opts.why, sch: opts.sch ?? null, comments: cleanComments(opts.comments),
     brightness: 0, heat: 0, lensMats: [], bands: [], reading: null, segMats: {}, segGlow: {},
   };
   if (!opts.props && reordered(type)) part.props.pinout = 2;      // built in the pin order of the real part
@@ -3275,7 +3287,7 @@ function updateMeter(p) {
     } else el.textContent = `${tag}` + p.props.on.map((on, k) => `${k + 1}:${on ? 'on' : 'off'}`).join(' ');
   }
   else if (p.type === 'switch' || p.type === 'toggle') {
-    if (p.props.label?.includes('(')) { el.textContent = `${p.props.label.match(/\((.*)\)/)[1]} = ${p.props.slide === 'right' ? 1 : 0}`; el.classList.toggle('on', p.props.slide === 'right'); }
+    if (/\(.*\)/.test(p.props.label ?? '')) { el.textContent = `${p.props.label.match(/\((.*)\)/)[1]} = ${p.props.slide === 'right' ? 1 : 0}`; el.classList.toggle('on', p.props.slide === 'right'); }
     else el.style.display = 'none';
   } else if (p.type === 'rotary') {
     el.textContent = `${tag}pos ${r.position ?? 1}${Math.abs(r.current ?? 0) > 1e-4 ? ` · ${fmtI(Math.abs(r.current))}` : ''}`;
@@ -3819,7 +3831,7 @@ function renderInspector() {
     const p = parts.get(selected.id);
     if (!p) { select(null); return; }
     const r = p.reading ?? {};
-    html += `<h3>${partTitle(p)}</h3>`;
+    html += `<h3>${esc(partTitle(p))}</h3>`;
     if (comments) {
       const talk = comments.isOpen(p.id), n = comments.count(p.id);
       if (talk && inspectorEl.contains(comments.card)) {           // it is showing already: what you are typing stays
@@ -4084,7 +4096,7 @@ function renderInspector() {
   } else {
     const w = wires.get(selected.id);
     if (!w) { select(null); return; }
-    html += `<h3>${INFO[w.plugs ? 'cable' : 'wire'].name}</h3>` + row('From', epLabel(w.a)) + row('To', epLabel(w.b)) + row('Current', fmtI(Math.abs(netResult?.current.get('w' + w.id) ?? 0))) + row('Joints', w.joints.length);
+    html += `<h3>${INFO[w.plugs ? 'cable' : 'wire'].name}</h3>` + row('From', esc(epLabel(w.a))) + row('To', esc(epLabel(w.b))) + row('Current', fmtI(Math.abs(netResult?.current.get('w' + w.id) ?? 0))) + row('Joints', w.joints.length);
     html += `<div class="label">Wire color</div>${wireSwatches(w.color)}`;
     html += `<div class="btns"><button type="button" data-act="addjoint">+ Add joint</button><button type="button" data-act="clearjoints" ${w.joints.length ? '' : 'disabled'}>Clear joints</button></div>`;
     html += `<p class="note">Pull a <b>teal point</b> up to lift the wire, or sideways to bend it around parts. Drag a <b>blue end</b> to another hole. Drag an <b>orange joint</b> to move it, or its <b>arrow</b> to raise and lower it. Right-click a joint to remove it. The wire stays connected wherever you route it.</p>`;
@@ -5915,7 +5927,7 @@ function buildFromNetlist(netlist, from) {
   const ids = addCircuit(result.state);             // whatever is already on the table stays as it is
   select(null);
   const problems = verifyBuild({ ...result, nets: result.nets.map(n => ({ ...n, refs: n.refs.map(r => ({ ...r, part: ids.get(r.part) })) })) });
-  const ins = result.inputs.map(i => i.name).join(', ');
+  const ins = esc(result.inputs.map(i => i.name).join(', '));
   toast(`<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-2px;color:var(--ok)"><path d="M6.5 12.5L2 8l1.4-1.4 3.1 3.1L12.6 3.6 14 5z"/></svg> <b>Built ${netlist.title ? `“${esc(netlist.title)}”` : 'the circuit'}</b> from ${esc(from)}: ${result.summary.parts} parts, ${result.summary.wires} wires` +
     `${result.summary.boards > 1 ? ` on ${result.summary.boards} breadboards` : ''}.` +
     (ins ? (result.inputs.some(i => i.index !== undefined)
@@ -5923,9 +5935,9 @@ function buildFromNetlist(netlist, from) {
       : `<br>The input <b>${ins}</b> is a slide switch: click it to change it between 0 and 1.`) : ''), 'good', 9000);
   const notes = [...(netlist.unsupported ?? []).map(u => `Not built: ${u}`), ...result.warnings];
   if (netlist.notes) notes.unshift(netlist.notes);
-  if (notes.length) setTimeout(() => toast(notes.slice(0, 6).map(n => `• ${n}`).join('<br>'), '', 10000), 400);
+  if (notes.length) setTimeout(() => toast(notes.slice(0, 6).map(n => `• ${esc(n)}`).join('<br>'), '', 10000), 400);
   if (beside) toast('It is beside what you already had. Undo takes it out again.', '', 7000);
-  if (problems.length) toast(`<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6zm-1 6v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg> Wiring check: ${problems.slice(0, 4).join('; ')}`, 'warn', 10000);
+  if (problems.length) toast(`<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6zm-1 6v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg> Wiring check: ${esc(problems.slice(0, 4).join('; '))}`, 'warn', 10000);
   else console.info('[diagram] wiring check passed: every net is connected and no nets touch.');
   return { result, problems };
 }

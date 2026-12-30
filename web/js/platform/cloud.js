@@ -111,12 +111,15 @@ export async function updateCircuitMeta(cid, patch) {
 export async function deleteCircuit(cid) {
   const m = await need();
   const ops = [];
-  for (const name of ['parts', 'wires', 'members', 'presence', 'likes', 'chat', 'comments', 'signals']) {
+  for (const name of ['parts', 'wires', 'members', 'presence', 'chat', 'comments', 'signals']) {
     for (const d of (await m.getDocs(subCol(m, cid, name))).docs) ops.push(b => b.delete(d.ref));
   }
   const talk = await m.getDocs(m.collection(m.db, 'gallery', cid, 'comments')).catch(() => null);      // what people wrote about it in the gallery
   for (const d of talk?.docs ?? []) ops.push(b => b.delete(d.ref));
+  // likes belong to the people who gave them: the rules let them go only together with the circuit, or once it is gone
+  const likes = (await m.getDocs(subCol(m, cid, 'likes'))).docs;
   ops.push(b => b.delete(metaRef(m, cid)));
+  for (const d of likes) ops.push(b => b.delete(d.ref));
   await commit(m, ops);
 }
 
