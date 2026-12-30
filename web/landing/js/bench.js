@@ -538,14 +538,14 @@
       return { ...pixels(p), az: Math.atan2(d.x * Math.sin(az) + d.z * Math.cos(az), -(d.x * Math.cos(az) - d.z * Math.sin(az))) };
     }
     function robotShow(createRobot, { nameOf, pace, longest, onBuilt }) {
-      const LIFT = -TABLE, holder = new T.Group(), bat = parts.find(p => p.type === 'battery'), glow = [], list = new Map([['board', { type: 'breadboard', model: board }]]), wires = new Map();
+      const LIFT = -TABLE, holder = new T.Group(), bat = parts.find(p => p.type === 'battery'), glow = [], list = new Map([['board', { type: 'breadboard', model: board }]]), wires = new Map(), leads = new Map();
       holder.position.y = -LIFT; scene.position.y = LIFT; scene.add(holder);
       const wire = (id, curve, mesh, color) => wires.set(id, { mesh, color, length: curve.getLength(), ends: [new T.Object3D(), new T.Object3D()], curve: { getPointAt(u) { const p = curve.getPointAt(u).clone(); p.y += LIFT; return p; } } });
       built.forEach((b, id) => {
         const p = b.g.userData.part, o = []; b.g.traverse(m => o.push(m));
         if (p.type === 'wire') return wire(id, b.path, o.find(m => m.geometry?.type === 'TubeGeometry'), CF.WIRE[p.color]);
-        // the battery is carried without its two leads, which are drawn like the wires; and the light of an LED is no part of its body
-        o.filter(m => m.userData.lead).forEach((m, i) => { root.add(m); wire(id + i, m.userData.lead.curve, m, m.userData.lead.color); });
+        // the battery is carried with its two leads hanging on it, which the robot then plugs in; and the light of an LED is no part of its body
+        o.filter(m => m.userData.lead).forEach((m, i) => { root.add(m); wire(id + i, m.userData.lead.curve, m, m.userData.lead.color); leads.set(id + i, id); });
         o.filter(m => m.userData.glow).forEach(m => glow.push([m, m.parent]));
         list.set(id, { type: p.type, model: b.g });
       });
@@ -554,7 +554,7 @@
       dark(true); scene.updateMatrixWorld(true);
       let flick = null;
       if (sw) { const lev = built.get(sw.id).g.getObjectByName('lever'), at = x => lev.parent.localToWorld(v3(x, lev.position.y + .3, 0)), k = lev.userData.way / 2; flick = { from: at(-k), to: at(k) }; }
-      const robot = createRobot({ scene: holder, sun, parts: list, wires, isBoard: t => t === 'breadboard', nameOf, pace, longest, flick });
+      const robot = createRobot({ scene: holder, sun, parts: list, wires, isBoard: t => t === 'breadboard', leadOf: w => { const id = [...leads.keys()].find(k => wires.get(k) === w); return id === undefined ? null : { p: list.get(leads.get(id)), end: 0 }; }, nameOf, pace, longest, flick });
       let shots = [], w = 0, h = 0, done = false, lit = false, clock = 0, act = null, next = null, wait = 0, swing = null;
       /** it arrives looking another way than it stood here: first it turns, and only then it goes on. az: as seen by the reader, 0 is towards them */
       const face = az => {

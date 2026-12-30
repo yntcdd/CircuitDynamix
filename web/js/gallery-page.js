@@ -3,6 +3,7 @@
 // circuits. Reading needs no account; liking and copying to an account do.
 import { nameFor } from './platform/names.js';
 import { h, modal, confirmDialog, spinner, timeAgo, thumbEl, thumbSrc, avatar, showMyLinks } from './platform/ui.js';
+import { createTalk, heart } from './platform/project.js';
 import { pictureOf } from './platform/pictures.js';
 import * as gallery from './platform/gallery.js';
 import * as cloud from './platform/cloud.js';
@@ -19,10 +20,6 @@ import { PREBUILT_3D } from './gallery-3d-map.js';
 
 startI18n();
 
-const heartTpl = document.createElement('template');
-heartTpl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.500 15 3.500 8.800A4.700 4.700 0 0 1 12 6.200a4.700 4.700 0 0 1 8.500 2.600C20.500 15 12 20 12 20z"/></svg>';
-const heart = () => heartTpl.content.firstElementChild.cloneNode(true);
-
 const $ = id => document.getElementById(id);
 const grid = $('gal-grid'), searchEl = $('gal-search'), sortEl = $('gal-sort'), catsEl = $('gal-cats'), accountBtn = $('btn-account');
 
@@ -30,16 +27,6 @@ document.body.classList.toggle('dark', localStorage.getItem('circuitforge3d.dark
 
 // the built-in examples, each with its schematic thumbnail generated from the real circuit
 const BUILTINS = GALLERY_EXAMPLES.map(e => ({ ...e, thumb: thumbSvg(e.state) }));
-const LIKE_KEY = 'circuitforge3d.galleryLikes';
-let localLikes = { ids: [], counts: {} };
-try {
-  const saved = JSON.parse(localStorage.getItem(LIKE_KEY) ?? '{}');
-  if (Array.isArray(saved.ids)) localLikes.ids = saved.ids;
-  if (saved.counts && typeof saved.counts === 'object') localLikes.counts = saved.counts;
-} catch { /* ignore a corrupt local like store */ }
-const localLikeIds = new Set(localLikes.ids);
-const saveLocalLikes = () => { try { localStorage.setItem(LIKE_KEY, JSON.stringify({ ids: [...localLikeIds], counts: localLikes.counts })); } catch { /* storage full */ } };
-
 function toast(msg, kind = '', ms = 4000) {
   const el = h('div', { class: `toast ${kind}` }, msg);
   $('toasts').append(el);
@@ -58,22 +45,29 @@ const authorOf = c => {
   // the name the circuit was published under reads better than an auto-made username
   return c.ownerName || (p?.username ? `@${p.username}` : 'someone');
 };
-const isLiked = c => (c.builtin ? localLikeIds.has(c.id) : likes.has(c.id));
-const likeCountOf = c => (c.builtin ? (localLikes.counts[c.id] ?? c.likeCount ?? 0) : (c.likeCount ?? 0));
+const isLiked = c => likes.has(c.id);
+const likeCountOf = c => c.likeCount ?? 0;
 const openHref = c => (c.builtin ? `app.html?example=${encodeURIComponent(c.id)}` : `app.html?c=${encodeURIComponent(c.id)}`);
 // each piece is its own text node, so it translates on its own; empty pieces are left out
 const dotted = (...bits) => bits.filter(Boolean).flatMap((b, i) => i ? [' · ', b] : [b]);
 const byline = c => dotted(c.builtin ? (c.arduino ? 'Arduino example' : 'Built-in example')
   : h('a', { href: `profile.html?u=${encodeURIComponent(c.ownerId)}` }, `by ${authorOf(c)}`), c.category || 'Uncategorised', timeAgo(c.publishedAt));
 
-const isArduino = c => c.builtin ? c.arduino : /arduino/i.test(`${c.title} ${c.description ?? ''}`);
+const isArduino = c => c.builtin ? !!c.arduino : /arduino/i.test(`${c.title} ${c.description ?? ''}`);
+
+/** the order to read the gallery in: beginner projects, then intermediate, then the others, and after those everything with an Arduino or another board */
+const LEVELS = GALLERY_CATEGORIES;
+const levelOf = c => { const i = LEVELS.indexOf(c.category); return i < 0 ? LEVELS.length : i; };
+const sectionOf = c => (isArduino(c) ? 'Arduino and other boards' : LEVELS[levelOf(c)] ?? 'More circuits');
+const inOrder = (a, b) => isArduino(a) - isArduino(b) || levelOf(a) - levelOf(b) || likeCountOf(b) - likeCountOf(a) || b.publishedAt - a.publishedAt;
 
 function visible() {
   const q = searchEl.value.trim().toLowerCase();
   const list = all.filter(c => (category === 'All' || c.category === category || (category === 'Arduino' && isArduino(c)))
     && (!q || `${c.title} ${c.description ?? ''} ${c.ownerName ?? ''} ${authorOf(c)} ${c.arduino ? 'arduino example sketch' : ''}`.toLowerCase().includes(q)));
-  if (sortEl.value === 'popular') list.sort((a, b) => likeCountOf(b) - likeCountOf(a) || b.publishedAt - a.publishedAt);
-  else if (sortEl.value === 'trending') list.sort((a, b) => (b.builtin ? 0 : trend(b)) - (a.builtin ? 0 : trend(a)) || b.publishedAt - a.publishedAt);
+  if (sortEl.value === 'order') list.sort(inOrder);
+  else if (sortEl.value === 'popular') list.sort((a, b) => likeCountOf(b) - likeCountOf(a) || b.publishedAt - a.publishedAt);
+  else if (sortEl.value === 'trending') list.sort((a, b) => trend(b) - trend(a) || b.publishedAt - a.publishedAt);
   else list.sort((a, b) => b.publishedAt - a.publishedAt);
   return list;
 }
@@ -87,7 +81,7 @@ function drawAccount() {
 }
 
 function drawCategories() {
-  catsEl.replaceChildren(...['All', 'Arduino', ...GALLERY_CATEGORIES].map(c => h('button', {
+  catsEl.replaceChildren(...['All', ...GALLERY_CATEGORIES, 'Arduino'].map(c => h('button', {
     type: 'button', class: `tab${c === category ? ' sel' : ''}`,
     onclick: () => { category = c; drawCategories(); draw(); },
   }, c)));
@@ -98,23 +92,14 @@ function needAccount(message, then) {
 }
 
 async function toggleLike(c) {
-  if (c.builtin) {
-    const on = !localLikeIds.has(c.id);
-    if (on) localLikeIds.add(c.id); else localLikeIds.delete(c.id);
-    const base = localLikes.counts[c.id] ?? c.likeCount ?? 0;
-    localLikes.counts[c.id] = Math.max(0, base + (on ? 1 : -1));
-    saveLocalLikes();
-    draw();
-    return;
-  }
   if (!user) { needAccount('Sign in to like circuits in the gallery.', () => toggleLike(c)); return; }
   try {
     if (likes.has(c.id)) {
-      await gallery.unlikeCircuit(c.id, user.uid);
+      await gallery.unlikeCircuit(c.id, user.uid, c.builtin);
       likes.delete(c.id);
       c.likeCount = Math.max(0, (c.likeCount ?? 0) - 1);
     } else {
-      await gallery.likeCircuit(c.id, user.uid);
+      await gallery.likeCircuit(c.id, user.uid, c.builtin);
       likes.add(c.id);
       c.likeCount = (c.likeCount ?? 0) + 1;
       c.lastLikedAt = Date.now();
@@ -145,6 +130,7 @@ async function copyToBrowser(c) {
   } catch (e) { toast(e.message ?? String(e), 'warn'); }
 }
 
+const talks = new Set();
 function details(c) {
   const mine = !c.builtin && !!user && c.ownerId === user.uid;
   const like = h('button', { type: 'button', class: `like${isLiked(c) ? ' on' : ''}`, onclick: () => toggleLike(c) }, heart(), likeCountOf(c));
@@ -153,14 +139,17 @@ function details(c) {
   preview.style.height = 'auto';
   preview.style.maxHeight = '320px';
   redraw(c, preview);
+  const talk = createTalk(app, { pid: c.id, ownerId: c.ownerId, who: () => ({ user, name: profile?.displayName || nameFor(user?.uid) }) });
+  talks.add(talk);
   const m = modal({
+    onClose: () => { talk.stop(); talks.delete(talk); },
     title: c.title,
     sub: c.builtin
       ? `by ${authorOf(c)} · ${c.arduino ? 'Arduino example' : 'Built-in example'} · ${c.category || 'Beginner'} · published ${timeAgo(c.publishedAt)}`
       : dotted(`by ${authorOf(c)}`, c.category || 'Uncategorised', timeAgo(c.publishedAt) && `published ${timeAgo(c.publishedAt)}`).join(''),
     wide: true,
     body: [preview, h('p', { class: 'sub' }, c.description || 'The creator did not write a description.'),
-      h('p', { class: 'dfoot' }, dotted(`${c.partCount ?? 0} parts`, `${c.wireCount ?? 0} wires`, timeAgo(c.updatedAt) && `last changed ${timeAgo(c.updatedAt)}`))],
+      h('p', { class: 'dfoot' }, dotted(`${c.partCount ?? 0} parts`, `${c.wireCount ?? 0} wires`, timeAgo(c.updatedAt) && `last changed ${timeAgo(c.updatedAt)}`)), talk.el],
   });
   const actions = [];
   if (mine) {
@@ -318,7 +307,7 @@ function draw() {
     grid.replaceChildren(h('p', { class: 'gal-empty' }, all.length ? 'No circuits match that search.' : 'Nobody has published a circuit yet. Be the first: build one and press Publish.'));
     return;
   }
-  grid.replaceChildren(...list.map(c => h('article', { class: `gal-card${c.builtin ? ' gal-builtin' : ''}` },
+  const card = c => h('article', { class: `gal-card${c.builtin ? ' gal-builtin' : ''}` },
     previewEl(c),
     h('div', { class: 'gal-body' },
       h('h3', {}, c.title),
@@ -328,7 +317,10 @@ function draw() {
         h('button', { type: 'button', class: `like${isLiked(c) ? ' on' : ''}`, title: c.builtin ? 'Like this example' : 'Like this circuit', 'aria-pressed': String(isLiked(c)), onclick: () => toggleLike(c) }, heart(), likeCountOf(c)),
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', onclick: () => details(c) }, 'Details'),
-        h('a', { class: 'btnlink', href: openHref(c) }, 'Open'))))));
+        h('a', { class: 'btnlink', href: openHref(c) }, 'Open'))));
+  // in reading order every section has its name above it, unless there is only one
+  const names = sortEl.value === 'order' ? list.map(sectionOf) : [], split = new Set(names).size > 1;
+  grid.replaceChildren(...list.flatMap((c, i) => (split && names[i] !== names[i - 1] ? [h('h2', { class: 'gal-section' }, names[i]), card(c)] : [card(c)])));
   drawPreviews();
 }
 
@@ -344,6 +336,7 @@ async function load() {
     await Promise.all(ids.map(uid => getProfile(uid).then(p => authors.set(uid, p)).catch(() => {})));
     all = [...cloudList, ...base];
     draw();
+    gallery.builtinLikes().then(n => { for (const c of base) c.likeCount = n.get(c.id) ?? 0; draw(); }).catch(() => {});
   } catch (e) {
     showBuiltins();
     toast('Showing the built-in examples — the public gallery could not be reached.', 'warn', 5000);
@@ -369,5 +362,6 @@ if (cloudEnabled()) {
     likes = u ? await gallery.myLikes(u.uid).catch(() => new Set()) : new Set();
     drawAccount();
     draw();
+    for (const t of talks) t.draw();
   }).catch(() => {});
 }

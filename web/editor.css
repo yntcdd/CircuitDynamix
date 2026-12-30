@@ -657,3 +657,29 @@ body.debug-open #inspector { display: none; }
 }
 :lang(fr) #palette .pal-seg { gap: 10px; }
 :lang(fr) #palette .pal-seg-btn, body.dark:lang(fr) #palette .pal-seg-btn { font-size: 13px; }
+
+/* the project panel: what the gallery project that is open is about, its likes and its comments */
+:root { --proj-w: 320px; }
+body.project-open:not(.sim) { --l: var(--proj-w); }
+#project-panel { position: fixed; z-index: 7; left: 0; top: var(--topbar-h); bottom: 0; width: var(--proj-w); background: var(--panel); color: var(--text); border-right: 1px solid var(--border); font: 15px/1.5 var(--body); }
+#project-panel[hidden], .sim #project-panel, #project-show[hidden], .sim #project-show { display: none; }
+.pj-body { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px max(20px, env(safe-area-inset-bottom, 0px)); }
+.pj-body > header { display: flex; align-items: flex-start; gap: 8px; margin-right: -8px; padding-top: 14px; }
+.pj-body h2 { flex: 1; min-width: 0; margin: 5px 0 0; font: 700 21px/1.25 var(--display); overflow-wrap: anywhere; }
+#project-panel .pj-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; }
+.pj-meta { margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
+.pj-meta a { color: inherit; }
+.pj-text { margin: 0 0 16px; overflow-wrap: anywhere; white-space: pre-line; }
+#project-panel .pj-like { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; }
+.pj-like .n { font-variant-numeric: tabular-nums; }
+.pj-like.on svg { fill: #c4301f; stroke: #c4301f; }
+#project-show { position: fixed; z-index: 6; left: 14px; top: calc(var(--topbar-h) + 14px); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 5px; font: 600 14px/1 var(--body); cursor: pointer; }
+.pj-n:empty { display: none; }
+.pj-n { min-width: 20px; padding: 0 6px; border-radius: 10px; background: #17191b; color: #fff; font: 700 12px/20px var(--body); text-align: center; }
+body.dark .pj-n { background: #ffc928; color: #17191b; }
+body.view2d #project-show { top: calc(var(--topbar-h) + 68px); }
+@media (max-width: 1100px) { body.code-open:not(.sim) { --l: 0px; } body.code-open #project-panel { display: none; } }
+@media (max-width: 760px) {
+  body.project-open:not(.sim) { --l: 0px; }
+  #project-panel { z-index: 24; right: 0; top: auto; width: auto; height: 66dvh; border-width: 1px 0 0; border-style: solid; border-color: var(--border); }
+}

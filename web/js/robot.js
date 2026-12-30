@@ -27,7 +27,8 @@ class Track {
   }
 }
 
-export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () => false, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place; then it does a backflip onto the steps
+// leadOf(wire): { p, end } when the wire is a lead that hangs on part p (a 9 V battery) from the start, by its end 0 or 1: the robot only plugs in the other end
+export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () => false, leadOf = () => null, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place; then it does a backflip onto the steps
   const root = new THREE.Group(), trash = [];
   root.name = 'robot';
   const keep = o => { trash.push(o); return o; };
@@ -77,13 +78,22 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
     return it;
   }).sort((a, b) => b.board - a.board || Math.round(a.b.min.y) - Math.round(b.b.min.y) || a.mid.x - b.mid.x);
   const lines = [...wires.values()].map(w => { const b = new THREE.Box3().setFromObject(w.mesh); bounds.union(b); return { w, b }; });
+  // a battery comes with its two leads on: one for each post, every other wire is drawn
+  const leads = [];
+  for (const l of lines) {
+    const on = leadOf(l.w), it = on && items.find(i => i.p === on.p); if (!it) continue;
+    const n = 48, at = Array.from({ length: n + 1 }, (_, i) => l.w.curve.getPointAt(on.end ? 1 - i / n : i / n).clone());
+    if (leads.some(o => o.it === it && o.path[0].distanceTo(at[0]) < 0.3) || at[0].distanceTo(at[n]) < 0.5) continue;
+    l.lead = true; it.leads = true; leads.push({ w: l.w, it, path: at, out: at[2].clone().sub(at[0]).normalize(), end: on.end });
+  }
+  const pulled = lines.filter(l => !l.lead);
 
   // ---- low steps behind the table: the parts wait at the front of each step, the robot walks behind them and faces the table
   const CX = (bounds.min.x + bounds.max.x) / 2, FRONT = bounds.min.z - 5, STEP = 2.2, AISLE = 7.5;
-  const colors = [...new Set(lines.map(l => l.w.color))];
+  const colors = [...new Set(pulled.map(l => l.w.color))];
   const sum = (l, f) => l.reduce((n, x) => n + f(x), 0);
   const groups = (list, each) => { const m = new Map(); for (const it of list) { if (!m.has(it.type)) m.set(it.type, []); m.get(it.type).push(it); } return [...m.values()].flatMap(g => (each ? [{ slots: g.map(i => [i]) }] : [{ slots: [g] }])); };
-  const slotW = s => Math.max(...s.map(i => i.long)) + 2.2, groupW = g => Math.max(8, sum(g.slots, slotW)) + 2;
+  const slotW = s => Math.max(...s.map(i => i.long + (i.leads ? 9 : 0))) + 2.2, groupW = g => Math.max(8, sum(g.slots, slotW)) + 2;
   const PEN = 3.4, pensW = colors.length ? colors.length * PEN + 3 : 0;
   const bigs = items.filter(i => i.big), smalls = items.filter(i => !i.big);
   let row0 = groups(bigs, true);
@@ -93,7 +103,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
   let small = fill(true);
   if (small.length > 2 || small.some(r => sum(r, groupW) > width)) small = fill(false);       // many parts: one place for each kind, filled up again as the robot takes them
   const rack = node(root), tiers = [];
-  [row0, ...small].forEach((row, n) => { const l = tiers.at(-1); tiers.push({ row, z: l ? l.z - l.d - AISLE : FRONT, d: Math.max(7, ...row.flatMap(g => g.slots.flat().map(i => i.deep + 2.5))), y: STEP * (n + 1) }); });
+  [row0, ...small].forEach((row, n) => { const l = tiers.at(-1); tiers.push({ row, z: l ? l.z - l.d - AISLE : FRONT, d: Math.max(7, ...row.flatMap(g => g.slots.flat().map(i => i.deep + (i.leads ? 7 : 2.5)))), y: STEP * (n + 1) }); });
   const X0 = CX - width / 2, frame = [], shelf = [], foam = [];
   tiers.forEach((tier, n) => {
     const extra = n ? 0 : pensW, free = Math.max(0, width - 4 - extra - sum(tier.row, groupW)) / (tier.row.length + (extra ? 1 : 0) + 1);
@@ -246,7 +256,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
   const TIP = 3.3;                                                                   // the hand holds a pen this far above its tip
   T.carry.go(now, now + 0.2, HIGH);
   // one colour after the other, and the wires of the battery at the very end
-  const rounds = [false, true].flatMap(last => colors.map(c => [c, lines.filter(l => l.w.color === c && powerWire(l.w) === last).map(l => l.w)])).filter(r => r[1].length);
+  const rounds = [false, true].flatMap(last => colors.map(c => [c, pulled.filter(l => l.w.color === c && powerWire(l.w) === last).map(l => l.w)])).filter(r => r[1].length);
   for (const [c, todo] of rounds) {
     const pen = pens.get(c), ride = { pen, t0: 0, t1: 0 }, home = pen.at.clone().setY(pen.at.y + TIP);
     walk(home, 0, { open: 1.8, held: holdOf.pen() });
@@ -281,6 +291,38 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
     ride.t1 = now;
     bite(1.8);
     penRides.push(ride);
+  }
+  // the leads of the battery lie loose beside it: it picks up the end of each and plugs it in
+  const GRIP = 1.3, LEAD = 0.35;                                                     // the hand holds a lead this far above its tip
+  const bezier = (a, out, b, down, h) => new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(out, h), b.clone().addScaledVector(down, h), b);
+  for (const l of leads) {
+    const p0 = l.path[0], away = p0.clone().sub(l.it.mid).setY(0).normalize(), floor = l.it.b.min.y + 0.25; let best = Infinity;
+    for (let k = 0; k < 24; k++) for (const r of [4, 5.2, 6.5, 8]) for (const arch of [0.45, 0.8]) {
+      const dir = spin(away.clone(), k * Math.PI / 12), tip = p0.clone().addScaledVector(dir, r); tip.y = Math.max(floor, under(tip.x, tip.z) + 0.25);
+      const c = bezier(p0, l.out.clone().multiplyScalar(0.7).add(dir.clone().multiplyScalar(0.5)), tip, dir.clone().negate().setY(0.25), r * arch);
+      let bad = 8 * (tip.y - floor) + 0.8 * (1 - dir.dot(away)) + r * 0.05 + arch;
+      for (let i = 5; i < 16; i++) { const q = c.getPoint(i / 16); bad += Math.max(0, under(q.x, q.z) + 0.2 - q.y); }
+      for (const o of leads) if (o.tip && o !== l) bad += 4 * Math.max(0, 2.6 - o.tip.distanceTo(tip));
+      if (bad < best) { best = bad; l.tip = tip; l.loose = c; l.dir = dir; }
+    }
+    l.loose = Array.from({ length: l.path.length }, (_, i) => l.loose.getPoint(i / (l.path.length - 1)));
+    const { radius = 0.2 } = l.w.mesh.geometry.parameters ?? {};
+    l.mesh = new THREE.Mesh(new THREE.BufferGeometry(), l.w.mesh.material); l.mesh.castShadow = l.mesh.receiveShadow = true; l.mesh.matrixAutoUpdate = false; l.mesh.frustumCulled = false;
+    l.radius = radius; l.shape = null;
+    l.nib = l.w.ends[l.end ? 0 : 1].clone(); l.nibTurn = l.nib.quaternion.clone(); l.root = l.w.ends[l.end ? 1 : 0].clone(); l.nib.visible = l.root.visible = true;
+    l.nibLies = new THREE.Quaternion().setFromUnitVectors(UP, l.dir.clone().negate());      // on the table its metal end points away from the battery
+    l.mesh.add(l.nib, l.root); root.add(l.mesh);
+  }
+  const facing = p => { const cost = a => { const y = ground(...stand(p, a)); return y + 3 * strain(y, p.y) + 2 * (1 - Math.cos(a + 0.35)) + Math.abs(near(a, T.az.end) - T.az.end) * 0.6; }; return near(Array.from({ length: 16 }, (_, k) => k * Math.PI / 8).reduce((b, a) => (cost(a) < cost(b) ? a : b)), T.az.end); };
+  for (const l of leads) {
+    const from = l.tip.clone().setY(l.tip.y + 0.5), to = l.path.at(-1).clone(); to.y += GRIP;
+    T.carry.go(now, now + 0.15, HIGH);
+    walk(from, facing(from), { open: 1.2, held: holdOf.pinch() });
+    bite(0.4);
+    l.t0 = now;
+    walk(to, facing(to));
+    l.t1 = now;
+    bite(1.2);
   }
   let flicked = null;
   if (flick) {
@@ -341,6 +383,36 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
     g.setDrawRange(0, u >= 1 ? Infinity : Math.floor(n / tube) * Math.ceil(tube * u));
     w.ends[0].visible = u > 0; w.ends[1].visible = u >= 1;
   }
+  /** a lead: on the battery with its end loose, then in the hand, then in its place, where the real wire takes over */
+  const bent = [], hand = V(), tipNow = V();
+  function shape(l, key, points) {
+    if (l.shape === key) return;
+    l.shape = key; l.mesh.geometry.dispose();
+    l.mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 56, l.radius, 8, false);
+    l.root.position.copy(points[0]);
+  }
+  function showLead(l, t) {
+    const { it, path, loose } = l, n = path.length - 1, there = t >= l.t1;
+    showWire(l.w, there ? 1 : 0); if (!there) l.w.ends[0].visible = l.w.ends[1].visible = false;
+    l.mesh.visible = !there && it.p.model.visible;
+    if (!l.mesh.visible) return;
+    if (t < l.t0 || away) {                                                          // it goes along with the battery
+      shape(l, 'loose', loose); l.nib.position.copy(l.tip); l.nib.quaternion.copy(l.nibLies);
+      if (t >= it.t1) l.mesh.matrix.identity();
+      else { const inHand = t >= it.t0 && !away, at = inHand ? tcp : it.hold; l.mesh.matrix.makeTranslation(at.x, at.y, at.z).multiply(m2.makeRotationY(inHand ? T.az.at(t) + twist - it.a : -it.a)).multiply(m2.makeTranslation(-it.grab.x, -it.grab.y, -it.grab.z)); }
+    } else {
+      const k = ease((t - l.t0) / LEAD), done = ease((t - (l.t1 - 0.45)) / 0.4);
+      tipNow.copy(l.tip).lerp(hand.copy(tcp).addScaledVector(UP, -GRIP), k);
+      const c = bezier(path[0], l.out, tipNow.clone(), UP, clamp(1 + path[0].distanceTo(tipNow) * 0.3, 1.5, 9));
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, p = (bent[i] ??= V()).copy(loose[i]); p.addScaledVector(hand.copy(tipNow).sub(l.tip), u);
+        p.lerp(c.getPoint(u, hand), k); if (done > 0) p.lerp(path[i], done);
+      }
+      shape(l, t, bent.slice(0, n + 1)); l.mesh.matrix.identity();
+      l.nib.position.copy(bent[n]); l.nib.quaternion.slerpQuaternions(l.nibLies, l.nibTurn, k);
+    }
+    l.mesh.matrixWorldNeedsUpdate = true;
+  }
   const go = V(), axis = V(), middleUp = V(), turnOver = new THREE.Quaternion(), step01 = THREE.MathUtils.smoothstep;
   let twist = 0, shuffle = 0, trod = 0;                                              // turned this much further than the plan says; how much its feet step for that, and how far they have stepped
   let away = false;                                                                  // it is not here now: what it was carrying waits in its place
@@ -371,9 +443,10 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
     for (const { g: pg, at: home } of pens.values()) pg.position.copy(home);
     for (const p of penRides) if (!away && t >= p.t0 && t < p.t1) p.pen.g.position.copy(spot.copy(tcp).addScaledVector(UP, -TIP));
     for (const l of drawn) showWire(l.w, t <= l.t0 ? 0 : t >= l.t1 ? 1 : Math.max(0.001, l.u((t - l.t0) / (l.t1 - l.t0))));
+    for (const l of leads) showLead(l, t);
     return tcp;
   }
-  function settle() { items.forEach(goHome); for (const l of drawn) showWire(l.w, 1); }
+  function settle() { items.forEach(goHome); for (const l of leads) { l.mesh.visible = false; showWire(l.w, 1); } for (const l of drawn) showWire(l.w, 1); }
 
   // everything, for the camera and the shadows
   const all = new THREE.Box3(V(X0, 0, BACK), V(X0 + width, last.y + 12, bounds.max.z)).union(bounds);
@@ -407,7 +480,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () 
     remove() {
       settle();
       scene.remove(root);
-      trash.forEach(o => o.dispose()); figure.dispose();
+      trash.forEach(o => o.dispose()); leads.forEach(l => l.mesh.geometry.dispose()); figure.dispose();
       sun.position.copy(light.pos); sun.target.position.copy(light.aim); sun.target.updateMatrixWorld();
       for (const [k, v] of light.cam) sun.shadow.camera[k] = v;
       sun.shadow.camera.updateProjectionMatrix();

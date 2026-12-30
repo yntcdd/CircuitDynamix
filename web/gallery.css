@@ -86,3 +86,7 @@ body.gallery-page.dark { --g-bg: #131517; }
   .gallery-page select.field { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .gal-card, .gal-board, .gal-preview .gal-diagram { transition: none; } }
+
+/* the name of a section, when the gallery is in reading order */
+.gal-section { grid-column: 1 / -1; margin: 22px 0 0; font-size: 24px; line-height: 1.25; }
+.gal-section:first-child { margin-top: 0; }

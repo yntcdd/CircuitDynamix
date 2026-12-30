@@ -1,6 +1,6 @@
 // Builds the circuits in projects.mjs in the real app: wires them, tidies the wires, runs the sketches, checks that
 // each one does what it says, and writes web/js/gallery_projects.js plus the gallery pictures.
-//   node tools/gallery/build.mjs [id ...]        (the app must be running on http://localhost:8000)
+//   node tools/gallery/build.mjs [id ...]        (the app must be running on http://localhost:8000; PAGES=3 is quicker on a fast computer)
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,7 +42,7 @@ class Page {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'page error');
     return r.result?.value;
   }
-  async go(url, ready) { await this.send('Page.navigate', { url }); for (let i = 0; i < 160; i++) { await wait(250); try { if (await this.run(`return !!(${ready})`)) return; } catch { /* loading */ } } throw new Error('page did not load: ' + url); }
+  async go(url, ready) { await this.send('Page.navigate', { url }); for (let i = 0; i < 360; i++) { await wait(250); try { if (await this.run(`return !!(${ready})`)) return; } catch { /* loading */ } } throw new Error('page did not load: ' + url); }
   close() { this.ws?.close(); this.chrome.kill(); setTimeout(() => { try { rmSync(this.dir, { recursive: true, force: true }); } catch { /* Chrome is still letting go of it */ } }, 700); }
 }
 
@@ -174,7 +174,7 @@ const tidied = {};
 const older = only.length ? [] : (await import('../../web/js/gallery_examples.js')).GALLERY_EXAMPLES.filter(e => !PROJECTS.some(p => p.id === e.id));
 const jobs = [...list];
 const shots = [...list, ...older];
-const pages = await Promise.all([9361, 9362, 9363].slice(0, Math.ceil(list.length / 2)).map(port => worker(port, jobs))).catch(async e => { console.error(e); open.forEach(p => p.close()); await wait(1000); process.exit(1); });
+const pages = await Promise.all([9361, 9362, 9363].slice(0, Math.min(+(process.env.PAGES ?? 1), Math.ceil(list.length / 2))).map(port => worker(port, jobs))).catch(async e => { console.error(e); open.forEach(p => p.close()); await wait(1000); process.exit(1); });
 const round = v => (typeof v === 'number' ? +v.toFixed(3) : v);
 const compact = s => JSON.stringify(s, (k, v) => round(v));
 const file = join(ROOT, 'web/js/gallery_projects.js');

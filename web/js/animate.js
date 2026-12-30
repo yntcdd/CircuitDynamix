@@ -21,7 +21,7 @@ const height = t => {
 const VIDEO_TYPES = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 const videoType = () => (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null);
 
-export function createAnimate({ parts, wires, camera, controls, canvas, render, resize, isBoard, powerWire, before, after, toast, title, scene, sun, nameOf }) {
+export function createAnimate({ parts, wires, camera, controls, canvas, render, resize, isBoard, powerWire, leadOf, before, after, toast, title, scene, sun, nameOf }) {
   const bar = document.getElementById('animate-bar'), $ = id => document.getElementById(id);
   let robot = null, shots = null, framed = 0, button = null, sway = 0;
   let on = false, t = 0, end = 0, list = [], touched = false, saved = null, rec = null, wantPicture = false;
@@ -134,7 +134,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     if (!parts.size) { toast('Put some parts on the bench first, then press Animate.'); return; }
     button = $(withRobot ? 'btn-robot' : 'btn-animate');
     before();
-    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, powerWire, nameOf }); sway = 0; }
+    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, powerWire, leadOf, nameOf }); sway = 0; }
     saved = { pos: camera.position.clone(), target: controls.target.clone() };
     on = true; touched = false;
     document.body.classList.add('animating');

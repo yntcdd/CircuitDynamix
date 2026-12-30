@@ -6,6 +6,7 @@ import { pictureOf } from './pictures.js';
 import { authDialog, importDialog, libraryDialog, shareDialog, publishDialog, profileDialog } from './panels.js';
 import { createPeople } from './people.js';
 import { createGroup } from './group.js';
+import { createProjectPanel } from './project.js';
 import { linkRole } from './collab.js';
 import { watchAuth, ensureProfile, signOutNow } from './account.js';
 import { listLocal } from './local.js';
@@ -23,6 +24,7 @@ export function createShell(app, session) {
   const copyBar = $('copy-bar'), copyBtn = $('copy-make');
   const people = createPeople(presenceEl, session);
   const group = createGroup(app, session);
+  createProjectPanel(app, session);
   let menu = null, offeredCopy = false;
 
   const shownTitle = info => (info.title === DEFAULT_TITLE ? t(DEFAULT_TITLE) : info.title);
@@ -167,7 +169,7 @@ export function createShell(app, session) {
       if (own) await session.openExample(ex); else await session.openGallery(ex);
       app.frameAll?.();
       const board = ex.state.parts.find(p => BOARD_TYPES.has(p.type));
-      if (board && !own && window.innerWidth <= 760) app.runAllCode?.();       // on a phone the editor would cover the circuit
+      if (board && !own && window.innerWidth <= 1100) app.runAllCode?.();      // no room for the project panel, the circuit and the code side by side
       else if (board) {
         app.openCode?.(board.id);
         app.frameAll?.();      // again, now that the code editor has taken its space

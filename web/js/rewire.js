@@ -7,8 +7,9 @@
 // on the table in between and only humps over the wires it crosses. Knows nothing about three.js: boxes and points in, points out.
 
 const CELL = 0.5;                                    // two lanes per hole
-const BEND = 3, CROSS = 7, SHARE = 60, BESIDE = 0.35, OVER_PART = 9, OVER_OWN = 2, OVER_BOARD = 14, OVER_FLAT = 45, ON_END = 60;
+const BEND = 3, CROSS = 7, SHARE = 60, BESIDE = 0.35, OVER_PART = 9, OVER_OWN = 2, OVER_BOARD = 14, OVER_FLAT = 45, UNDER_PART = 1, ON_END = 60;
 const LAYER = 0.42, TABLE = 0.3, BOARD = 0.4;        // wire centre above whatever is below it
+const THICK = 0.26;                                  // half a wire, and a little air
 const FALL = 0.65;                                   // how much a loose wire can climb or drop per cell
 const MARGIN = 7;                                    // how far around everything a wire may go
 
@@ -41,6 +42,8 @@ class Heap {
  * @param boards  [{ x1, x2, z1, z2 }]  breadboard outlines
  * @param topY    height of a breadboard's top
  * @param parts   [{ id, x1, x2, z1, z2, top }]  everything else, as boxes
+ *                on a breadboard also under: [[x1, x2, z1, z2, y]]  its pieces, y being the lowest point of each. A module that
+ *                stands on its pins leaves room below, and a wire runs flat through there instead of climbing over it
  * @param legs    [key]  holes that have a part's leg in them
  * @param wires   [{ id, a, b }]  an end is { spots: [{ x, y, z, key?, part? }], now }: the places it may go, and
  *                the index of the one it is in. key names a hole, part is the part whose pin it is
@@ -72,8 +75,13 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
   const partAt = new Int32Array(size).fill(-1), roof = new Float32Array(size);
   parts.forEach((p, i) => fill(p, p.top > topY + 0.2 && p.onBoard ? 0.1 : 0.4, c => { if (partAt[c] < 0 || p.top > roof[c]) { partAt[c] = i; roof[c] = p.top; } }));
 
+  // how low the parts hang over each cell, and where a flat wire fits below
+  const below = new Float32Array(size).fill(Infinity), fits = new Uint8Array(size);
+  for (const p of parts) if (p.onBoard && p.under) for (const [a, b, c, d, y] of p.under) fill({ x1: a, x2: b, z1: c, z2: d }, THICK, k => { if (y < below[k]) below[k] = y; });
+  for (let c = 0; c < size; c++) if (partAt[c] >= 0 && parts[partAt[c]].under && below[c] > ground[c] + THICK) fits[c] = 1;
+
   // where a wire climbs onto a board or a part: two of them must not cross right there
-  const step = new Uint8Array(size), high = c => (partAt[c] < 0 ? ground[c] : Math.max(ground[c], roof[c]));
+  const step = new Uint8Array(size), high = c => (partAt[c] < 0 || fits[c] ? ground[c] : Math.max(ground[c], roof[c]));
   for (let c = nx; c < size - nx; c++) for (const n of [c - 1, c - nx]) if (Math.abs(high(c) - high(n)) > 0.05) for (const k of [c, n]) for (const m of [k, k - 1, k + 1, k - nx, k + nx]) if (m >= 0 && m < size) step[m] = 1;
 
   // ---- who runs where: along x, along z, and wire ends going down into a hole
@@ -146,7 +154,8 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
         else if (other[t]) g += goal || step[t] ? ON_END : CROSS;
         if (ends[t]) g += ON_END;
         if ((t - side >= 0 && same[t - side]) || (t + side < size && same[t + side])) g += BESIDE;
-        if (partAt[t] >= 0) g += beside(parts[partAt[t]]) ? OVER_BOARD : own.has(parts[partAt[t]].id) ? OVER_OWN : oneHeight ? OVER_FLAT : OVER_PART;
+        if (fits[t]) g += oneHeight ? OVER_PART : UNDER_PART;
+        else if (partAt[t] >= 0) g += beside(parts[partAt[t]]) ? OVER_BOARD : own.has(parts[partAt[t]].id) ? OVER_OWN : oneHeight ? OVER_FLAT : OVER_PART;
         if (seen[m] !== run || g < cost[m] - 1e-6) { seen[m] = run; cost[m] = g; came[m] = n; heap.push(g + guess(t), m); }
       }
     }
@@ -188,11 +197,11 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
   const users = new Map();
   for (const [id, r] of routes) for (const c of r.cells) { if (!users.has(c)) users.set(c, new Set()); users.get(c).add(id); }
   /** how high a wire has to run over each of its cells, before layers */
-  const heights = r => {
+  const heights = (r, over) => {
     const { cells } = r;
     const h = cells.map((c, i) => {
       const p = partAt[c];
-      if (p < 0) return ground[c];
+      if (p < 0 || (fits[c] && !over)) return ground[c];
       const pin = [[r.from, i], [r.to, cells.length - 1 - i]].find(([s, d]) => s.part === parts[p].id && d <= 6);
       return Math.max(ground[c], pin ? pin[0].y + 0.7 : roof[c] + BOARD);      // close to its own pin it only clears the pin
     });
@@ -213,10 +222,9 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
     return h;
   };
   const layer = new Map(), level = new Map();                                 // level: id -> Map cell -> height
-  for (const w of [...order].reverse()) {                                     // the longest stay low
-    const r = routes.get(w.id);
-    if (!r) continue;
-    const h = heights(r);
+  const under = r => r.cells.some(c => fits[c]), hits = (r, h) => r.cells.some((c, i) => fits[c] && h[i] + THICK > below[c]);
+  const lay = (r, w, over) => {
+    const h = heights(r, over);
     if (loose(r)) {                                                            // lies on whatever is below, and humps over the wires it meets
       drape(h);
       for (let again = true, k = 0; again && k < 40; k++) {
@@ -224,16 +232,21 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
         r.cells.forEach((c, i) => { for (const id of users.get(c)) { const y = level.get(id)?.get(c); if (y != null && Math.abs(y - h[i]) < LAYER - 0.02) { h[i] = y + LAYER; again = true; } } });
         drape(h);
       }
-      layer.set(w.id, 0);
-      r.h = h;
-      level.set(w.id, new Map(r.cells.map((c, i) => [c, h[i]])));
-      continue;
+      return { l: 0, h };
     }
     const near = l => r.cells.some((c, i) => [...users.get(c)].some(id => level.has(id) && Math.abs(level.get(id).get(c) - h[i] - l * LAYER) < LAYER - 0.02));
     let l = 0;
     while (near(l)) l++;
-    layer.set(w.id, l);
-    r.h = h.map(y => y + l * LAYER);
+    return { l, h: h.map(y => y + l * LAYER) };
+  };
+  // the longest stay low, but those that run below a part come first: they have no room to go higher
+  for (const w of [...order].reverse().sort((p, q) => (routes.has(q.id) && under(routes.get(q.id))) - (routes.has(p.id) && under(routes.get(p.id))))) {
+    const r = routes.get(w.id);
+    if (!r) continue;
+    let way = lay(r, w, false);
+    if (under(r) && hits(r, way.h)) way = lay(r, w, true);                     // no room left below: over it after all
+    layer.set(w.id, way.l);
+    r.h = way.h;
     level.set(w.id, new Map(r.cells.map((c, i) => [c, r.h[i]])));
   }
 
@@ -268,7 +281,7 @@ export function tidyWires({ boards, topY, parts, legs, wires }, budget = 1500) {
       const straight = a && slack ? inLine(a, b, p) : a && ['x', 'y', 'z'].filter(k => Math.abs(a[k] - b[k]) > 1e-3 || Math.abs(b[k] - p[k]) > 1e-3).length < 2;
       if (straight) joints[n - 1] = p; else joints.push(p);
     }
-    const plain = r.from.key && r.to.key && joints.length === 2 && Math.abs(joints[0].y - topY - BOARD) < 0.01 && Math.abs(joints[1].y - topY - BOARD) < 0.01;
+    const plain = !under(r) && r.from.key && r.to.key && joints.length === 2 && Math.abs(joints[0].y - topY - BOARD) < 0.01 && Math.abs(joints[1].y - topY - BOARD) < 0.01;
     out.set(id, { a: r.from, b: r.to, joints: plain ? [] : joints.slice(0, 48), layer: layer.get(id), cells: cells.length });
   }
   return out;

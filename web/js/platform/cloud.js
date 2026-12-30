@@ -114,6 +114,8 @@ export async function deleteCircuit(cid) {
   for (const name of ['parts', 'wires', 'members', 'presence', 'likes', 'chat', 'comments', 'signals']) {
     for (const d of (await m.getDocs(subCol(m, cid, name))).docs) ops.push(b => b.delete(d.ref));
   }
+  const talk = await m.getDocs(m.collection(m.db, 'gallery', cid, 'comments')).catch(() => null);      // what people wrote about it in the gallery
+  for (const d of talk?.docs ?? []) ops.push(b => b.delete(d.ref));
   ops.push(b => b.delete(metaRef(m, cid)));
   await commit(m, ops);
 }

@@ -173,7 +173,7 @@
     again.onclick = () => begin(true);
     mount(canvas, { parts: copyParts('switched'), view: { target: [9, 0, -1], w: 70, h: 40, az: -.34, el: .56 }, interactive: false, bleed: { top: .06, bottom: .1 } }, async b => {
       try {
-        const [{ createRobot }, { TALL }, { INFO }, { t }] = await Promise.all([import('../../js/robot.js?v=11'), import('../../js/robot-figure.js?v=11'), import('../../js/parts-catalog.js'), import('../../js/i18n.js')]);
+        const [{ createRobot }, { TALL }, { INFO }, { t }] = await Promise.all([import('../../js/robot.js?v=12'), import('../../js/robot-figure.js?v=11'), import('../../js/parts-catalog.js'), import('../../js/i18n.js')]);
         tall = TALL; stage = b.robotShow(createRobot, { nameOf: type => t(INFO[type]?.name ?? type), pace: 1.7, longest: 21, onBuilt: () => { again.disabled = !here; } });
         stage.visible(here); walker?.plan(); begin();
       } catch (e) { console.warn('[landing] robot:', e); again.hidden = true; }

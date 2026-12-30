@@ -871,3 +871,25 @@ html.embed-snapshot #viewport { position: absolute; inset: 0; background: #17252
 * { scrollbar-width: thin; }
 body { scrollbar-color: #17191b transparent; }
 body.dark { scrollbar-color: #ffc928 transparent; }
+
+/* comments on a gallery project: in the project panel and in the gallery's Details window */
+.pj-talk { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); text-align: left; }
+.pj-talk h3 { display: flex; gap: 8px; margin: 0 0 10px; font: 700 17px/1.3 var(--display, inherit); }
+.pj-talk h3 .n { color: var(--muted); font-weight: 500; }
+.pj-form { display: grid; gap: 8px; justify-items: end; margin: 0; }
+.pj-form .field { width: 100%; box-sizing: border-box; min-height: 64px; font: 16px/1.4 var(--body, inherit); resize: vertical; }
+.pj-form button { min-height: 40px; }
+.pj-form[hidden], .pj-ask[hidden] { display: none; }
+.pj-ask { margin: 0; }
+.pj-ask button { min-height: 40px; }
+.pj-msg { display: flex; gap: 10px; margin-top: 14px; }
+.pj-msg > div { flex: 1; min-width: 0; }
+.pj-face .avatar { display: grid; place-items: center; width: 34px; height: 34px; font-size: 13px; }
+.pj-by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.pj-by a { color: inherit; font-weight: 600; text-decoration: none; }
+.pj-by a:hover { text-decoration: underline; }
+.pj-by time { color: var(--muted); font-size: 13px; }
+.pj-msg p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pj-talk .pj-del { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+.pj-del svg { width: 15px; height: 15px; }
+.pj-empty { margin: 12px 0 0; color: var(--muted); }

@@ -26,6 +26,7 @@ import { TUTORIALS } from './tutorials.js';
 import { TUTORIAL_TEXT } from './tutorial-text.js';
 import { createCodePanel } from './code-panel.js';
 import { createAnimate } from './animate.js';
+import { Frame } from './frame.js';
 import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
 import { createDebug } from './debug.js';
@@ -299,8 +300,8 @@ const codeInset = () => (!stage?.on && document.body.classList.contains('code-op
   ? document.getElementById('code-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('debug-open') && window.innerWidth > 760 ? document.getElementById('debug-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('group-open') && window.innerWidth > 760 ? document.getElementById('group-panel').offsetWidth : 0);
-const partsInset = () => (EMBED_ANY || stage?.on || document.body.classList.contains('palette-closed') || window.innerWidth <= 760
-  ? 0 : document.getElementById('palette').offsetWidth);
+const partsInset = () => (EMBED_ANY || stage?.on || window.innerWidth <= 760 ? 0
+  : (document.body.classList.contains('palette-closed') ? 0 : document.getElementById('palette').offsetWidth) + (document.getElementById('project-panel')?.offsetWidth ?? 0));
 function fitView(force = false, dt = 1) {
   if (stage?.on) { viewShift = 0; if (camera.view?.enabled) camera.clearViewOffset(); return; }
   const want = (codeInset() - partsInset()) / 2;
@@ -352,8 +353,11 @@ const fmtV = v => `${v.toFixed(2)} V`;
 const fmtUF = uf => (uf >= 1000 ? `${uf / 1000} mF` : `${uf} µF`);
 /** continuous buzzer tone while any buzzer has current */
 let buzzOsc = null;
+// a circuit that opens makes no sound by itself: not before somebody presses, turns or runs something in it
+let hushed = true;
 function buzz(on) {
   try {
+    if (on && hushed) on = false;
     if (on && !buzzOsc) {
       audio ??= new (window.AudioContext || window.webkitAudioContext)();
       const o = audio.createOscillator(), g = audio.createGain();
@@ -380,7 +384,10 @@ const puffTex = (() => {
 
 // sound
 let audio = null;
-function blip(freq = 660, dur = 0.07, type = 'sine', vol = 0.06) {
+/** the short sound of something you do yourself */
+function blip(...how) { hushed = false; tone(...how); }
+function tone(freq = 660, dur = 0.07, type = 'sine', vol = 0.06) {
+  if (hushed || EMBED_ANY) return;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator(), g = audio.createGain();
@@ -392,6 +399,7 @@ function blip(freq = 660, dur = 0.07, type = 'sine', vol = 0.06) {
   } catch { /* optional */ }
 }
 function pop() {
+  if (hushed || EMBED_ANY) return;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
     const len = audio.sampleRate * 0.3, buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
@@ -1247,7 +1255,6 @@ function rotatePart(part) {
     else turnLoose(part, nextTurn(r));
   }
   updateAllWires();
-  if (selHelper) selHelper.update();
 }
 /** a quarter turn upwards: a battery lying down stands on its end, then lies on its back, and so on round */
 function tipPart(part) {
@@ -1258,7 +1265,6 @@ function tipPart(part) {
   setTip(part, part.tip + 1);
   placePart(part, at.x, at.z);
   updateAllWires();
-  selHelper?.update();
   runSim();
   return true;
 }
@@ -1275,7 +1281,6 @@ function flipPart(part) {
     else turnLoose(part, (r + 2) % 4);
   }
   updateAllWires();
-  if (selHelper) selHelper.update();
 }
 
 function removePart(part) {
@@ -2653,7 +2658,7 @@ function runSim() {
       r.shorted = lasting(p, !p.props.ideal && r.current > ((p.type === 'battery' || p.type === 'aabattery') ? SPECS.battery.shortAmps : SPECS.supply.shortAmps));
       if (r.shorted && !p.reading?.shorted) {
         toast(`<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6zm-1 6v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg> <b>Short circuit!</b> ${fmtI(r.current)} is pouring straight out of the ${p.type === 'battery' ? 'battery' : 'power supply'}. Remove that wire!`, 'warn', 7000);
-        blip(140, 0.35, 'sawtooth', 0.05);
+        tone(140, 0.35, 'sawtooth', 0.05);
       }
       shorted ||= r.shorted;
     } else if (p.type === 'led') {
@@ -2907,7 +2912,7 @@ function runSim() {
     p.reading = r;
     updateMeter(p);
   }
-  if (!tick && lit > (runSim.lastLit ?? 0)) blip(880, 0.1, 'triangle', 0.04);
+  if (!tick && lit > (runSim.lastLit ?? 0)) tone(880, 0.1, 'triangle', 0.04);
   buzz(live.some(p => (p.type === 'buzzer' || p.type === 'abuzzer') && p.reading?.on));
   runSim.lastLit = lit;
 
@@ -3166,6 +3171,12 @@ function updateMeter(p) {
 }
 
 // =================================================================== selection + inspector
+/** the blue frame around a part or a wire; it follows by itself (frame.js) */
+function frameOf({ kind, id }) {
+  if (kind === 'part') return new Frame([parts.get(id).model]);
+  const w = wires.get(id);
+  return new Frame(w.plugs ? [w.mesh, ...w.ends] : [w.mesh]);
+}
 function select(sel) {
   group = [];
   for (const h of groupHelpers) { scene.remove(h); h.dispose(); }
@@ -3175,12 +3186,7 @@ function select(sel) {
   if (selHelper) { scene.remove(selHelper); selHelper.dispose(); selHelper = null; }
   for (const w of wires.values()) w.mesh.material.emissiveIntensity = sel?.kind === 'wire' && sel.id === w.id ? 0.5 : 0;
   refreshWireHandles();
-  if (sel?.kind === 'part') {
-    selHelper = new THREE.BoxHelper(parts.get(sel.id).model, 0x1e88e5);
-    selHelper.material.depthTest = false;
-    selHelper.renderOrder = 3;
-    scene.add(selHelper);
-  }
+  if (sel) scene.add(selHelper = frameOf(sel));
   renderInspector();
   for (const fn of selectionHooks) fn(selected);
 }
@@ -3191,10 +3197,8 @@ function selectMany(list) {
   select(null);
   group = list;
   for (const g of group) {
-    if (g.kind === 'wire') { wires.get(g.id).mesh.material.emissiveIntensity = 0.5; continue; }
-    const h = new THREE.BoxHelper(parts.get(g.id).model, 0x1e88e5);
-    h.material.depthTest = false;
-    h.renderOrder = 3;
+    if (g.kind === 'wire') wires.get(g.id).mesh.material.emissiveIntensity = 0.5;
+    const h = frameOf(g);
     scene.add(h);
     groupHelpers.push(h);
   }
@@ -3322,7 +3326,6 @@ function moveGroup(commit) {
   } else if (!commit) return;
   else setGroup(gd.steps, true);
   updateAllWires();
-  for (const h of groupHelpers) h.update();
 }
 // ---- copies on the mouse: they follow it until a click puts them down
 /** what is selected, noted down so it can be put down again, also after the first one is gone. A breadboard brings everything on it */
@@ -3562,7 +3565,6 @@ function setPartRot(part, rot) {
   }
   part.group.updateMatrixWorld(true);
   updateAllWires();
-  selHelper?.update();
 }
 
 function placeRotateBtn() {
@@ -3631,7 +3633,6 @@ function endRotate() {
       turnPlugged(p, near === r.was.rot ? [near] : [near, (near + (q > near ? 1 : 3)) % 4], r.was);
     } else placePart(p, pos.x, pos.z, true);
     updateAllWires();
-    selHelper?.update();
   }
   runSim();
 }
@@ -4232,12 +4233,7 @@ function peek(item) {
   if (peekHelper) { peekHelper.removeFromParent(); peekHelper.dispose(); peekHelper = null; }
   if (peekWire) { if (!(selected?.kind === 'wire' && selected.id === peekWire.id) && !inGroup('wire', peekWire.id)) peekWire.mesh.material.emissiveIntensity = 0; peekWire = null; }
   if (item?.kind === 'wire') { peekWire = wires.get(item.id) ?? null; if (peekWire) peekWire.mesh.material.emissiveIntensity = 0.6; }
-  else if (item && parts.has(item.id)) {
-    peekHelper = new THREE.BoxHelper(parts.get(item.id).model, 0xffa000);
-    Object.assign(peekHelper.material, { depthTest: false, transparent: true });
-    peekHelper.renderOrder = 4;
-    scene.add(peekHelper);
-  }
+  if (item && (item.kind === 'wire' ? wires : parts).has(item.id)) scene.add(peekHelper = frameOf({ kind: item.kind === 'wire' ? 'wire' : 'part', id: item.id }));
 }
 /** bring the camera to a part or a wire, from the side it is looking from now */
 function lookAtItem(item) {
@@ -4670,7 +4666,6 @@ function moveLegPointer(e) {
     if (best && (best.x !== at.x || best.z !== at.z)) setLeg(p, d.pin, { ...best, bend: at.bend && legBend(leg, best.x, best.z, at.bend) });
   }
   updateAllWires();
-  selHelper?.update();
   setJointTip(legTip({ ...d, bent: false }), e);
 }
 /** returns whether the leg was really moved, and not only clicked */
@@ -4696,7 +4691,6 @@ function resetLegs(p) {
   placePart(p, at.x, at.z);
   if (was.mount && !free() && !turnPlugged(p, [p.rot], was)) { p.props.legs = legs; bendLegs(p); placePart(p, was.x, was.z, true, AS_SAVED); undoStack.pop(); }
   updateAllWires();
-  selHelper?.update();
   runSim();
   renderInspector();
 }
@@ -4706,7 +4700,6 @@ function straightenLeg({ partId, pin }) {
   pushUndo();
   setLeg(p, pin, { ...legAt(p, pin), bend: null });
   updateAllWires();
-  selHelper?.update();
   runSim();
 }
 
@@ -4729,7 +4722,7 @@ let touchPlacing = false;                          // a new part is under the fi
 function dropPress() {
   dropArea();
   if (groupDrag && !groupDrag.carried) endGroupDrag();
-  if (drag) { const p = drag.part, at = worldPos(p); drag = null; placePart(p, at.x, at.z, true); updateAllWires(); selHelper?.update(); runSim(); }
+  if (drag) { const p = drag.part, at = worldPos(p); drag = null; placePart(p, at.x, at.z, true); updateAllWires(); runSim(); }
   if (press?.button) { press.button.props.pressed = false; runSim(); }
   press = null;
   panning = false;
@@ -4870,7 +4863,6 @@ window.addEventListener('pointermove', e => {
     if (p) {
       placePart(drag.part, p.x + drag.off.x, p.z + drag.off.z, false);
       updateAllWires();
-      selHelper?.update();
     }
     return;
   }
@@ -4946,7 +4938,6 @@ window.addEventListener('pointerup', e => {
     if (p !== dropped) { refreshPickLists(); select(null); }
     placePart(p, pos.x, pos.z, true, p === dropped ? DROPPED : AS_SAVED);
     updateAllWires();
-    selHelper?.update();
     runSim();
   } else if (press?.sim) {
     const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6;   // a drag is not a click
@@ -5010,6 +5001,7 @@ function startHand(p, hit, e) {
 function pushDown(p, on) { if (parts.get(p.id) !== p) return; p.props.pressed = on; blip(on ? 300 : 240, 0.04, 'square', 0.03); handSim(); }
 /** the circuit follows, and the panel shows the new value without being drawn afresh */
 function handSim() {
+  hushed = false;
   holdInspector = true; runSim(); holdInspector = false;
   const p = hand?.p; if (!p || selected?.kind !== 'part' || selected.id !== p.id) return;
   const show = (input, label, value) => { const i = inspectorEl.querySelector(input), l = inspectorEl.querySelector(label); if (i) i.value = value; if (l) l.textContent = `${value}%`; };
@@ -5414,6 +5406,21 @@ function boxOnBench(part) {
   }
   return out;
 }
+/** the pieces of a part as flat boxes with the height of their lowest point: shows where there is room for a wire below it */
+function piecesAbove(part) {
+  const out = [], v = [0, 1, 2].map(() => new THREE.Vector3());
+  part.model.updateWorldMatrix(true, true);
+  part.model.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position) return;
+    const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld);
+      const [a, b, c] = v;
+      out.push([Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.z, b.z, c.z), Math.max(a.z, b.z, c.z), Math.min(a.y, b.y, c.y)]);
+    }
+  });
+  return out;
+}
 /** a battery, a power supply, a motor: something beside the breadboard with a few loose leads. Its wires hang free, without corners */
 const hasLeads = ep => { const p = ep.kind === 'pin' && parts.get(ep.part); return !!p && p.mount == null && !isBreadboardType(p.type) && Object.keys(p.pins).length <= 3; };
 function tidyAllWires() {
@@ -5431,7 +5438,7 @@ function tidyAllWires() {
     return { spots: list.map(h => spot(board, h)), now: list.indexOf(mine) };
   };
   const loops = w => w.a.kind === 'hole' && w.b.kind === 'hole' && strip(w.a) === strip(w.b);      // both ends in one strip: leave them be
-  const solid = live.filter(p => !isBreadboardType(p.type)).map(p => ({ id: p.id, onBoard: p.mount != null, ...boxOnBench(p) }));
+  const solid = live.filter(p => !isBreadboardType(p.type)).map(p => ({ id: p.id, onBoard: p.mount != null, ...boxOnBench(p), ...(p.mount != null ? { under: piecesAbove(p) } : {}) }));
   // the loose leads first: each hangs in one free curve to the nearest open hole of its strip, and the others keep out of those holes
   const free = new Map(), all = [...wires.values()].filter(w => !w.plugs), cables = [...wires.values()].filter(w => w.plugs);
   for (const w of all) if (loops(w)) for (const ep of [w.a, w.b]) legs.push(`${ep.board}|${ep.hole}`);
@@ -5549,12 +5556,15 @@ function setSimMode(on) {
   simBtn.querySelector('svg').outerHTML = on ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1"/></svg>' : '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6V2z"/></svg>';
   simBtn.setAttribute('aria-label', on ? 'Stop simulation' : 'Simulate');
   toggleBtn('btn-flow', showFlow);
+  if (on) hushed = false;
   if (on) codePanel?.runAll(); else codePanel?.stopAuto();          // the boards run their code while the circuit is simulated
   runSim();                                        // redraws the status line and the supply screens
   schematic?.render();
   toast(on ? 'Simulation mode: readings are hidden. Click the switches and watch what happens. Esc to stop.' : 'Back to building.', 'good');
 }
 document.getElementById('btn-sim').onclick = () => setSimMode(!simMode);
+document.getElementById('code-run')?.addEventListener('click', () => { hushed = false; }, true);
+inspectorEl.addEventListener('input', () => { hushed = false; }, true);
 document.getElementById('btn-flow').onclick = () => { showFlow = !showFlow; toggleBtn('btn-flow', showFlow); };
 document.getElementById('btn-meters').onclick = () => toggleBtn('btn-meters', !document.body.classList.toggle('hide-meters'));
 document.getElementById('btn-night').onclick = () => { night = !night; toggleBtn('btn-night', night); };
@@ -5940,6 +5950,8 @@ stage = createAnimate({
   resize: resizeView,
   isBoard: isBreadboardType,
   powerWire: w => [w.a, w.b].some(e => e.kind === 'pin' && SOURCES.has(parts.get(e.part)?.type)),
+  /** the wires on a 9 V battery are its own two leads: the robot brings it with them on */
+  leadOf(w) { const end = [w.a, w.b].findIndex(e => e.kind === 'pin' && parts.get(e.part)?.type === 'battery'); return end < 0 ? null : { p: parts.get([w.a, w.b][end].part), end }; },
   title: () => document.getElementById('doc-title')?.value,
   before() {
     if (simMode) setSimMode(false);
@@ -6183,6 +6195,7 @@ const app = {
   isBusy: () => !!(placing || wiringFrom || stage?.on || drag || groupDrag || endDrag || press || rotating) || (schematic?.busy ?? false),
   setReadOnly(on) {
     readOnly = !!on;
+    if (readOnly) { hushed = true; buzz(false); }
     if (readOnly) cancelModes();
     document.body.classList.toggle('readonly', readOnly);
     codePanel?.lock(readOnly);
@@ -6242,7 +6255,6 @@ const app = {
       else setPose(p, snap(x), restY(p, snap(x), snap(z)), snap(z));
     }
     updateAllWires();
-    selHelper?.update();
   },
   commitPart(id) {
     const p = parts.get(id);
@@ -6250,7 +6262,6 @@ const app = {
     const pos = worldPos(p);
     placePart(p, pos.x, pos.z, true);
     updateAllWires();
-    selHelper?.update();
     runSim();
   },
   readings() {
@@ -6402,7 +6413,7 @@ window.addEventListener('pagehide', () => session.flush());
 window.addEventListener('circuitforge:lang', () => { if (booted) runSim(); });
 
 // handy for testing from the browser console
-window.circuitforge = { tutorialState: () => guide, parts, wires, runSim, loadState, serialize, buildFromNetlist, verifyBuild, select, camera, controls, SAMPLE_7SEG, TUTORIALS, frameAll, app, session, codePanel, setSimMode, get peers() { return peers; }, get comments() { return comments; },
+window.circuitforge = { get stage() { return stage; }, get hushed() { return hushed; }, get buzzing() { return !!buzzOsc; }, tutorialState: () => guide, parts, wires, runSim, loadState, serialize, buildFromNetlist, verifyBuild, select, camera, controls, SAMPLE_7SEG, TUTORIALS, frameAll, app, session, codePanel, setSimMode, get peers() { return peers; }, get comments() { return comments; },
   hero: { summary: heroSummary, toggle: heroToggleSwitch, setSim: heroSetSim, resetView: frameHeroView, reset: resetHeroCircuit },
   gallery: { snapshot: snapshotGalleryState } };
 

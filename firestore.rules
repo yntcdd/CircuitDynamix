@@ -57,6 +57,55 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // likes and comments on gallery projects. The projects that come with the app have no circuit document, so they are
+    // listed here: add a new one from web/js/gallery_examples.js to this list, or nobody can like it or comment on it
+    match /gallery/{pid} {
+      function builtIn() {
+        return pid in [
+          'weather-station', 'robot-car', 'led-matrix-pulse', 'mini-voltmeter', 'mini-ammeter', 'touch-lamp',
+          'servo-knob', 'keypad-lock', 'joystick-oled', 'plant-waterer', 'four-bit-adder', 'stepper-turntable',
+          'gas-alarm', 'motor-speed', 'night-light-opamp', 'reaction-timer', 'card-door', 'bench-power',
+          'sound-meter', 'four-digit-runner', 'bluetooth-mood-light', 'pocket-alarm', 'arduino-blink', 'arduino-button',
+          'arduino-pot-dimmer', 'arduino-traffic', 'arduino-buzzer', 'arduino-nano-fade', 'arduino-chaser', 'arduino-night-light',
+          'arduino-temperature', 'arduino-motion-alarm', 'arduino-rgb-mixer', 'arduino-digit-counter', 'timer-555-two-leds', 'timer-555-flasher'
+        ];
+      }
+      function onShow() { return builtIn() || get(circuitRef(pid)).data.published == true; }
+      function mine() { return signedIn() && get(circuitRef(pid)).data.ownerId == request.auth.uid; }
+      function hasAccount() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+      function myLike() { return /databases/$(database)/documents/gallery/$(pid)/likes/$(request.auth.uid); }
+
+      // the like counter of a built-in project moves by one, together with somebody's own like
+      allow read: if true;
+      allow create: if hasAccount() && builtIn()
+        && request.resource.data.keys().hasOnly(['likeCount']) && request.resource.data.likeCount == 1
+        && !exists(myLike()) && existsAfter(myLike());
+      allow update: if hasAccount() && builtIn()
+        && request.resource.data.keys().hasOnly(['likeCount'])
+        && ((request.resource.data.likeCount == resource.data.likeCount + 1 && !exists(myLike()) && existsAfter(myLike()))
+          || (request.resource.data.likeCount == resource.data.likeCount - 1 && exists(myLike()) && !existsAfter(myLike())));
+
+      match /likes/{uid} {
+        allow read: if true;
+        allow create: if hasAccount() && builtIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'at']) && request.resource.data.uid == uid;
+        allow delete: if isSelf(uid);
+      }
+
+      // anyone may read them; writing takes an account. The writer and the owner of the circuit can delete one
+      match /comments/{id} {
+        allow read: if onShow() || mine();
+        allow create: if hasAccount() && onShow()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.at == request.time;
+        allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || mine();
+      }
+    }
+
     match /circuits/{cid} {
       allow read: if resource.data.published == true
         || (signedIn() && (resource.data.ownerId == request.auth.uid
