@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECTS } from './projects.mjs';
+import { reordered } from '../../web/js/schematic/geom.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE = process.env.APP ?? 'http://localhost:8000';
@@ -68,7 +69,7 @@ function layOut(p, PINS) {
       if (used.has(h.key)) problems.push(`${name}.${pin} shares hole ${h.key}`);
       used.add(h.key); where.set(`${name}.${pin}`, h);
     }
-    ids.set(name, id); parts.push({ id: id++, type, x: +x.toFixed(3), z: +z.toFixed(3), rot, props });
+    ids.set(name, id); parts.push({ id: id++, type, x: +x.toFixed(3), z: +z.toFixed(3), rot, props: reordered(type) ? { ...props, pinout: 2 } : props });
   }
   const board = parts.find(q => ids.get(p.off?.find(o => o[0] && q.id === ids.get(o[0]))?.[0]) && p.sketch && /arduino|m2560|leonardo/.test(q.type)) ?? parts.find(q => /arduino|m2560|leonardo|nano|esp|pico/.test(q.type));
   if (p.sketch) board.props = { modes: {}, sketch: p.sketch };
@@ -111,7 +112,7 @@ async function worker(port, jobs) {
     await wait(1500);
     await pg.run("localStorage.setItem('circuitforge.lang', 'en')");
     const types = [...new Set(PROJECTS.flatMap(p => [...(p.on ?? []), ...(p.off ?? [])].map(x => x[1])))];
-    const PINS = await pg.run(`const q = window.circuitforge; q.loadState({ version: 3, parts: ${JSON.stringify(types)}.map((type, i) => ({ id: i + 1, type, x: (i % 8) * 70, z: 300 + Math.floor(i / 8) * 70, rot: 0, props: {} })), wires: [] });
+    const PINS = await pg.run(`const q = window.circuitforge; q.loadState({ version: 3, parts: ${JSON.stringify(types)}.map((type, i) => ({ id: i + 1, type, x: (i % 8) * 70, z: 300 + Math.floor(i / 8) * 70, rot: 0, props: { pinout: 2 } })), wires: [] });
       return Object.fromEntries([...q.parts.values()].map(p => { p.group.updateMatrixWorld(true); const g = p.group.position; return [p.type, Object.fromEntries(Object.entries(p.pins).map(([n, o]) => { const v = o.getWorldPosition(g.clone()); return [n, [+(v.x - g.x).toFixed(2), +(v.z - g.z).toFixed(2)]]; }))]; }))`);
     for (let p; (p = jobs.shift());) {
       const { state, ids, problems } = layOut(p, PINS);

@@ -40,7 +40,7 @@ export const SPECS = {
   inductor: { r: 0.05 },                 // a coil is just a wire at DC
   mosfet: { vth: 2.0, rdsOn: 0.8 },      // N-channel: gate above 2 V closes drain-source
   crystal: { r: 1e9 },                   // open at DC; it matters for timing, not DC levels
-  regulator: { dropout: 1.2, rOut: 0.15, rPass: 0.4 },   // 7805 / LM317 linear regulator
+  regulator: { dropout: 2, rOut: 0.15, rPass: 0.4 },   // 7805 / LM317 linear regulator
   lm358: { gain: 200, rOut: 50, vMin: 3 },                // dual op-amp modelled as a high-gain source
   sensor: { vMin: 3.0, rOut: 200, vOut: 3.3 },            // 3-pin sensor modules: output follows the reading
   relay: { vMin: 3.0, vIn: 2.0, rCoil: 70, rIn: 10000, rOn: 0.1 },   // relay module: 5 V coil driver + changeover contact

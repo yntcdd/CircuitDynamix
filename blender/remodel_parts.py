@@ -551,7 +551,7 @@ def to220(k):
 def chip(k):
     p = part(k)
     n = len(p.pins)
-    label, sub = {"ic14": ("", ""), "ic16": ("", ""), "dff7474": ("SN7474N", "DUAL D FLIP-FLOP"), "adder7483": ("SN7483AN", "4-BIT ADDER"), "l293d": ("L293D", "MOTOR DRIVER"),
+    label, sub = {"ic14": ("", ""), "ic16": ("", ""), "dff7474": ("SN7474N", "DUAL D FLIP-FLOP"), "adder7483": ("SN74LS283N", "4-BIT ADDER"), "l293d": ("L293D", "MOTOR DRIVER"),
                   "timer555": ("NE555P", "TIMER"), "atmega328p": ("ATMEGA328P-PU", "2438  8-BIT AVR"), "lm358": ("LM358P", "DUAL OP-AMP"),
                   "shift595": ("SN74HC595N", "SHIFT REGISTER"), "counter4017": ("CD4017BE", "DECADE COUNTER"), "uln2003": ("ULN2003A", "7 x DARLINGTON")}[k]
     old = k in ("ic14", "ic16")

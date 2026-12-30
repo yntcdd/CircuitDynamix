@@ -69,11 +69,11 @@ const LESSONS = [
     id: 'pushbuttons-buzzers', module: 'Module 1 · The electricity toolkit', minutes: 7,
     title: 'Pushbuttons and buzzers',
     subtitle: 'Momentary switches and turning current into sound.',
-    parts: [{ name: '9 V battery', img: 'battery' }, { name: 'Pushbutton', img: 'pushbutton' }, { name: 'Piezo buzzer', img: 'buzzer' }],
+    parts: [{ name: '9 V battery', img: 'battery' }, { name: 'Pushbutton', img: 'pushbutton' }, { name: 'Active buzzer', img: 'abuzzer' }],
     intro: 'Not every switch stays put. A pushbutton is momentary: it only closes while you hold it. Swap the LED for a buzzer and you have a doorbell.',
     sections: [
       { h: 'Pushbuttons', p: 'A tactile pushbutton has four legs, internally joined in pairs. Side 1 (pins 1a and 1b) is one contact; side 2 (pins 2a and 2b) is the other. Pressing the button bridges side 1 to side 2, and a spring breaks the connection the moment you let go.' },
-      { h: 'Buzzers', p: 'A piezo buzzer has + and − legs like an LED. Current makes its tiny ceramic disc vibrate, pushing air and making sound. It needs a few milliamps, so it is happy running straight from a 9 V battery in a simple circuit.' },
+      { h: 'Buzzers', p: 'An active buzzer has + and − legs like an LED. A small circuit inside makes a disc vibrate, so it beeps as soon as it gets power. Check that yours is rated for 9 V before you use a 9 V battery. A bare piezo buzzer looks almost the same, but it has no circuit inside: on a battery it only clicks, and it needs a board to play notes.' },
     ],
     project: {
       tutorial: 'doorbell', label: 'Build a pushbutton doorbell',
@@ -447,7 +447,7 @@ function renderLesson(scrollToTop = false) {
   const done = isDone(l.id);
   const ans = state.answers[l.id];
   const answered = ans !== undefined;
-  const partsHtml = l.parts.map(p => `<span class="part-chip"><img src="assets/thumbs/${p.img}.png?v=6" alt="" loading="lazy"><span>${esc(p.name)}</span></span>`).join('');
+  const partsHtml = l.parts.map(p => `<span class="part-chip"><img src="assets/thumbs/${p.img}.png?v=7" alt="" loading="lazy"><span>${esc(p.name)}</span></span>`).join('');
   const sectionsHtml = l.sections.map(s => `<div class="lsn-section"><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p></div>`).join('');
   const q = l.quiz;
   const optionsHtml = q.options.map((opt, i) => {

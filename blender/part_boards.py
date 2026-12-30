@@ -79,7 +79,7 @@ BOARDS["bmp280"] = small(3.8, 3.2, "purple", P("VCC GND SDA SCL", -1.5), [
 BOARDS["captouch"] = small(4.8, 4.0, "red", P("VCC GND SIG", -1), [
     ("soic", 1.5, 1.05, 0, dict(n=6, w=0.55, d=0.62)), ("led", -1.45, 1.35, 0, dict(c="red")), ("c", 0.35, 1.35, 0, {}), ("r", -0.35, 0.95, 0, {})],
     [("TOUCH", 0, -1.78, 0.24)], art="touch")
-BOARDS["dht11"] = small(5.4, 3.6, "blue", P("VCC GND DATA", -1), [
+BOARDS["dht11"] = small(5.4, 3.6, "blue", P("VCC DATA GND", -1), [
     ("r", -1.55, 1.05, 0, {}), ("c", 1.55, 1.05, 0, {}), ("led", 0.0, 1.35, 0, dict(c="red"))],
     [("DHT11", -1.95, -0.15, 0.3)])
 BOARDS["ds3231"] = small(5.9, 4.5, "navy", P("32K SQW SCL SDA VCC GND", -2.5), [
@@ -91,7 +91,7 @@ BOARDS["hall"] = small(4.4, 3.6, "blue", P("VCC GND OUT", -1), [
 BOARDS["hc05"] = small(6.3, 3.8, "blue", P("VCC GND TXD RXD STATE EN", -2.5), [
     ("castle", -0.45, -0.98, 90, dict(n=12, w=1.3, d=4.0)), ("led", 2.45, -0.8, 90, dict(c="red")), ("sot23", 2.45, 1.2, 0, {}),
     ("c", 1.45, 1.25, 0, {}), ("r", -1.4, 1.25, 0, {}), ("tact", -2.5, 1.2, 0, dict(s=0.7))], [("HC-05", 0.1, 1.3, 0.32)])
-BOARDS["hcsr501"] = small(4.9, 5.2, "green", P("VCC GND OUT", -1), [
+BOARDS["hcsr501"] = small(4.9, 5.2, "green", P("VCC OUT GND", -1), [
     ("trim", -1.35, 1.75, 0, dict(c="orange")), ("trim", 0.0, 1.75, 0, dict(c="orange")), ("ecap", 1.45, 1.6, 0, dict(r=0.42, h=0.9)),
     ("sot23", -2.0, 0.95, 0, {}), ("r", 2.0, 0.55, 90, {})], [("HC-SR501", 0, 1.05, 0.26)])
 BOARDS["ir"] = small(4.6, 3.6, "blue", P("VCC GND OUT", -1), [
@@ -109,7 +109,7 @@ BOARDS["nrf24"] = small(7.72, 4.0, "black", P("GND VCC CE CSN SCK MOSI MISO IRQ"
     ("qfp", -0.9, -1.0, 0, dict(n=5, s=0.95, t="nRF24L01")), ("xtal", -2.6, -1.0, 0, dict(w=1.3)), ("c", 0.35, -0.75, 90, {}), ("c", 0.95, -1.1, 0, {}),
     ("c", 0.35, -1.5, 0, {}), ("r", -1.3, 1.2, 0, {}), ("c", 1.3, 1.2, 0, {})], [("nRF24L01+", 0, 1.62, 0.26)], art="antenna",
     ant=(1.55, -1.65, 3.5, -0.55))
-BOARDS["pir"] = small(4.9, 5.2, "green", P("VCC GND OUT", -1), [
+BOARDS["pir"] = small(4.9, 5.2, "green", P("VCC OUT GND", -1), [
     ("soic", -1.3, 1.6, 90, dict(n=16, w=0.7, d=1.4, t="BISS0001")), ("ecap", 1.6, 1.55, 0, dict(r=0.42, h=0.85)), ("r", 0.35, 1.5, 90, {})],
     [("PIR", 0, 2.15, 0.28)])
 BOARDS["relay"] = small(8.6, 5.9, "blue", [], [
@@ -129,7 +129,7 @@ BOARDS["sound"] = small(4.9, 3.9, "red", P("VCC GND OUT", -1), [
 BOARDS["soil"] = small(4.9, 3.4, "blue", P("VCC GND SIG", -1), [
     ("sot23", 0.75, 1.1, 0, {}), ("r", -0.55, 1.1, 0, {}), ("led", -1.6, 1.0, 90, dict(c="red")), ("r", 1.6, 1.0, 90, {})],
     [("SOIL MOISTURE", 0, -0.72, 0.26)])
-BOARDS["dht22"] = small(5.4, 3.6, "white", P("VCC GND DATA", -1), [
+BOARDS["dht22"] = small(5.4, 3.6, "white", P("VCC DATA GND", -1), [
     ("r", -1.55, 1.05, 0, {}), ("c", 1.55, 1.05, 0, {})], [])
 BOARDS["flame"] = small(5.0, 4.2, "red", P("VCC GND DO AO", -1.5), [
     ("soic", -0.4, 1.35, 90, dict(n=8, w=0.62, d=0.8, t="LM393")), ("trim", 1.45, 1.3, 0, {}), ("led", -1.8, 1.4, 90, dict(c="red")),

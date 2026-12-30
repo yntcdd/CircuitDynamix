@@ -36,7 +36,7 @@ const PIN_ALIASES = {
 PIN_ALIASES.supply = PIN_ALIASES.battery;
 PIN_ALIASES.isource = { ...PIN_ALIASES.battery, out: 'pos', in: 'neg', 'v+': 'pos', 'v-': 'neg' };
 PIN_ALIASES.capacitor = { ...PIN_ALIASES.battery, a: 'pos', b: 'neg' };
-PIN_ALIASES.buzzer = PIN_ALIASES.capacitor;
+PIN_ALIASES.abuzzer = PIN_ALIASES.capacitor;
 PIN_ALIASES.diode = PIN_ALIASES.led;
 PIN_ALIASES.pushbutton = { 1: '1a', 2: '2a', 3: '1b', 4: '2b', '1a': '1a', '1b': '1b', '2a': '2a', '2b': '2b', a: '1a', b: '2a' };
 PIN_ALIASES.pot = { 1: 'end1', 2: 'wiper', 3: 'end2', end1: 'end1', wiper: 'wiper', w: 'wiper', end2: 'end2', a: 'end1', b: 'end2' };
@@ -48,7 +48,7 @@ function typeOf(c) {
   return {
     resistor: 'resistor', led: 'led', switch: 'switch', seven_segment: 'sevenseg', battery: 'battery', power_supply: 'supply',
     voltage_source: 'supply', current_source: 'isource', capacitor: 'capacitor', diode: 'diode', pushbutton: 'pushbutton',
-    potentiometer: 'pot', buzzer: 'buzzer',
+    potentiometer: 'pot', buzzer: 'abuzzer',
   }[c.kind] ?? null;
 }
 function normPin(type, raw) {
@@ -292,7 +292,7 @@ export function autobuild(netlist, layout, opts = {}) {
     switch: { offsets: [['left', 0], ['common', 1], ['right', 2]], span: 3, near: true, centre: 1 },
     diode: { offsets: [['anode', 0], ['cathode', 4]], span: 5, centre: 2 },
     capacitor: { offsets: [['neg', 0], ['pos', 1]], span: 2, centre: 0.5 },
-    buzzer: { offsets: [['neg', 0], ['pos', 3]], span: 4, centre: 1.5 },
+    abuzzer: { offsets: [['neg', 0], ['pos', 3]], span: 4, centre: 1.5 },
     pot: { offsets: [['end1', 0], ['wiper', 1], ['end2', 2]], span: 3, near: true, centre: 1, dz: -1 },
     led: { offsets: [['cathode', 0], ['anode', 1]], span: 2, centre: 0.5 },
     resistor: { offsets: [['p1', 0], ['p2', 4]], span: 5, centre: 2 },
@@ -357,7 +357,7 @@ export function autobuild(netlist, layout, opts = {}) {
   const BOARD_COST = opts.boardCost ?? 700;
   const WIRE_COST = opts.wireCost ?? 12;              // every jumper is a thing to plug in, however short
   // measured from the 3D models: half a body's length along its row and half its width across it (hole spacings)
-  const FOOT = { resistor: [2.4, 0.55], diode: [2.4, 0.52], led: [1.15, 1.15], capacitor: [1.05, 1.13], switch: [1.75, 0.75], pot: [1.9, 2.2], buzzer: [2.35, 2.35] };
+  const FOOT = { resistor: [2.4, 0.55], diode: [2.4, 0.52], led: [1.15, 1.15], capacitor: [1.05, 1.13], switch: [1.75, 0.75], pot: [1.9, 2.2], abuzzer: [2.35, 2.35] };
   function attempt(rng, jitter, forced = new Map(), spread = false, routeSeed = 0) {
     const choice = new Map();                      // comp id -> where it went (for the improvement step)
     const boards = [];

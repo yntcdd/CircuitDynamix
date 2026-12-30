@@ -124,7 +124,7 @@ function makeHost(rt) {
   const chCase = up => c => { const s = String.fromCharCode(c); return (up ? s.toUpperCase() : s.toLowerCase()).charCodeAt(0); };
   const P = p => rt.pinName(p);
   const inputPin = p => { const n = P(p); return rt.has(n) ? n : null; };
-  let bits = 10; const ledc = {};
+  let bits = 10; const ledc = {}, hums = new Set();      // hums: pins busy with analogWrite
 
   const H = {
     line: 0,
@@ -170,6 +170,7 @@ function makeHost(rt) {
     },
     digitalWrite(pin, v) {
       const p = P(pin);
+      if (hums.delete(p)) rt.onTone?.(p, null);
       if (rt.out.has(p)) { rt.set(p, v ? 'H' : 'L'); return; }
       // a pin that is still an input: HIGH only switches its weak pull-up on, as on the real board
       if (v && rt.modes[p] !== 'P' && rt.pins.includes(p)) rt.note(`Pin ${p.toUpperCase().replace('D', '')} is not an output yet. Add pinMode(${p.toUpperCase().replace('D', '')}, OUTPUT); to setup().`, `out ${p}`);
@@ -178,7 +179,11 @@ function makeHost(rt) {
     digitalRead: pin => { const p = inputPin(pin); return p ? rt.level(p) : 0; },
     analogRead: pin => { const p = rt.pinName(pin, true); return Math.round(clamp(rt.volts(p) / 5, 0, 1) * (2 ** bits - 1)); },
     analogReadResolution: b => { bits = clamp(num(b, 10), 1, 16); }, analogReference() { },
-    analogWrite: (pin, v) => rt.drive(pin, 'H', Math.round(clamp(num(v), 0, 255))),
+    analogWrite(pin, v) {
+      const p = P(pin), n = Math.round(clamp(num(v), 0, 255)), hum = n > 0 && n < 255;
+      if (hum !== hums.has(p)) { if (hum) hums.add(p); else hums.delete(p); rt.onTone?.(p, hum ? 490 : null); }      // PWM is a fast blink: a speaker hums with it
+      rt.drive(pin, 'H', n);
+    },
     tone(pin, f, ms) { const id = (H.tones = (H.tones ?? 0) + 1); rt.onTone?.(P(pin), num(f)); rt.drive(pin, 'H'); if (ms) setTimeout(() => { if (rt.running && H.tones === id) { rt.onTone?.(P(pin), null); rt.drive(pin, 'L'); } }, ms); },
     noTone: pin => { H.tones = (H.tones ?? 0) + 1; rt.onTone?.(P(pin), null); rt.drive(pin, 'L'); },
     shiftOut(data, clk, order, v) { for (let i = 0; i < 8; i++) { H.digitalWrite(data, (v >> (order ? 7 - i : i)) & 1); H.digitalWrite(clk, 1); H.digitalWrite(clk, 0); } },

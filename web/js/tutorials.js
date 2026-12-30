@@ -58,13 +58,13 @@ export const TUTORIALS = [
     level: 'Beginner',
     minutes: 8,
     about: 'Swap the LED for a buzzer and the slide switch for a pushbutton. Hold the button down to hear the beep.',
-    parts: ['9 V battery', 'Pushbutton', 'Piezo buzzer'],
+    parts: ['9 V battery', 'Pushbutton', 'Active buzzer'],
     state: () => ({
       version: 3,
       parts: [
         battery(1, -30),
         { id: 2, type: 'pushbutton', x: -12, z: 0, rot: 0 },
-        { id: 3, type: 'buzzer', x: 6, z: 0, rot: 0 },
+        { id: 3, type: 'abuzzer', x: 6, z: 0, rot: 0 },
       ],
       wires: [
         { id: 10, a: pin(1, 'pos'), b: pin(2, '1a'), color: RED },
@@ -120,13 +120,13 @@ export const TUTORIALS = [
     title: 'Beep a buzzer from the Arduino',
     level: 'Intermediate',
     minutes: 8,
-    about: 'Drive a piezo buzzer straight from a digital pin. A pin set HIGH is a tiny 5 V power socket.',
-    parts: ['Arduino Uno', 'Piezo buzzer'],
+    about: 'Drive a small active buzzer from a digital pin. A pin set HIGH is a tiny 5 V power socket.',
+    parts: ['Arduino Uno', 'Active buzzer'],
     state: () => ({
       version: 3,
       parts: [
         { id: 1, type: 'arduino', x: -8, z: 6, rot: 0, props: { modes: {} } },
-        { id: 2, type: 'buzzer', x: 14, z: 0, rot: 0 },
+        { id: 2, type: 'abuzzer', x: 14, z: 0, rot: 0 },
       ],
       wires: [
         { id: 10, a: pin(1, 'd8'), b: pin(2, 'pos'), color: RED },

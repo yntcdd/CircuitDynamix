@@ -452,7 +452,7 @@ void loop() {
   },
   {
     id: 'four-bit-adder', title: '4-bit adding machine', category: 'Digital Logic',
-    about: 'Set two numbers from 0 to 15 with the switch box and a 7483 chip adds them. Five LEDs show the answer in binary: 1, 2, 4, 8 and 16. It starts with 5 + 6. Click a lever to change a number.',
+    about: 'Set two numbers from 0 to 15 with the switch box and a 74LS283 chip adds them. Five LEDs show the answer in binary: 1, 2, 4, 8 and 16. It starts with 5 + 6. Click a lever to change a number.',
     base: 'breadboard',
     off: [['psu', 'supply', -44, 0, 0, { volts: 5 }]],
     on: [['sw', 'dipswitch8', 'e', 8, 0, { on: [true, false, true, false, false, true, true, false] }], ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => ['p' + k, 'resistor', 'Nn', k === 4 ? 29 : 8 + k, 1, { ohms: 10000 }]),

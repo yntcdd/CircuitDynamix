@@ -21,7 +21,7 @@ import { createShell } from './platform/shell.js';
 import { readCircuitFile, cleanComments } from './platform/circuit.js';
 import { cornerPicker, findPage, looksLikePhoto, scan, toCanvas } from './photo-scan.js';
 import { createSchematicView } from './schematic/view.js';
-import { initGeom } from './schematic/geom.js';
+import { initGeom, oldSpots, reordered } from './schematic/geom.js';
 import { startI18n, t } from './i18n.js';
 import { TUTORIALS } from './tutorials.js';
 import { PINOUT } from './pinouts.js';
@@ -704,10 +704,12 @@ function setTip(part, tip) {
 }
 // ---- the legs of an LED: each can stand in another hole, and be bent on the way there, as far as its wire is long
 /** where a leg stands and how it is bent, in the LED's own space: { x, z, bend: [x, y, z] | null } */
-const legAt = (part, pin) => { const l = LED_LEGS[part.type][pin], m = part.props.legs?.[pin]; return { x: l.x + (m?.dx ?? 0), z: m?.dz ?? 0, bend: m?.bend ?? null }; };
+/** the leg that belongs to a pin (a circuit from before the pins were put in their real order keeps the old one) */
+const legOf = (part, pin) => LED_LEGS[part.type][oldSpots(part)?.[pin] ?? pin];
+const legAt = (part, pin) => { const l = legOf(part, pin), m = part.props.legs?.[pin]; return { x: l.x + (m?.dx ?? 0), z: m?.dz ?? 0, bend: m?.bend ?? null }; };
 /** keep a new place for a leg; a leg back in its own place, not bent, needs no note */
 function setLeg(part, pin, { x, z, bend }) {
-  const legs = { ...part.props.legs }, dx = x - LED_LEGS[part.type][pin].x;
+  const legs = { ...part.props.legs }, dx = x - legOf(part, pin).x;
   if (dx || z || bend) legs[pin] = { ...(dx || z ? { dx, dz: z } : {}), ...(bend ? { bend: bend.map(v => +v.toFixed(2)) } : {}) };
   else delete legs[pin];
   if (Object.keys(legs).length) part.props.legs = legs; else delete part.props.legs;
@@ -719,7 +721,8 @@ function cleanLegs(part) {
   delete part.props.legs;
   if (!raw || typeof raw !== 'object') return;
   const num = v => (Number.isFinite(v) ? v : 0);
-  for (const [pin, leg] of Object.entries(LED_LEGS[part.type])) {
+  for (const pin of Object.keys(LED_LEGS[part.type])) {
+    const leg = legOf(part, pin);
     const m = raw[pin];
     if (!m || typeof m !== 'object') continue;
     const x = leg.x + Math.round(num(m.dx) * 2) / 2, z = Math.round(num(m.dz) * 2) / 2;
@@ -732,7 +735,7 @@ function bendLegs(part) {
   if (!part.legs) return;
   const inBoard = part.mount != null;
   for (const [pin, mesh] of Object.entries(part.legs)) {
-    const leg = LED_LEGS[part.type][pin], at = legAt(part, pin), look = JSON.stringify([inBoard, at]);
+    const leg = legOf(part, pin), at = legAt(part, pin), look = JSON.stringify([inBoard, at]);
     if (mesh.userData.look === look) continue;
     mesh.userData.look = look;
     if (mesh.userData.own) mesh.geometry.dispose();
@@ -746,7 +749,7 @@ function bendLegs(part) {
 function legMiddle(part, pin) {
   const at = legAt(part, pin);
   if (at.bend) return new THREE.Vector3(...at.bend);
-  const leg = LED_LEGS[part.type][pin];
+  const leg = legOf(part, pin);
   return new THREE.Vector3(...legHalf(leg, at.x, at.z));
 }
 
@@ -763,6 +766,7 @@ function createPart(type, opts = {}) {
     props: { ...defaultProps(type), ...(opts.props ?? {}) }, burnt: !!opts.burnt, why: opts.why, sch: opts.sch ?? null, comments: cleanComments(opts.comments),
     brightness: 0, heat: 0, lensMats: [], bands: [], reading: null, segMats: {}, segGlow: {},
   };
+  if (!opts.props && reordered(type)) part.props.pinout = 2;      // built in the pin order of the real part
   // circuit files come from other people; keep the one prop the UI iterates a real array
   if (isDip(type)) {
     const want = DIP_LEVERS[type];
@@ -806,6 +810,11 @@ function createPart(type, opts = {}) {
     if (o.userData.role === 'horn') { part.horn = o; part.hornAngle = 0; }
     if (MORE[type] && ['can', 'magnet', 'flap'].includes(o.userData.role)) (part.moving ??= {})[o.userData.role] = o;
   });
+  const spots = oldSpots(part);
+  if (spots) for (const [kind, at] of [['pin', part.pins], ['leg', part.legs]]) {
+    const was = { ...at };
+    if (at) for (const n in spots) { at[n] = was[spots[n]]; at[n].userData[kind] = n; }
+  }
 
   if (type === 'stepper') {                            // a turntable with a white mark on the shaft, so its steps can be seen
     const plate = part.plate = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.16, 40), new THREE.MeshStandardMaterial({ color: '#ff8a1f', roughness: 0.5 }));
@@ -1930,7 +1939,7 @@ const MOD_CFG = {
   rfid: { pins: ['vcc', 'gnd', 'sda', 'sck', 'mosi', 'miso', 'irq', 'rst'], read: (v, p) => ({ card: !!p.props.card }), outputs: (p, s) => ({ irq: s.card ? 0.05 : 3.3 }) },
   hcsr501: { pins: ['vcc', 'gnd', 'out'], read: (v, p) => ({ motion: !!p.props.motion }), outputs: (p, s) => ({ out: s.motion ? 3.3 : 0.05 }) },
   hc05: { pins: ['vcc', 'gnd', 'txd', 'rxd', 'state', 'en'], read: (v, p) => ({ connected: !!p.props.connected }), outputs: (p, s) => ({ txd: 3.3, state: s.connected ? 3.3 : 0.05 }) },
-  nrf24: { pins: ['gnd', 'vcc', 'ce', 'csn', 'sck', 'mosi', 'miso', 'irq'], read: (v, p) => ({ link: !!p.props.link }), outputs: (p, s) => ({ irq: s.link ? 3.3 : 0.05 }) },
+  nrf24: { pins: ['gnd', 'vcc', 'ce', 'csn', 'sck', 'mosi', 'miso', 'irq'], read: (v, p) => ({ link: !!p.props.link }), outputs: (p, s) => ({ irq: s.link ? 0.05 : 3.3 }) },
   ds3231: { pins: ['32k', 'sqw', 'scl', 'sda', 'vcc', 'gnd'], read: (v, p) => ({ time: String(p.props.time ?? '12:00') }), outputs: (p, s) => ({ sqw: 3.3, '32k': 3.3 }) },
   microsd: { pins: ['vcc', 'gnd', 'cs', 'mosi', 'clk', 'miso'], read: (v, p) => ({ card: !!p.props.card }) },
 };
@@ -2052,19 +2061,19 @@ function extraInspector(p, r, row) {
   if (t === 'atmega328p') return row('Supply (pin 7–8)', r.powered ? fmtV(r.voltage ?? 0) : 'Off') + row('GND pins', '8, 22') + `<p class="note">The <b>ATmega328P</b> is the 28-pin microcontroller chip at the heart of the Arduino Uno. It needs about 5 V between VCC (pin 7) and GND (pin 8). Its I/O pins belong to ports B, C and D; flashing a program onto it is what the Arduino IDE does for the Uno board.</p>`;
   if (['miniboard','halfboard','solderboard','perfboard','protoboard','jumpers','bbps','barreljack','transformer'].includes(t)) return boardNote(p);
   if (t === 'hcsr04') return slider('distance', 'Distance to object', ' cm', 2, 400, p.props.distance ?? 50) + row('Supply', r.powered ? 'On' : 'Off (needs 3 V+)') + row('TRIG input', fmtV(r.trig ?? 0)) + row('ECHO output', `${(r.outs?.echo ?? 0) > 1.5 ? 'HIGH' : 'LOW'} · ${fmtV(r.outs?.echo ?? 0)}`) + `<p class="note">The <b>HC-SR04</b> sends a 40 kHz ultrasonic ping from its left cylinder when <b>TRIG</b> goes HIGH, then holds <b>ECHO</b> HIGH for a time proportional to the distance. Here ECHO goes HIGH whenever TRIG is high while powered, and the distance slider shows the object's range.</p>`;
-  if (t === 'dht11') return slider('temp', 'Temperature', ' °C', 0, 50, p.props.temp ?? 24) + slider('humidity', 'Humidity', ' %', 20, 95, p.props.humidity ?? 50) + row('Supply', r.powered ? 'On' : 'Off') + row('DATA voltage', fmtV(r.outs?.out ?? 0)) + `<p class="note">A <b>DHT11</b> measures temperature and humidity. In real life it sends a digital pulse train on its DATA pin; this simulator represents the DATA pin as an analog voltage that rises with temperature so you can wire it to comparators and pins.</p>`;
+  if (t === 'dht11') return slider('temp', 'Temperature', ' °C', 0, 50, p.props.temp ?? 24) + slider('humidity', 'Humidity', ' %', 20, 95, p.props.humidity ?? 50) + row('Supply', r.powered ? 'On' : 'Off') + row('DATA voltage', fmtV(r.outs?.out ?? 0)) + `<p class="note">A <b>DHT11</b> measures temperature and humidity. In real life it sends a digital pulse train on its DATA pin; this simulator represents the DATA pin as an analog voltage that rises with temperature so you can wire it to comparators and pins. The pin order differs between modules, so follow the letters printed on yours.</p>`;
   if (t === 'ds18b20') return slider('temp', 'Temperature', ' °C', -10, 85, p.props.temp ?? 25) + row('Supply', r.powered ? 'On' : 'Off') + row('OUT voltage', fmtV(r.outs?.out ?? 0)) + `<p class="note">The <b>DS18B20</b> is a digital thermometer (1-Wire bus, −55 to +125 °C, 0.5 °C steps). Its OUT voltage here maps −10 °C to 0 V and +85 °C to 3.3 V so you can feed it into an analog input or comparator.</p>`;
   if (t === 'bmp280') return slider('pressure', 'Pressure', ' hPa', 900, 1100, p.props.pressure ?? 1013) + row('Supply', r.powered ? 'On' : 'Off (needs 3 V+)') + row('Reading', `${p.props.pressure ?? 1013} hPa`) + `<p class="note">The <b>BMP280</b> measures barometric pressure over I²C (SDA/SCL). Sea-level pressure is about 1013 hPa; higher pressure usually means fair weather, lower pressure means storms.</p>`;
   if (t === 'rotaryencoder') return `<div class="label">Quadrature step (turn the knob)</div><div class="chips">${[0,1,2,3].map(n => `<button class="chip ${(r.turn ?? 0) === n ? 'sel' : ''}" data-enc="${n}">${n}</button>`).join('')}</div>` + `<div class="label">Push switch</div>` + boolChip('pressed', 'pressed', 'Pressed', 'Released') + row('Supply', r.powered ? 'On' : 'Off') + row('CLK / DT', `${fmtV(r.outs?.clk ?? 0)} / ${fmtV(r.outs?.dt ?? 0)}`) + row('SW', `${(r.outs?.sw ?? 0) < 1.5 ? 'LOW · pressed' : 'HIGH'}`) + `<p class="note">A <b>rotary encoder</b> outputs two square waves (CLK and DT) 90° out of phase as you turn it. By checking which changes first, a microcontroller knows the direction. The push switch (SW) is active low.</p>`;
   if (t === 'joystick') return slider('x', 'X axis', '%', 0, 100, p.props.x ?? 50) + slider('y', 'Y axis', '%', 0, 100, p.props.y ?? 50) + `<div class="label">Push switch</div>` + boolChip('pressed', 'pressed', 'Pressed', 'Released') + row('Supply', r.powered ? 'On' : 'Off') + row('VRX / VRY', `${fmtV(r.outs?.vrx ?? 0)} / ${fmtV(r.outs?.vry ?? 0)}`) + row('SW', `${(r.outs?.sw ?? 0) < 1.5 ? 'LOW · pressed' : 'HIGH'}`) + `<p class="note">The <b>joystick module</b> is two potentiometers (X and Y) plus a push switch. At rest each axis outputs half the supply (~1.65 V); moving the stick swings VRX or VRY toward 0 V or 3.3 V.</p>`;
-  if (t === 'rfid') return `<div class="label">RFID card</div>` + boolChip('card', 'card', 'Card present', 'No card') + row('Supply (3.3 V)', r.powered ? 'On' : 'Off (needs 3 V+)') + row('IRQ', `${(r.outs?.irq ?? 0) < 1.5 ? 'LOW · card read' : 'HIGH'}`) + `<p class="note">The <b>RC522</b> reads 13.56 MHz RFID tags and talks over SPI (SDA/SCK/MOSI/MISO). When a tag comes close it pulls <b>IRQ</b> LOW and sends its ID. It needs 3.3 V power.</p>`;
+  if (t === 'rfid') return `<div class="label">RFID card</div>` + boolChip('card', 'card', 'Card present', 'No card') + row('Supply (3.3 V)', r.powered ? 'On' : 'Off (needs 3 V+)') + row('IRQ', r.powered ? ((r.outs?.irq ?? 0) < 1.5 ? 'LOW · card read' : 'HIGH') : '–') + `<p class="note">The <b>RC522</b> reads 13.56 MHz RFID tags and talks over SPI (SDA/SCK/MOSI/MISO). It needs 3.3 V power. Here <b>IRQ</b> goes LOW as soon as a card is close, to keep things simple. A real one stays silent until a sketch sets it up over SPI and asks it to look for cards.</p>`;
   if (t === 'hcsr501') return `<div class="label">Sensing</div>` + boolChip('motion', 'motion', 'Motion detected', 'No motion') + row('Supply', r.powered ? 'On' : 'Off') + row('OUT', `${(r.outs?.out ?? 0) > 1.5 ? 'HIGH · motion' : 'LOW · clear'}`) + `<p class="note">The <b>HC-SR501</b> is a PIR motion module with a large white Fresnel dome, adjustable sensitivity and delay pots. Its output goes <b>HIGH (3.3 V)</b> while it sees warm motion.</p>`;
   if (t === 'hc05') return `<div class="label">Bluetooth link</div>` + boolChip('connected', 'connected', 'Paired', 'Not paired') + row('Supply', r.powered ? 'On' : 'Off') + row('TXD / STATE', `${fmtV(r.outs?.txd ?? 0)} / ${fmtV(r.outs?.state ?? 0)}`) + `<p class="note">The <b>HC-05</b> is a serial Bluetooth module: it bridges UART (TXD/RXD) to a wireless link. STATE goes HIGH when another device is paired.</p>`;
-  if (t === 'nrf24') return `<div class="label">Radio link</div>` + boolChip('link', 'link', 'Linked', 'No link') + row('Supply', r.powered ? 'On' : 'Off') + row('IRQ', `${(r.outs?.irq ?? 0) > 1.5 ? 'HIGH · data ready' : 'LOW'}`) + `<p class="note">The <b>NRF24L01</b> is a 2.4 GHz SPI radio transceiver for short-range wireless links between boards. IRQ goes HIGH here when its link is up.</p>`;
+  if (t === 'nrf24') return `<div class="label">Radio link</div>` + boolChip('link', 'link', 'Linked', 'No link') + row('Supply', r.powered ? 'On' : 'Off') + row('IRQ', r.powered ? ((r.outs?.irq ?? 0) < 1.5 ? 'LOW · event' : 'HIGH · nothing new') : '–') + `<p class="note">The <b>NRF24L01</b> is a 2.4 GHz radio for short links between boards. Its <b>IRQ</b> pin rests HIGH and goes <b>LOW</b> for an event, such as a message that arrived. A real one does this only after a sketch has set it up over SPI. This editor sends no messages, so here IRQ is LOW while you choose Linked.</p>`;
   if (t === 'ds3231') return `<div class="label">Time</div><div class="chips"><input data-textprop="time" maxlength="8" value="${esc(String(p.props.time ?? '12:00'))}" style="width:90px"></div>` + row('Supply', r.powered ? 'On' : 'Off') + row('SQW / 32K', `${fmtV(r.outs?.sqw ?? 0)} / ${fmtV(r.outs?.['32k'] ?? 0)}`) + `<p class="note">The <b>DS3231</b> is a temperature-compensated real-time clock with a coin-cell backup. It talks I²C (SDA/SCL) and can output a 1 Hz square wave on SQW and a 32.768 kHz clock on 32K.</p>`;
   if (t === 'microsd') return `<div class="label">Card</div>` + boolChip('card', 'card', 'Card inserted', 'No card') + row('Supply', r.powered ? 'On' : 'Off') + `<p class="note">A <b>MicroSD card module</b> lets a microcontroller read and write files over SPI (CS, MOSI, CLK, MISO). It needs 3.3 V on its logic pins.</p>`;
   if (DISPLAY_TYPES.has(t)) {
-    return `<div class="label">Text to show</div><div class="chips"><input data-textprop="text" maxlength="60" value="${esc(String(p.props.text ?? ''))}" style="width:100%"></div>` + row('Supply', r.powered ? 'On' : 'Off (needs 3 V+)') + row('Interface', 'I²C · SDA / SCL') + `<p class="note">This <b>${esc(INFO[t].name)}</b> turns on when powered through VCC and GND and shows the text above on its screen. Real modules receive their pixels over I²C/SPI from a microcontroller; edit the text here to preview what the display would show.</p>`;
+    return `<div class="label">Text to show</div><div class="chips"><input data-textprop="text" maxlength="60" value="${esc(String(p.props.text ?? ''))}" style="width:100%"></div>` + row('Supply', r.powered ? 'On' : 'Off (needs 3 V+)') + row('Interface', /^(tft|nokia|epaper)/.test(t) ? 'SPI on a real one' : 'I²C · SDA / SCL') + `<p class="note">This <b>${esc(INFO[t].name)}</b> turns on when powered through VCC and GND and shows the text above on its screen. Real modules receive their pixels over I²C/SPI from a microcontroller; edit the text here to preview what the display would show.</p>`;
   }
   if (t === 'seg4') {
     const digits = (r.digits ?? []).map(d => d || ' ').join(' ');
@@ -2077,10 +2086,10 @@ function extraInspector(p, r, row) {
     return row('Supply (pin 8)', r.powered ? fmtV(r.vcc ?? 0) : 'Off') + row('Output (pin 3)', r.high ? 'HIGH' : 'LOW') + row('Output voltage', fmtV(r.voltage ?? 0)) + row('Trigger / Threshold', `${fmtV(r.trig ?? 0)} / ${fmtV(r.thresh ?? 0)}`) + row('Discharge (pin 7)', r.high ? 'Open' : 'Pulling to GND') + `<p class="note">The <b>555 timer</b> compares its TRIGGER and THRESHOLD pins with 1/3 and 2/3 of its supply. A LOW on TRIG sets the output HIGH; when THRESHOLD rises above 2/3 VCC the output goes LOW and the open-collector DISCHARGE pin pulls to ground. Reset (pin 4) active LOW forces the output LOW. In this static simulator it works as a latching threshold detector — add an RC network to build real flashers and one-shots.</p>`;
   }
   if (t === 'dff7474') {
-    return row('Supply (pin 14)', r.powered ? fmtV(r.vcc ?? 0) : 'Off') + row('Flip-flop 1', `D = ${r.d1 ? 1 : 0} · CLK = ${r.clk1 ? 1 : 0} · Q = ${r.q1 ? 1 : 0}`) + row('Flip-flop 2', `D = ${r.d2 ? 1 : 0} · CLK = ${r.clk2 ? 1 : 0} · Q = ${r.q2 ? 1 : 0}`) + `<p class="note">The <b>7474</b> holds two D-type flip-flops. It stores the value on D: when the clock is HIGH the stored bit follows D, and when the clock goes LOW the value is frozen on Q (with Q̄ always inverted). Active-low PRESET sets Q = 1 and active-low CLEAR resets Q = 0. This simulator uses a level-sensitive model so you can watch bits being captured.</p>`;
+    return row('Supply (pin 14)', r.powered ? fmtV(r.vcc ?? 0) : 'Off') + row('Flip-flop 1', `D = ${r.d1 ? 1 : 0} · CLK = ${r.clk1 ? 1 : 0} · Q = ${r.q1 ? 1 : 0}`) + row('Flip-flop 2', `D = ${r.d2 ? 1 : 0} · CLK = ${r.clk2 ? 1 : 0} · Q = ${r.q2 ? 1 : 0}`) + `<p class="note">The <b>7474</b> holds two D-type flip-flops. At the moment the clock goes from LOW to HIGH, it copies D to Q. The rest of the time Q keeps its value, whatever D does, and Q̄ is always the opposite. A LOW on PRESET sets Q to 1, and a LOW on CLEAR sets it to 0.</p>`;
   }
   if (t === 'adder7483') {
-    return row('Supply (pin 16)', r.powered ? fmtV(r.vcc ?? 0) : 'Off') + row('Inputs A / B', `${r.a ?? 0} + ${r.b ?? 0} + carry ${r.cin ?? 0}`) + row('Result', `${r.sum ?? 0} (C4 = ${r.cout ?? 0})`) + `<p class="note">The <b>7483 / 74LS283</b> adds two 4-bit binary numbers A and B plus carry-in C0 and outputs the 4-bit sum S1–S4 and carry-out C4. Pin numbers follow the 74LS283: A1–A4 = 5, 3, 14, 12; B1–B4 = 6, 2, 15, 11; C0 = 7; S1–S4 = 4, 1, 13, 10; C4 = 9.</p>`;
+    return row('Supply (pin 16)', r.powered ? fmtV(r.vcc ?? 0) : 'Off') + row('Inputs A / B', `${r.a ?? 0} + ${r.b ?? 0} + carry ${r.cin ?? 0}`) + row('Result', `${r.sum ?? 0} (C4 = ${r.cout ?? 0})`) + `<p class="note">The <b>74LS283</b> adds two 4-bit binary numbers A and B plus carry-in C0 and outputs the 4-bit sum S1–S4 and carry-out C4. The older 7483 does the same sums, but its pins are in other places, with VCC on pin 5 and GND on pin 12. Pins of the 74LS283: A1–A4 = 5, 3, 14, 12; B1–B4 = 6, 2, 15, 11; C0 = 7; S1–S4 = 4, 1, 13, 10; C4 = 9.</p>`;
   }
   if (t === 'l293d') {
     return row('Logic supply (pin 16)', r.powered ? fmtV(r.vcc1 ?? 0) : 'Off') + row('Motor supply (pin 8)', fmtV(r.vcc2 ?? 0)) + row('Channel 1', `${r.outs?.[0] === 1 ? 'OUT1 HIGH' : r.outs?.[0] === 0 ? 'OUT1 LOW' : 'off'}, ${r.outs?.[1] === 1 ? 'OUT2 HIGH' : r.outs?.[1] === 0 ? 'OUT2 LOW' : 'off'}`) + row('Channel 2', `${r.outs?.[2] === 1 ? 'OUT3 HIGH' : r.outs?.[2] === 0 ? 'OUT3 LOW' : 'off'}, ${r.outs?.[3] === 1 ? 'OUT4 HIGH' : r.outs?.[3] === 0 ? 'OUT4 LOW' : 'off'}`) + `<p class="note">The <b>L293D</b> contains four half-H-bridges forming two DC motor channels. With enable 1,2EN (pin 1) HIGH, OUT1 follows 1A and OUT2 follows 2A; with 3,4EN (pin 9) HIGH, OUT3 follows 3A and OUT4 follows 4A. Outputs switch the motor supply on pin 8. Set IN1 = H, IN2 = L to spin a motor forward; swap them to reverse; both same to brake.</p>`;
@@ -2967,9 +2976,14 @@ function runSim(quick) {
       r.voltage = V(p, 'pos') - V(p, 'neg');
       r.charge = p.props.uf * 1e-6 * r.voltage;
       r.reversed = r.voltage < -0.5;
-    } else if (p.type === 'buzzer' || p.type === 'abuzzer') {
+    } else if (p.type === 'abuzzer') {
       r.voltage = V(p, 'pos') - V(p, 'neg');
-      r.on = I > (p.type === 'abuzzer' ? SPECS.abuzzer.iOn : SPECS.buzzer.iOn);
+      r.on = I > SPECS.abuzzer.iOn;
+    } else if (p.type === 'buzzer') {                 // a bare piezo disc: only a changing voltage makes sound
+      r.voltage = V(p, 'pos') - V(p, 'neg'); r.hz = speakerHz(p);
+      const live = Math.abs(I) > SPECS.buzzer.iOn;
+      if (live) p.heard = performance.now();
+      r.on = r.hz > 0 && performance.now() - (p.heard ?? -1e9) < 250; r.still = !r.on && live;
     } else if (p.type === 'vibmotor') {
       r.voltage = V(p, 'pos') - V(p, 'neg');
       r.on = Math.abs(I) > SPECS.vibmotor.iOn;
@@ -3007,7 +3021,7 @@ function runSim(quick) {
     updateMeter(p);
   }
   if (!tick && lit > (runSim.lastLit ?? 0)) tone(880, 0.1, 'triangle', 0.04);
-  const beeps = live.some(p => (p.type === 'buzzer' || p.type === 'abuzzer') && p.reading?.on), sings = live.find(p => p.type === 'speaker' && p.reading?.on);
+  const beeps = live.some(p => p.type === 'abuzzer' && p.reading?.on), sings = live.find(p => (p.type === 'speaker' || p.type === 'buzzer') && p.reading?.on);
   buzz(beeps || !!sings, beeps ? 2300 : sings?.reading.hz);
   runSim.lastLit = lit;
 
@@ -3227,7 +3241,7 @@ function updateMeter(p) {
     el.textContent = `${tag}${p.type === 'arduino' ? 'UNO' : INFO[p.type]?.name ?? 'board'} · ${high.length ? `${high.slice(0, 3).join(' ')}${high.length > 3 ? '…' : ''} high` : '5 V ready'}`;
     if (high.length) el.classList.add('on');
   } else if (p.type === 'buzzer') {
-    el.textContent = r.on ? `${tag}beeping` : `${tag}quiet`;
+    el.textContent = `${tag}${r.on ? `♪ ${Math.round(r.hz)} Hz` : r.still ? 'steady, no sound' : 'quiet'}`;
     if (r.on) el.classList.add('on');
   } else if (p.type === 'motor') {
     el.textContent = r.on ? `${tag}spinning ${r.dir > 0 ? '↺' : '↻'} ${fmtI(Math.abs(r.current ?? 0))}` : `${tag}stopped`;
@@ -3879,8 +3893,8 @@ function renderInspector() {
       html += row('Voltage', fmtV(r.voltage ?? 0)) + row('Stored charge', `${((r.charge ?? 0) * 1e6).toFixed(1)} µC`) + row('Current', Math.abs(r.current ?? 0) < 1e-3 ? `${Math.round((r.current ?? 0) * 1e6) || 0} µA` : fmtI(r.current));
       html += `<p class="note">A capacitor stores charge. It fills up and empties through the parts around it, and a bigger capacitor or resistor makes that slower. The stripe marks the <b>−</b> leg.</p>`;
     } else if (p.type === 'buzzer') {
-      html += row('State', r.on ? 'Beeping' : 'Quiet') + row('Current', fmtI(r.current ?? 0)) + row('Voltage', fmtV(r.voltage ?? 0));
-      html += `<p class="note">The buzzer beeps when current flows from its <b>+</b> leg to its <b>−</b> leg.</p>`;
+      html += row('State', r.on ? 'Playing' : r.still ? 'Steady voltage, no sound' : 'Quiet') + (r.on ? row('Pitch', `${Math.round(r.hz)} Hz`) : '') + row('Current', fmtI(r.current ?? 0)) + row('Voltage', fmtV(r.voltage ?? 0));
+      html += `<p class="note">A <b>piezo buzzer</b> is a thin disc that bends when its voltage changes. A battery only makes it click once. Play notes on it with <code>tone</code> in a sketch, or with a 555 timer. For a beep from a battery, use an <b>active buzzer</b>.</p>`;
     } else if (p.type === 'abuzzer') {
       html += row('State', r.on ? 'Beeping (steady)' : 'Quiet') + row('Current', fmtI(r.current ?? 0)) + row('Voltage', fmtV(r.voltage ?? 0));
       html += `<p class="note">An <b>active buzzer</b> has its own oscillator inside, so it makes a steady tone whenever DC power reaches its <b>+</b> and <b>−</b> legs. It needs more current than a logic pin gives — switch it with a transistor for a loud beep. The longer leg is <b>+</b>.</p>`;
@@ -3977,12 +3991,12 @@ function renderInspector() {
       html += `<p class="note">A quartz crystal is a mechanical resonator that makes clock signals. At steady DC it is an open circuit — it matters for the <b>timing</b> of a circuit, not for its DC levels.</p>`;
     } else if (p.type === 'regulator') {
       html += row('Input', fmtV(r.vin ?? 0)) + row('Output', fmtV(r.voltage ?? 0)) + row('State', r.regulated ? 'Regulated at 5 V' : 'Dropout (input too low)');
-      html += `<p class="note">A <b>7805</b> linear regulator holds its output at <b>5 V</b> as long as the input is about 1.2 V higher. Legs, flat face towards you, left to right: <b>IN, GND, OUT</b>. The extra voltage turns into heat.</p>`;
+      html += `<p class="note">A <b>7805</b> linear regulator holds its output at <b>5 V</b> as long as the input is about 2 V higher, so give it 7 V or more. Legs, with the writing towards you, left to right: <b>IN, GND, OUT</b>. The extra voltage turns into heat.</p>`;
     } else if (p.type === 'lm317') {
       html += `<div class="label">Output voltage</div><div class="chips">${[3.3, 5, 9, 12].map(v =>
         `<button class="chip ${v === (p.props.volts ?? 5) ? 'sel' : ''}" data-vset="${v}">${v} V</button>`).join('')}</div>`;
       html += row('Input', fmtV(r.vin ?? 0)) + row('Output', fmtV(r.voltage ?? 0)) + row('State', r.regulated ? 'Regulated' : 'Dropout (input too low)');
-      html += `<p class="note">An <b>LM317</b> is an adjustable regulator: a resistor divider on its ADJ pin sets the output. Here the chips pick the set voltage; the output is measured from the <b>ADJ</b> pin. Legs: <b>IN, ADJ, OUT</b>.</p>`;
+      html += `<p class="note">An <b>LM317</b> is an adjustable regulator. In this editor you join <b>ADJ</b> to − and choose the voltage above. That is a shortcut: a real one with ADJ on − gives only 1.25 V. There you need two resistors, one from OUT to ADJ (often 240 Ω) and one from ADJ to −, and OUT = 1.25 V × (1 + second ÷ first). Legs, with the writing towards you, left to right: <b>ADJ, OUT, IN</b>.</p>`;
     } else if (p.type === 'lm358') {
       html += row('Supply', fmtV(r.voltage ?? 0)) + row('Power', r.powered ? 'On' : 'Off (needs 3 V+)');
       html += row('Amp 1 output', `${fmtV(r.out1 ?? 0)} (in+ − in− ${fmtV(r.diff1 ?? 0)})`) + row('Amp 2 output', `${fmtV(r.out2 ?? 0)} (in+ − in− ${fmtV(r.diff2 ?? 0)})`);
@@ -4006,7 +4020,7 @@ function renderInspector() {
     } else if (p.type === 'soil') {
       html += `<div class="label">Moisture: <span data-sliderlabel="moisture">${p.props.moisture}%</span></div><input type="range" min="0" max="100" value="${p.props.moisture}" data-slider="moisture" data-unit="%" class="range">`;
       html += row('Supply', r.powered ? 'On' : 'Off (needs 3 V+)') + row('Output', fmtV(r.voltage ?? 0));
-      html += `<p class="note">The two metal prongs sit in the soil and measure how well it conducts. Damp soil lets more current through, so the analog output rises with <b>moisture</b>.</p>`;
+      html += `<p class="note">The two metal prongs sit in the soil and measure how well it conducts. Damp soil lets more current through, so here the analog output rises with <b>moisture</b>. Many real modules work the other way round: high when dry, low when wet. Try yours in dry and wet soil first.</p>`;
     } else if (p.type === 'hall') {
       html += `<div class="label">Magnetic field</div><div class="chips"><button class="chip ${p.props.field ? 'sel' : ''}" data-boolprop="field">${p.props.field ? 'Magnet nearby' : 'No magnet'}</button></div>`;
       html += row('Supply', r.powered ? 'On' : 'Off (needs 3 V+)') + row('Output', `${r.voltage < 1.5 ? 'LOW' : 'HIGH'} · ${fmtV(r.voltage ?? 0)}`);
@@ -4064,6 +4078,7 @@ function renderInspector() {
     } else if (isExtraType(p.type) || isBreadboardType(p.type)) {
       html += isExtraType(p.type) ? extraInspector(p, r, row) : boardNote(p);
     }
+    if (oldSpots(p)) html += `<p class="note">This part was saved with an older pin order. Here, left to right, it is <b>${Object.keys(p.pins).sort((a, b) => p.pins[a].position.x - p.pins[b].position.x).map(n => n.toUpperCase()).join(', ')}</b>. For the order of the real part, delete it and place a new one.</p>`;
     if (p.legs && !readOnly && !p.tip) html += LEG_NOTE + (p.props.legs ? '<div class="btns"><button type="button" data-act="resetlegs">Straighten legs</button></div>' : '');
     if (!readOnly) html += toolRow(p);
   } else {
@@ -4332,7 +4347,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     const card = document.createElement('div');
     card.className = 'part-card';
     card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=6" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
+    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=7" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
     const activate = () => pickFromList(type);
     card.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
@@ -4453,7 +4468,7 @@ function listMine(tokens = searchWords()) {
   const cables = [...wires.values()].filter(w => !groupDrag?.lines?.some(l => l.w === w && groupDrag.carried)).map(w => ({ kind: 'wire', id: w.id, color: w.color, name: 'Wire', no: ++k, spec: [epLabel(w.a), epLabel(w.b)] }));
   const match = l => { const hay = plain([l.name, t(l.name), l.no, ...l.spec, ...l.spec.map(s => t(s)), l.type ?? 'jumper'].join(' ')); return tokens.every(tok => hay.includes(tok)); }, show = lines.filter(match), wired = cables.filter(match);
   const html = [[show, 'Parts'], [wired, 'Wires']].filter(([l]) => l.length).map(([l, title]) => `<div class="part-group">${title} (${l.length})</div>` + l.map(i => `<button type="button" class="mine-row" data-kind="${i.kind}" data-id="${i.id}">${
-    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=6" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
+    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=7" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
   if (html !== mineLook) {
     const at = mineEl.contains(document.activeElement) ? document.activeElement.dataset : null, back = at && { ...at };
     mineLook = mineEl.innerHTML = html;
@@ -4800,7 +4815,7 @@ function finishEndPointer() {
 
 // ---- moving and bending the legs of the selected LED
 function legTip({ handle, partId, pin, bent }) {
-  const p = parts.get(partId), at = legAt(p, pin), leg = LED_LEGS[p.type][pin], name = pinLabel(p, pin).split(' · ')[0], far = Math.hypot(at.x - leg.x, at.z);
+  const p = parts.get(partId), at = legAt(p, pin), leg = legOf(p, pin), name = pinLabel(p, pin).split(' · ')[0], far = Math.hypot(at.x - leg.x, at.z);
   if (handle === 'leg') return `${name}${far ? ` · moved ${+far.toFixed(1)}` : ''} · drag to move this leg`;
   return `${name} · drag to bend this leg${bent ? ' · right-click to straighten' : ''}`;
 }
@@ -4813,7 +4828,7 @@ function startLegPointer(hh, e) {
   holdCamera(e);
 }
 function moveLegPointer(e) {
-  const d = legDrag, p = d.part, leg = LED_LEGS[p.type][d.pin], at = legAt(p, d.pin);
+  const d = legDrag, p = d.part, leg = legOf(p, d.pin), at = legAt(p, d.pin);
   if (!d.moved) {
     if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) return;
     d.moved = true;
@@ -5979,7 +5994,7 @@ function showFound(netlist, from, picture) {
   found = { netlist, from };
   document.getElementById('diagram-found-parts').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), img = document.createElement('img'), id = document.createElement('div'), val = document.createElement('div');
-    img.src = `assets/thumbs/${p.type}.png?v=6`; img.alt = '';
+    img.src = `assets/thumbs/${p.type}.png?v=7`; img.alt = '';
     id.className = 'id'; id.textContent = p.props.label;
     val.className = 'val'; val.textContent = foundValue(p);
     li.append(img, id, val);
@@ -6526,8 +6541,8 @@ const app = {
   everyEdge() { for (const p of parts.values()) if (p.type === 'dff7474' || CLOCKED.has(p.type)) return true; return false; },
   /** let the chips that count pulses see this change of a pin; the rest of the circuit is shown a moment later */
   edgeSim() { runSim('edge'); },
-  /** the note a sketch plays on a pin, or null for silence: the speakers wired to it play it */
-  setTone(id, pin, hz) { for (const p of parts.values()) if (p.type === 'speaker' && (pin == null || this.attachedTo(id, pin, ['speaker']).some(x => x.part === p))) p.hz = hz ?? undefined; },
+  /** the note a sketch plays on a pin, or null for silence: the speakers and piezo buzzers wired to it play it */
+  setTone(id, pin, hz) { for (const p of parts.values()) if ((p.type === 'speaker' || p.type === 'buzzer') && (pin == null || this.attachedTo(id, pin, [p.type]).some(x => x.part === p))) p.hz = hz ?? undefined; if (pin == null) runSim(); },
   /** last solved voltage on a board header pin, relative to the board GND */
   pinVoltage(id, pin) { return parts.get(id)?.pinVoltages?.[pin] ?? 0; },
   saveNow() { save(); },
@@ -6912,7 +6927,7 @@ const GUIDE_PIN = {
 };
 const cloneProps = p => JSON.parse(JSON.stringify(p ?? {}));
 const guidePartName = t => (t.type === 'resistor' ? `${fmtOhms(t.props.ohms)} resistor` : t.type === 'led' ? ledName(t.props.color)
-  : { battery: '9 V battery', supply: 'power supply', breadboard: 'breadboard', switch: 'slide switch', pushbutton: 'button', buzzer: 'buzzer', pot: 'potentiometer',
+  : { battery: '9 V battery', supply: 'power supply', breadboard: 'breadboard', switch: 'slide switch', pushbutton: 'button', buzzer: 'buzzer', abuzzer: 'buzzer', pot: 'potentiometer',
     diode: 'diode', npn: 'transistor', ldr: 'LDR (light sensor)', motor: 'motor', timer555: '555 chip', arduino: 'Arduino Uno', dipswitch: 'switch box',
     ic14: '7408 chip', ic16: '74LS47 chip', sevenseg: '7-segment display' }[t.type] ?? INFO[t.type].name);
 const capital = s => s[0].toUpperCase() + s.slice(1);
@@ -7268,7 +7283,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=6" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=7" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -7487,7 +7502,7 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=6`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=7`);
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);

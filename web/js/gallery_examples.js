@@ -19,7 +19,7 @@ const PIN_OFFSETS = {
   buzzer: { pos: [1.5, 0], neg: [-1.5, 0] },
   ldr: { p1: [-1, 0], p2: [1, 0] },
   thermistor: { p1: [-1, 0], p2: [1, 0] },
-  pir: { vcc: [-1, 0], gnd: [0, 0], out: [1, 0] },
+  pir: { vcc: [-1, 0], out: [0, 0], gnd: [1, 0] },
   rgbled: { r: [0.5, 0], g: [-1.5, 0], b: [1.5, 0], k: [-0.5, 0] },
   sevenseg: { a: [1, -3.5] },
 };
@@ -606,7 +606,7 @@ export const GALLERY_EXAMPLES = [
     board: { type: 'arduino', x: 0, z: -24, rot: 2 },
     boardProps: { sketch: SKETCH_MOTION },
     parts: [
-      mount(3, 'pir', 14, 'h', 0, { motion: false }),
+      mount(3, 'pir', 14, 'h', 0, { motion: false, pinout: 2 }),
       mount(4, 'resistor', 28, 'h', 0, { ohms: 330 }),
       mount(5, 'led', 32, 'g', 2, { color: 'red' }),
       mount(6, 'buzzer', 44, 'g', 2, {}),
@@ -615,8 +615,8 @@ export const GALLERY_EXAMPLES = [
       { a: [2, 'gnd'], b: 'Fn8', color: DARK },
       { a: [2, '5v'], b: 'Fp7', color: RED },
       { a: 'Fp14', b: 'j14', color: RED },
-      { a: 'j15', b: 'Fn15', color: DARK },
-      { a: 'j16', b: [2, 'd2'], color: GREEN },
+      { a: 'j15', b: [2, 'd2'], color: GREEN },
+      { a: 'j16', b: 'Fn16', color: DARK },
       { a: [2, 'd13'], b: 'j28', color: ORANGE },
       { a: 'j33', b: 'Fn33', color: DARK },
       { a: [2, 'd8'], b: 'j44', color: BLUE },

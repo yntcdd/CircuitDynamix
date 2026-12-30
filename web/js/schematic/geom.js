@@ -27,8 +27,15 @@ export function turn(p, r) {
   return { x: p.x * c + p.z * s, y: -p.x * s + p.z * c };
 }
 
+/** These parts got the pin order of the real ones. A circuit saved before that was built around the old order, so
+ *  there each pin stays where it was: on the spot that now belongs to the pin named here. New parts carry pinout: 2. */
+const SWAPPED = { gnd: 'out', out: 'gnd' };
+const OLD_SPOT = { lm317: { in: 'adj', adj: 'out', out: 'in' }, pir: SWAPPED, hcsr501: SWAPPED, dht11: SWAPPED, dht22: SWAPPED };
+export const reordered = type => type in OLD_SPOT;
+export const oldSpots = part => (reordered(part.type) && part.props && part.props.pinout !== 2 ? OLD_SPOT[part.type] : null);
+
 export function pinPos(part, pin) {
-  const o = GEOM.pins[part.type]?.[pin];
+  const o = GEOM.pins[part.type]?.[oldSpots(part)?.[pin] ?? pin];
   if (!o) return null;
   const moved = part.props?.legs?.[pin];               // the leg of an LED that was moved to another hole
   const t = turn({ x: o.x + (moved?.dx ?? 0), z: o.z + (moved?.dz ?? 0) }, part.rot ?? 0);

@@ -63,6 +63,8 @@ const MEGA = {
 };
 
 const sensor = out => [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('out', 'OUT', out)];
+/** the output sits between the two power pins */
+const between = (v, name, out) => [pin('vcc', 'VCC', v), pin('out', name, out), pin('gnd', 'GND', GND)];
 const screen = (v, sda, scl) => [pin('vcc', 'VCC', v), pin('gnd', 'GND', GND), pin('sda', 'SDA', sda), pin('scl', 'SCL', scl)];
 const twoEnds = () => [pin('p1', '1', EITHER), pin('p2', '2', EITHER2)];
 const coil = (a, b) => [pin('pos', '+', a), pin('neg', '−', b)];
@@ -155,13 +157,13 @@ export const PINOUT = {
   zener: [pin('anode', 'Anode +', 'Goes to − when you use it to hold a voltage steady.'), pin('cathode', 'Cathode −', 'The end with the band. It goes to + through a resistor, and the steady voltage appears here.')],
 
   // sensors
-  pir: sensor('Goes HIGH while something warm is moving, and LOW when all is still.'),
-  hcsr501: sensor('Goes HIGH, to 3.3 V, while it sees someone move.'),
+  pir: between(V5, 'OUT', 'Goes HIGH while something warm is moving, and LOW when all is still.'),
+  hcsr501: between(V5, 'OUT', 'Goes HIGH, to 3.3 V, while it sees someone move.'),
   ir: sensor('Goes LOW when something is close, and stays HIGH when nothing is there.'),
   sound: sensor('A voltage that rises as the sound gets louder. Read it on an analog pin.'),
-  soil: sensor('A voltage that rises as the soil gets wetter. Read it on an analog pin.'),
+  soil: sensor('A voltage that rises as the soil gets wetter. Read it on an analog pin. Many real modules do the opposite: high when dry, low when wet.'),
   hall: sensor('Goes LOW when a magnet is near, and stays HIGH when there is none.'),
-  dht11: sensor('Sends the temperature and humidity on one wire. A real one needs a 10 kΩ resistor from here to VCC.'),
+  dht11: between(V35, 'DATA', 'Sends the temperature and humidity on one wire. A bare sensor needs a 10 kΩ resistor from here to VCC. Most modules have it on the board.'),
   ds18b20: [pin('gnd', 'GND', GND), pin('out', 'DQ', 'Sends the temperature on one wire. A real one needs a 4.7 kΩ resistor from here to VDD.'), pin('vcc', 'VDD', V5)],
   mq2: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('do', 'DO', 'Digital output. Goes LOW when there is too much gas.'), pin('ao', 'AO', 'Analog output. Its voltage rises with the amount of gas.')],
   hcsr04: [pin('vcc', 'VCC', V5), pin('trig', 'TRIG', 'Trigger. Make it HIGH for 10 microseconds to send out a click of sound.'), pin('echo', 'ECHO', 'Stays HIGH for as long as the sound takes to come back. Time it with pulseIn.'), pin('gnd', 'GND', GND)],
@@ -182,7 +184,7 @@ export const PINOUT = {
     pin('vcc', '3.3V', V33), pin('gnd', 'GND', GND),
     pin('sda', 'SDA', 'Chip select. The board pulls it LOW to talk to this module.'),
     pin('sck', 'SCK', SCK), pin('mosi', 'MOSI', MOSI), pin('miso', 'MISO', MISO),
-    pin('irq', 'IRQ', 'Goes LOW when a card is close. In this editor, read this pin.'),
+    pin('irq', 'IRQ', 'Interrupt, LOW when active. In this editor it goes LOW when a card is close. A real one does that only after a sketch sets it up over SPI.'),
     pin('rst', 'RST', 'Reset. HIGH to run, LOW to switch the reader off.'),
   ],
 
@@ -199,7 +201,7 @@ export const PINOUT = {
   ],
   mosfet: [
     pin('s', 'Source', 'Current leaves here. It goes to −.'),
-    pin('g', 'Gate', 'The control leg. More than about 2 V above the source turns it on. It takes almost no current.'),
+    pin('g', 'Gate', 'The control leg. A voltage above the source turns it on, and it takes almost no current. Here 2 V is enough. A real 2N7000 needs about 4.5 V, and many big ones need 10 V.'),
     pin('d', 'Drain', 'The big current comes in here, from the − side of the motor or lamp.'),
   ],
 
@@ -245,7 +247,7 @@ export const PINOUT = {
   dff7474: [
     pin('1', '1CLR', 'Clear for bit 1. LOW sets Q to 0. Leave it HIGH.'),
     pin('2', '1D', 'Data for bit 1: the value to remember.'),
-    pin('3', '1CLK', 'Clock for bit 1. HIGH stores what is on D.'),
+    pin('3', '1CLK', 'Clock for bit 1. The moment it goes from LOW to HIGH, D is stored.'),
     pin('4', '1PRE', 'Preset for bit 1. LOW sets Q to 1. Leave it HIGH.'),
     pin('5', '1Q', 'Bit 1, as it was stored.'),
     pin('6', '1Q̄', 'Bit 1 turned round: LOW when Q is HIGH.'),
@@ -253,7 +255,7 @@ export const PINOUT = {
     pin('8', '2Q̄', 'Bit 2 turned round: LOW when Q is HIGH.'),
     pin('9', '2Q', 'Bit 2, as it was stored.'),
     pin('10', '2PRE', 'Preset for bit 2. LOW sets Q to 1. Leave it HIGH.'),
-    pin('11', '2CLK', 'Clock for bit 2. HIGH stores what is on D.'),
+    pin('11', '2CLK', 'Clock for bit 2. The moment it goes from LOW to HIGH, D is stored.'),
     pin('12', '2D', 'Data for bit 2: the value to remember.'),
     pin('13', '2CLR', 'Clear for bit 2. LOW sets Q to 0. Leave it HIGH.'),
     pin('14', 'VCC', 'Power in, 5 V.'),
@@ -342,7 +344,7 @@ export const PINOUT = {
   bldc: ['A', 'B', 'C'].map(c => pin(c.toLowerCase(), c, `Phase ${c}. A speed controller powers the three phases in turn. Swapping any two leads reverses the motor.`)),
   vibmotor: coil('Goes to +.', 'Goes to −, through a transistor if a board controls it.'),
   solenoid: coil('Goes to +. Put the banded end of a protection diode here too.', 'Goes to −, through a transistor if a board controls it.'),
-  buzzer: [pin('neg', '−', 'The shorter leg. It goes to GND.'), pin('pos', '+', 'The longer leg. It goes to a board pin, or to +.')],
+  buzzer: [pin('neg', '−', 'The shorter leg. It goes to GND.'), pin('pos', '+', 'The longer leg. It goes to a board pin that plays notes with tone. Steady power makes no sound.')],
   abuzzer: [pin('neg', '−', 'The shorter leg. It goes to GND.'), pin('pos', '+', 'The longer leg. It beeps as soon as this leg gets power.')],
   relay: [
     pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
@@ -372,14 +374,14 @@ export const PINOUT = {
   isource: coil('The current you set comes out here.', 'The current comes back here.'),
   barreljack: [pin('sleeve', 'Sleeve', 'The outer ring of the plug. It is −.'), pin('center', 'Centre', 'The pin in the middle of the plug. It is +.')],
   regulator: [
-    pin('in', 'IN', 'The higher voltage goes in here, for example 9 V.'),
+    pin('in', 'IN', 'The higher voltage goes in here: 7 V or more, for example a 9 V battery.'),
     pin('gnd', 'GND', 'Ground, shared by the input and the output.'),
     pin('out', 'OUT', 'Gives a steady 5 V.'),
   ],
   lm317: [
-    pin('in', 'IN', 'The higher voltage goes in here, for example 9 V.'),
-    pin('adj', 'ADJ', 'Adjust. On a real one, two resistors here set the output voltage. In this editor, join it to −.'),
-    pin('out', 'OUT', 'Gives the voltage you chose.'),
+    pin('adj', 'ADJ', 'Adjust. In this editor, join it to − and pick the voltage. A real one needs two resistors: one from OUT to here, and one from here to −.'),
+    pin('out', 'OUT', 'Gives the voltage you chose. The metal tab is joined to it.'),
+    pin('in', 'IN', 'The higher voltage goes in here. It must be 2 to 3 V above the output.'),
   ],
 
   // communication and storage
@@ -395,7 +397,7 @@ export const PINOUT = {
     pin('ce', 'CE', 'HIGH makes the radio send or listen.'),
     pin('csn', 'CSN', 'Chip select. The board pulls it LOW to talk to this module.'),
     pin('sck', 'SCK', SCK), pin('mosi', 'MOSI', MOSI), pin('miso', 'MISO', MISO),
-    pin('irq', 'IRQ', 'Tells the board that something arrived. In this editor it goes HIGH while the radio is linked.'),
+    pin('irq', 'IRQ', 'Interrupt. It rests HIGH and goes LOW for an event, such as a message that arrived. In this editor it is LOW while the radio is linked.'),
   ],
   ds3231: [
     pin('32k', '32K', 'A steady 32,768 pulses a second, for other chips. Usually left empty.'),
@@ -422,7 +424,7 @@ export const PINOUT = {
   bargraph: range(20, i => pin(String(i), i <= 10 ? `A${i}` : `K${21 - i}`, i <= 10 ? `The + side of bar ${i}. Current goes in here.` : `The − side of bar ${21 - i}. Current comes out here.`)),
   bridge: [pin('pos', '+', 'The + of the output, whichever way round the input is.'), pin('ac1', '~', 'One side of the input. The two ~ legs can be swapped.'), pin('ac2', '~', 'The other side of the input.'), pin('neg', '−', 'The − of the output.')],
   tmp36: [pin('vcc', '+V', V35), pin('out', 'OUT', 'Its voltage follows the temperature: 0.5 V at 0 °C, and 0.01 V more for each degree. Wire it to an analog pin.'), pin('gnd', 'GND', GND)],
-  dht22: [pin('vcc', 'VCC', V35), pin('gnd', 'GND', GND), pin('out', 'DATA', 'Sends the temperature and the humidity to a board pin. Read it with the DHT library.')],
+  dht22: between(V35, 'DATA', 'Sends the temperature and the humidity to a board pin. Read it with the DHT library.'),
   flame: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('do', 'DO', 'Goes LOW when a flame is found, and is HIGH the rest of the time.'), pin('ao', 'AO', 'Its voltage falls as the flame comes closer. Wire it to an analog pin.')],
   water: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('out', 'SIG', 'Its voltage rises with the water. Wire it to an analog pin.')],
   limit: [pin('com', 'COM', 'The common leg. It is joined to NC at rest, and to NO while the lever is pressed.'), pin('no', 'NO', 'Normally open. Joined to COM only while the lever is pressed.'), pin('nc', 'NC', 'Normally closed. Joined to COM until the lever is pressed.')],
@@ -455,6 +457,8 @@ const FLAT = 'Left to right, with the flat face towards you.';
 const WRITING = 'Left to right, with the writing towards you.';
 const FRONT = 'Left to right, seen from the front.';
 const CHIP = 'Seen from above, with the notch at the top. Pin 1 is at the top left, and the numbers run down the left side and back up the right.';
+const VARIES = 'Left to right, seen from the front. The order differs between modules, so follow the letters printed on yours.';
+const SCREEN = 'These are the pins the editor gives this screen. A real one talks over SPI and has more pins, such as CS, DC, RST, DIN, CLK and LED. Look up the pinout of yours before you wire it.';
 const SIMPLE = 'These are the pins the editor gives this board. A real one has other pin names, so look up its own pinout before you build it.';
 
 /** a line above the drawing: which way to hold the part, or why it has no pins */
@@ -464,20 +468,25 @@ export const PIN_NOTE = {
   breadboard: 'It has holes instead of pins. These are the holes that are joined inside.',
   halfboard: 'It has holes instead of pins. These are the holes that are joined inside.',
   miniboard: 'It has holes instead of pins. These are the holes that are joined inside.',
-  arduino: 'Digital pins on one long side, power and analog pins on the other.',
-  leonardo: 'Digital pins on one long side, power and analog pins on the other.',
-  nano: 'Seen from above. Digital pins run down one side, and power and analog pins down the other.',
+  arduino: 'These are the pins the editor gives this board. A real Uno has the same names, but on four separate headers, with more GND pins and also RESET, IOREF and AREF. Follow the names printed on yours.',
+  leonardo: 'These are the pins the editor gives this board. A real Leonardo has the same names, but on four separate headers, with more GND pins and separate SDA and SCL. Follow the names printed on yours.',
+  nano: 'These are the pins the editor gives this board. A real Nano has 30 pins in another order, and also A6 and A7. Follow the names printed on yours.',
   m2560: 'These are the pins the editor gives this board. A real Mega has many more, and its I²C and SPI pins are among those.',
   esp32: SIMPLE, esp8266: SIMPLE, pico: SIMPLE,
-  npn: FLAT, pnp: FLAT, mosfet: FLAT, ds18b20: FLAT, regulator: WRITING, lm317: WRITING, tmp36: FLAT, tip120: WRITING, bridge: WRITING,
+  npn: FLAT, pnp: FLAT, mosfet: 'Left to right, with the flat face towards you. This is the order of a 2N7000. Other MOSFETs differ, and most big ones have gate, drain, source.', ds18b20: FLAT, regulator: WRITING, lm317: WRITING, tmp36: FLAT, tip120: WRITING, bridge: WRITING,
   sevenseg: 'Pins 1 to 5 run left to right along the bottom, and 6 to 10 right to left along the top.',
-  ic14: 'The gates sit in a different order on some of these chips. The drawing shows the 7400. Pin 1 is at the top left, next to the notch.',
+  ic14: 'The gates sit in a different order on some of these chips. The drawing shows the 7400. On the 7402 each output comes before its inputs: 1, 4, 10 and 13 are outputs. Pin 1 is at the top left, next to the notch.',
   dipswitch: 'Two pins for each lever, one in front and one straight behind it.', dipswitch8: 'Two pins for each lever, one in front and one straight behind it.',
   pushbutton: 'Four legs, but only two sides.', led: 'Look at the length of the legs, or feel for the flat side of the rim.',
 };
 for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'optocoupler', 'uln2003', 'shift595', 'counter4017']) PIN_NOTE[t] = CHIP;
-for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'mq2', 'hcsr04', 'bmp280', 'rotaryencoder', 'joystick', 'rfid', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35',
-  'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'captouch', 'keypad44', 'relay', 'neopixel', 'l298n', 'hc05', 'nrf24', 'ds3231', 'microsd', 'bbps', 'rotary', 'rgbled', 'servo', 'stepper', 'dht22', 'flame', 'water', 'buck']) PIN_NOTE[t] = FRONT;
+for (const t of ['hcsr04', 'lcd1602', 'lcd2004', 'seg4', 'matrix8x8', 'keypad44', 'bbps', 'rotary', 'servo', 'stepper']) PIN_NOTE[t] = FRONT;
+for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'dht22', 'mq2', 'rotaryencoder', 'joystick', 'rfid', 'oled096', 'oled130', 'captouch', 'relay', 'neopixel', 'hc05', 'ds3231', 'microsd', 'flame', 'water', 'buck']) PIN_NOTE[t] = VARIES;
+for (const t of ['tft24', 'tft35', 'nokia5110', 'epaper']) PIN_NOTE[t] = SCREEN;
+PIN_NOTE.bmp280 = 'Left to right, seen from the front. The order differs between modules. Boards with six pins also have CSB and SDO, which choose between I²C and SPI and set the address.';
+PIN_NOTE.nrf24 = 'These pins are in one row here. A real module has two rows of four, so follow the pinout of yours.';
+PIN_NOTE.rgbled = 'Left to right, seen from the front. The longest leg is always the common one. The order of the colours differs between makers, so test each leg with a resistor.';
+PIN_NOTE.l298n = 'Left to right, seen from the front. Real modules are laid out in another way and also have a +5 V terminal for the logic. A jumper on the board decides if it gives 5 V or needs it.';
 
 /** parts whose pins have numbers; on the others the number is left out */
 export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8', 'optocoupler', 'uln2003', 'shift595', 'counter4017', 'bargraph']);
