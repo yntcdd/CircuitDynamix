@@ -4,7 +4,7 @@
 // here, by a line or by the same name. Used for the pictures of the gallery and the library.
 import { pinPos, holeNear, holeInfo, isBreadboard } from './geom.js';
 import { SYMBOLS, terminalsOf, text, LIGHT } from './symbols.js';
-import { CHIPS } from '../sim.js?v=10';
+import { CHIPS } from '../sim.js';
 
 const f = n => +n.toFixed(2);
 const TH = LIGHT;

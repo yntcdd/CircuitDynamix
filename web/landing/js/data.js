@@ -27,7 +27,7 @@
   const hero = [
     { ...BAT(), a: 'a29' }, { type: 'switch', a: 'c26', b: 'c29', on: true, id: 'sw' }, W('+t26', 'a26', 'red'),
     ...wigwag.slice(1).filter(p => p.id !== 'rt' && p.a !== 'd20'),
-    { type: 'pot', at: 'a18', ohms: 250000, pos: .272, id: 'pot' }, W('b14', 'e18', 'orange'), W('d15', 'e19', 'white')
+    { type: 'pot', at: 'a19', ohms: 250000, pos: .272, id: 'pot' }, W('b14', 'e19', 'orange'), W('d15', 'e20', 'white')      // a hole further from the chip, so its two wires fit flat between them
   ];
   const circuits = [{ id: 'hero', parts: hero }, { id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'switched', parts: switched }, { id: 'dimmer', parts: dimmer }];
 

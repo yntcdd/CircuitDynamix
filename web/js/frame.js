@@ -2,7 +2,7 @@
 // It follows its part or wire by itself, so nothing has to tell it that something moved.
 import * as THREE from 'three';
 
-const BLUE = new THREE.Color(0x1e88e5), WIDTH = 4, AIR = 0.12;      // WIDTH in screen pixels, AIR between the part and its frame
+const BLUE = new THREE.Color(0x1e88e5), WIDTH = 2.5, AIR = 0.12;      // WIDTH in screen pixels, AIR between the part and its frame
 
 const geometry = (() => {
   const from = [], to = [], k = [], index = [];

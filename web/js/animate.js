@@ -18,7 +18,7 @@ const height = t => {
   return k < 1.4 ? 0.8 * (1 - ((k - 1.2) * 5) ** 2) : 0;
 };
 
-const VIDEO_TYPES = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+const VIDEO_TYPES = ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 const videoType = () => (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null);
 
 export function createAnimate({ parts, wires, camera, controls, canvas, render, resize, isBoard, powerWire, leadOf, before, after, toast, title, scene, sun, nameOf }) {
@@ -34,15 +34,23 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   try { if (SHAPES[localStorage.getItem(KEEP)]) shape = localStorage.getItem(KEEP); } catch { /* private window */ }
   const markShape = () => shapes.forEach(b => b.setAttribute('aria-pressed', b.dataset.shape === shape));
   markShape();
-  /** the largest picture of that shape above the buttons; a recording and a saved picture are always 1920 by 1080, or 1080 by 1920 */
+  // how many pixels a video and a saved picture have: the length of the short side
+  const SIDES = { 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' }, KEEP_SIDE = 'circuitforge.videoSide', pick = $('animate-size');
+  let side = 1080;
+  try { if (SIDES[localStorage.getItem(KEEP_SIDE)]) side = +localStorage.getItem(KEEP_SIDE); } catch { /* private window */ }
+  const pixels = (s = side) => { const long = s * 16 / 9; return SHAPES[shape] > 1 ? [long, s] : [s, long]; };
+  const listSizes = () => { pick.replaceChildren(...Object.entries(SIDES).map(([s, name]) => new Option(`${name} (${pixels(+s).join(' × ')})`, s, false, +s === side))); };
+  listSizes();
+  pick.onchange = () => { side = +pick.value; try { localStorage.setItem(KEEP_SIDE, side); } catch { /* private window */ } };
+  /** the largest picture of that shape above the buttons; a recording and a saved picture have the size that was chosen */
   function size() {
     const aspect = SHAPES[shape], small = window.innerWidth <= 560, room = bar.offsetHeight + (small ? 32 : 52);
     const h = Math.max(120, Math.min(window.innerHeight - room, (window.innerWidth - (small ? 0 : 32)) / aspect)), w = h * aspect;
-    return { w, h, ratio: rec || sharp ? 1080.01 / Math.min(w, h) : Math.min(window.devicePixelRatio, 2) };
+    return { w, h, ratio: rec || sharp ? (side + 0.01) / Math.min(w, h) : Math.min(window.devicePixelRatio, 2) };
   }
   function setShape(s) {
     if (rec || s === shape) return;
-    shape = s; markShape();
+    shape = s; markShape(); listSizes();
     try { localStorage.setItem(KEEP, s); } catch { /* private window */ }
     touched = false;
     resize(); frame(); render();
@@ -169,18 +177,19 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   // ---- video: every frame drawn on screen is copied to a second canvas of a steady size, and that one is recorded
   function startVideo() {
     if (rec) { stopVideo(false); return; }
-    const copy = document.createElement('canvas'), wide = SHAPES[shape] > 1;
-    copy.width = wide ? 1920 : 1080; copy.height = wide ? 1080 : 1920;
+    const copy = document.createElement('canvas');
+    [copy.width, copy.height] = pixels();
     const stream = copy.captureStream(FPS), chunks = [];
     let recorder;
-    try { recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); }
+    try { recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: Math.round(12e6 * (side / 1080) ** 1.6) }); }
     catch { toast('This browser could not record a video. Download a picture instead.', 'warn'); return; }
     const mine = rec = { recorder, copy, g: copy.getContext('2d'), keep: false, started: false };
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    recorder.onerror = () => { mine.keep = false; toast('The recording stopped early. Please try again.', 'warn'); if (rec === mine) stopVideo(false); };
+    recorder.onerror = () => { mine.keep = false; toast(side > 1080 ? 'This device could not record at that size. Choose a smaller resolution and try again.' : 'The recording stopped early. Please try again.', 'warn', 8000); if (rec === mine) stopVideo(false); };
     recorder.onstop = () => {
       stream.getTracks().forEach(s => s.stop());
       if (mine.keep && chunks.length) { save(new Blob(chunks, { type: type.split(';')[0] }), type.includes('mp4') ? 'mp4' : 'webm'); toast('Your video is in your downloads.', 'good'); }
+      else if (mine.keep) toast('This device could not record at that size. Choose a smaller resolution and try again.', 'warn', 8000);
     };
     touched = false;
     resize(); frame(); replay();

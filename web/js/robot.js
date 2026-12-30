@@ -3,7 +3,7 @@
 // planned first (the plan), and then shown for any moment (pose).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFigure, box, rod, S, R, TALL as HEIGHT } from './robot-figure.js?v=11';
+import { createFigure, box, rod, S, R, TALL as HEIGHT } from './robot-figure.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), { clamp, lerp } = THREE.MathUtils;
 const ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));

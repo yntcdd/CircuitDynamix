@@ -55,11 +55,21 @@ const byline = c => dotted(c.builtin ? (c.arduino ? 'Arduino example' : 'Built-i
 
 const isArduino = c => c.builtin ? !!c.arduino : /arduino/i.test(`${c.title} ${c.description ?? ''}`);
 
-/** the order to read the gallery in: beginner projects, then intermediate, then the others, and after those everything with an Arduino or another board */
+/** "Easiest first": the same sections as the buttons above, in the same order. In each one the projects without a computer come
+ *  first and those with an Arduino or another board after them, both from simple to hard as listed here, by id or by title; one that
+ *  is not listed comes after those, with the fewest wires first */
 const LEVELS = GALLERY_CATEGORIES;
+const EASY_TO_HARD = [
+  'timer-555-two-leds', 'pocket-alarm', 'touch-lamp', 'Basic display (LEDs only)', 'timer-555-flasher', 'Display with switches', 'Display with decoder',
+  'AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR (EOR)', 'XNOR', 'Half Adder', 'Half Subtractor', 'Full Adder', 'Full Subtractor', 'four-bit-adder', 'night-light-opamp', 'bench-power',
+  'arduino-blink', 'arduino-button', 'arduino-buzzer', 'arduino-chaser', 'arduino-night-light', 'servo-knob', 'sound-meter', 'weather-station',
+  'arduino-nano-fade', 'arduino-traffic', 'arduino-rgb-mixer', 'arduino-temperature', 'arduino-motion-alarm', 'reaction-timer', 'motor-speed', 'stepper-turntable', 'gas-alarm',
+  'plant-waterer', 'joystick-oled', 'bluetooth-mood-light', 'mini-voltmeter', 'mini-ammeter', 'arduino-digit-counter', 'four-digit-runner', 'arduino-pot-dimmer', 'robot-car', 'led-matrix-pulse', 'keypad-lock', 'card-door',
+];
 const levelOf = c => { const i = LEVELS.indexOf(c.category); return i < 0 ? LEVELS.length : i; };
-const sectionOf = c => (isArduino(c) ? 'Arduino and other boards' : LEVELS[levelOf(c)] ?? 'More circuits');
-const inOrder = (a, b) => isArduino(a) - isArduino(b) || levelOf(a) - levelOf(b) || likeCountOf(b) - likeCountOf(a) || b.publishedAt - a.publishedAt;
+const placeOf = c => { const i = EASY_TO_HARD.indexOf(c.builtin ? c.id : c.title.trim()); return i < 0 ? EASY_TO_HARD.length : i; };
+const sectionOf = c => LEVELS[levelOf(c)] ?? 'More circuits';
+const inOrder = (a, b) => levelOf(a) - levelOf(b) || isArduino(a) - isArduino(b) || placeOf(a) - placeOf(b) || (a.wireCount ?? 0) - (b.wireCount ?? 0) || a.title.localeCompare(b.title);
 
 function visible() {
   const q = searchEl.value.trim().toLowerCase();
@@ -318,9 +328,9 @@ function draw() {
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', onclick: () => details(c) }, 'Details'),
         h('a', { class: 'btnlink', href: openHref(c) }, 'Open'))));
-  // in reading order every section has its name above it, unless there is only one
-  const names = sortEl.value === 'order' ? list.map(sectionOf) : [], split = new Set(names).size > 1;
-  grid.replaceChildren(...list.flatMap((c, i) => (split && names[i] !== names[i - 1] ? [h('h2', { class: 'gal-section' }, names[i]), card(c)] : [card(c)])));
+  // All shows every section with its name above it
+  const split = sortEl.value === 'order' && category === 'All' && new Set(list.map(sectionOf)).size > 1;
+  grid.replaceChildren(...list.flatMap((c, i) => (split && (!i || sectionOf(list[i - 1]) !== sectionOf(c)) ? [h('h2', { class: 'gal-section' }, sectionOf(c)), card(c)] : [card(c)])));
   drawPreviews();
 }
 
@@ -336,7 +346,7 @@ async function load() {
     await Promise.all(ids.map(uid => getProfile(uid).then(p => authors.set(uid, p)).catch(() => {})));
     all = [...cloudList, ...base];
     draw();
-    gallery.builtinLikes().then(n => { for (const c of base) c.likeCount = n.get(c.id) ?? 0; draw(); }).catch(() => {});
+    Promise.resolve().then(() => gallery.builtinLikes()).then(n => { for (const c of base) c.likeCount = n.get(c.id) ?? 0; draw(); }).catch(() => {});
   } catch (e) {
     showBuiltins();
     toast('Showing the built-in examples — the public gallery could not be reached.', 'warn', 5000);

@@ -6,6 +6,7 @@
   "hosting": {
     "site": "circuitforge-3d",
     "public": "web",
+    "predeploy": ["node tools/stamp.mjs"],
     "ignore": [
       "**/.*",
       "**/node_modules/**"

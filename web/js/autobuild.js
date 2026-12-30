@@ -16,7 +16,7 @@
 // Steps: tidy the netlist -> place big chips across the centre channel ->
 // place small parts in free strips -> add jumper wires for every net -> state.
 
-import { CHIPS, LED_COLORS } from './sim.js?v=10';
+import { CHIPS, LED_COLORS } from './sim.js';
 
 const ROWS_BOT = ['a', 'b', 'c', 'd', 'e'];   // near half (towards the viewer)
 const ROWS_TOP = ['f', 'g', 'h', 'i', 'j'];   // far half

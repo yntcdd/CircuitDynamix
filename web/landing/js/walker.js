@@ -2,7 +2,7 @@
 // along the edge, to the board where it then builds a circuit (see "robot" in main.js). The reader can pick it up, carry it
 // about and drop it: see "toss".
 import * as THREE from 'three';
-import { createFigure, S, TALL } from '../../js/robot-figure.js?v=11';
+import { createFigure, S, TALL } from '../../js/robot-figure.js';
 
 const { clamp, lerp } = THREE.MathUtils, EL = 0.42;                     // how far the camera looks down on it
 

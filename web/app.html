@@ -9,20 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="style.css?v=2510f313">
+  <link rel="stylesheet" href="editor.css?v=6a718f93">
   <script>
     // dark mode has to be known before the loading screen paints
     try { if (localStorage.getItem('circuitforge3d.dark') === '1') document.documentElement.classList.add('dark-start'); } catch (e) { /* storage blocked */ }
   </script>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "./vendor/three/build/three.module.js",
-      "three/addons/": "./vendor/three/addons/"
-    }
-  }
-  </script>
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/","./js/animate.js":"./js/animate.js?v=a864b754","./js/arduino.js":"./js/arduino.js?v=c4d85962","./js/autobuild.js":"./js/autobuild.js?v=838367c1","./js/burn.js":"./js/burn.js?v=2c2a138d","./js/code-panel.js":"./js/code-panel.js?v=5c89fd60","./js/comments.js":"./js/comments.js?v=41c726a7","./js/debug.js":"./js/debug.js?v=0bd0f482","./js/flow.js":"./js/flow.js?v=e3a71ede","./js/frame.js":"./js/frame.js?v=0e998678","./js/gallery-3d-map.js":"./js/gallery-3d-map.js?v=de527cc0","./js/gallery_examples.js":"./js/gallery_examples.js?v=2c17f17b","./js/gallery_projects.js":"./js/gallery_projects.js?v=f5c0cbbf","./js/i18n.js":"./js/i18n.js?v=09f49a5f","./js/i18n/bg.js":"./js/i18n/bg.js?v=692e93f9","./js/i18n/bn.js":"./js/i18n/bn.js?v=5f95e366","./js/i18n/cs.js":"./js/i18n/cs.js?v=510a1893","./js/i18n/da.js":"./js/i18n/da.js?v=fe38608a","./js/i18n/de.js":"./js/i18n/de.js?v=4160a427","./js/i18n/el.js":"./js/i18n/el.js?v=60e6dbda","./js/i18n/es.js":"./js/i18n/es.js?v=c464518e","./js/i18n/et.js":"./js/i18n/et.js?v=2abc98b3","./js/i18n/fi.js":"./js/i18n/fi.js?v=a8c2ad95","./js/i18n/fil.js":"./js/i18n/fil.js?v=dc8031bc","./js/i18n/fr.js":"./js/i18n/fr.js?v=1c378463","./js/i18n/hi.js":"./js/i18n/hi.js?v=e7a160e2","./js/i18n/hr.js":"./js/i18n/hr.js?v=33ce8336","./js/i18n/hu.js":"./js/i18n/hu.js?v=dc7c82e1","./js/i18n/id.js":"./js/i18n/id.js?v=1f6192fd","./js/i18n/it.js":"./js/i18n/it.js?v=67ae4937","./js/i18n/ja.js":"./js/i18n/ja.js?v=fd87e81a","./js/i18n/ko.js":"./js/i18n/ko.js?v=0ddfdf03","./js/i18n/lt.js":"./js/i18n/lt.js?v=e9651437","./js/i18n/lv.js":"./js/i18n/lv.js?v=27306467","./js/i18n/ms.js":"./js/i18n/ms.js?v=7796bef9","./js/i18n/nb.js":"./js/i18n/nb.js?v=e6194e0e","./js/i18n/nl.js":"./js/i18n/nl.js?v=06e9d0a5","./js/i18n/pl.js":"./js/i18n/pl.js?v=d02e2af0","./js/i18n/pt.js":"./js/i18n/pt.js?v=349b7469","./js/i18n/ro.js":"./js/i18n/ro.js?v=5fea6a5d","./js/i18n/ru.js":"./js/i18n/ru.js?v=7c11aaa8","./js/i18n/sk.js":"./js/i18n/sk.js?v=1e4dae28","./js/i18n/sl.js":"./js/i18n/sl.js?v=2d5c626c","./js/i18n/sr.js":"./js/i18n/sr.js?v=39ffd3e6","./js/i18n/sv.js":"./js/i18n/sv.js?v=ab131eda","./js/i18n/th.js":"./js/i18n/th.js?v=30e6aadc","./js/i18n/tr.js":"./js/i18n/tr.js?v=481348ad","./js/i18n/uk.js":"./js/i18n/uk.js?v=28ebf91f","./js/i18n/vi.js":"./js/i18n/vi.js?v=0414b3c9","./js/i18n/zh-CN.js":"./js/i18n/zh-CN.js?v=80043e19","./js/i18n/zh-TW.js":"./js/i18n/zh-TW.js?v=765f6a07","./js/led-light.js":"./js/led-light.js?v=67fe1f2c","./js/moving-parts.js":"./js/moving-parts.js?v=b4d1cdba","./js/parts-catalog.js":"./js/parts-catalog.js?v=877bb0fb","./js/parts-look.js":"./js/parts-look.js?v=013bbff4","./js/peers.js":"./js/peers.js?v=622da647","./js/photo-scan.js":"./js/photo-scan.js?v=2286784d","./js/platform/account.js":"./js/platform/account.js?v=bc53a1a0","./js/platform/circuit.js":"./js/platform/circuit.js?v=ba3abcb3","./js/platform/cloud.js":"./js/platform/cloud.js?v=d82ae113","./js/platform/collab.js":"./js/platform/collab.js?v=3e1c44e8","./js/platform/config.js":"./js/platform/config.js?v=62bb01cb","./js/platform/firebase.js":"./js/platform/firebase.js?v=12917963","./js/platform/gallery.js":"./js/platform/gallery.js?v=af7e6da9","./js/platform/group.js":"./js/platform/group.js?v=375d58fa","./js/platform/local.js":"./js/platform/local.js?v=6ce7f93b","./js/platform/names.js":"./js/platform/names.js?v=45989561","./js/platform/panels.js":"./js/platform/panels.js?v=352c1b7f","./js/platform/people.js":"./js/platform/people.js?v=9f7cb5c3","./js/platform/pictures.js":"./js/platform/pictures.js?v=2eb919aa","./js/platform/project.js":"./js/platform/project.js?v=465bf1f2","./js/platform/session.js":"./js/platform/session.js?v=d9b6d836","./js/platform/shell.js":"./js/platform/shell.js?v=d9662a88","./js/platform/ui.js":"./js/platform/ui.js?v=e8c694a6","./js/platform/voice.js":"./js/platform/voice.js?v=b20d89da","./js/rewire.js":"./js/rewire.js?v=60198aa7","./js/robot-figure.js":"./js/robot-figure.js?v=df02b5cf","./js/robot.js":"./js/robot.js?v=dc06362a","./js/saved_circuits.js":"./js/saved_circuits.js?v=0f219824","./js/schematic/diagram.js":"./js/schematic/diagram.js?v=72f01719","./js/schematic/geom-data.js":"./js/schematic/geom-data.js?v=eb214629","./js/schematic/geom.js":"./js/schematic/geom.js?v=b5763ddc","./js/schematic/layout.js":"./js/schematic/layout.js?v=00d04377","./js/schematic/symbols.js":"./js/schematic/symbols.js?v=36734157","./js/schematic/view.js":"./js/schematic/view.js?v=b0235d01","./js/sim.js":"./js/sim.js?v=78fd8075","./js/sketch.js":"./js/sketch.js?v=451267ea","./js/tutorial-text.js":"./js/tutorial-text.js?v=3a8032a4","./js/tutorials.js":"./js/tutorials.js?v=876e656f","./vendor/firebase/firebase-bundle.js":"./vendor/firebase/firebase-bundle.js?v=77ce833d"}}</script>
 </head>
 <body>
   <div id="viewport"></div>
@@ -232,6 +225,7 @@
     <span id="animate-hint">Right-drag to turn, drag to move, scroll to zoom</span>
     <span id="animate-note" role="status"></span>
     <span id="animate-shape" role="group" aria-label="Video shape"><button type="button" data-shape="16:9" title="Wide video, for a computer or TV">16:9</button><button type="button" data-shape="9:16" title="Tall video, for a phone">9:16</button></span>
+    <select id="animate-size" class="notranslate" aria-label="Resolution" title="Resolution"></select>
     <button id="animate-replay" type="button">Replay</button>
     <button id="animate-video" type="button">Download video</button>
     <button id="animate-picture" type="button">Download picture</button>
@@ -259,6 +253,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=15"></script>
+  <script type="module" src="js/main.js?v=a1934b19"></script>
 </body>
 </html>

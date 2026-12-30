@@ -3,7 +3,7 @@
   const THREE_DIR = '../../vendor/three/'; // relative to this file
   let lib;
   const roundedBox = (T, art) => function (...size) { return art.roundedBoxGeometry(T, ...size); };
-  const load = () => lib || (lib = Promise.all([import(THREE_DIR + 'build/three.module.js'), import(THREE_DIR + 'addons/controls/OrbitControls.js'), import(THREE_DIR + 'addons/environments/RoomEnvironment.js'), import('../../js/flow.js'), import('../../js/rewire.js'), import('../../js/led-light.js'), import('../../js/parts-look.js?v=8')])
+  const load = () => lib || (lib = Promise.all([import(THREE_DIR + 'build/three.module.js'), import(THREE_DIR + 'addons/controls/OrbitControls.js'), import(THREE_DIR + 'addons/environments/RoomEnvironment.js'), import('../../js/flow.js'), import('../../js/rewire.js'), import('../../js/led-light.js'), import('../../js/parts-look.js')])
     .then(([T, o, e, flowing, { tidyWires }, led, look]) => ({ T, flowing, tidyWires, led, look, OrbitControls: o.OrbitControls, Room: e.RoomEnvironment, RoundedBox: roundedBox(T, look) }))
     .catch(e => { lib = null; throw e; }));
 
@@ -195,9 +195,9 @@
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
         } else if (p.type === 'resistor') {
           const y = .75, L = Math.min(2.6, len - .5), c = new T.CurvePath();
-          // beads ride over the top of the body: inside it they would drop out of sight and seem to stop
-          const P = [v3(-len / 2, -.1, 0), v3(-len / 2, y, 0), v3(-L / 2, y + .5, 0), v3(L / 2, y + .5, 0), v3(len / 2, y, 0), v3(len / 2, -.1, 0)];
-          for (let i = 0; i < 5; i++) c.add(new T.LineCurve3(P[i], P[i + 1]));
+          // beads run level along the wire and half out of the body: inside it they would drop out of sight and seem to stop
+          const P = [v3(-len / 2, -.1, 0), v3(-len / 2, y + .3, 0), v3(len / 2, y + .3, 0), v3(len / 2, -.1, 0)];
+          for (let i = 0; i < 3; i++) c.add(new T.LineCurve3(P[i], P[i + 1]));
           leg(mid, -len / 2, 0, y); leg(mid, len / 2, 0, y);
           const rod = mesh(cyl(.09, len, 8), M.steel, 0, y, 0); rod.rotation.z = Math.PI / 2; mid.add(rod);
           const body = new T.Group(); body.position.y = y; body.rotation.z = Math.PI / 2; mid.add(body);
@@ -206,8 +206,8 @@
           const bandM = [-.35, -.13, .05, .35].map((t, i) => { const m = mesh(cyl(i % 3 ? .4 : .485, L * .085, 24), std('#c9a13b', .5), 0, -t * L * -1, 0); body.add(m); return m; });
           bandM.forEach((m, i) => m.position.y = [.35, .12, -.06, -.35][i] * L);
           update = () => CF.bands(p.ohms).forEach((d, i) => bandM[i].material.color.set(CF.BANDHEX[d]));
-          mid.updateMatrixWorld(true);
-          path = { getLength: () => c.getLength(), getPointAt: (t, v) => v.copy(c.getPointAt(t)).applyMatrix4(mid.matrixWorld) };
+          mid.updateMatrix();                                                      // not its place in the world: the whole scene can be raised or turned, and the beads with it
+          path = { getLength: () => c.getLength(), getPointAt: (t, v) => v.copy(c.getPointAt(t)).applyMatrix4(mid.matrix) };
         } else if (p.type === 'led') {
           const col = CF.LED[p.color].hex, mat = art.ledPlastic(T, col), body = new T.Group(); mid.add(body); body.rotation.y = Math.PI;      // its anode is the leg at a
           const lens = mesh(art.ledLens(T), mat); lens.renderOrder = 2; body.add(lens, ...art.ledInside(T, M.steel));

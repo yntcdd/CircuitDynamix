@@ -55,7 +55,7 @@ export function findProblems(d) {
     const item = { kind: 'part', id: p.id }, r = p.reading ?? {}, pins = Object.keys(p.pins), source = d.isSource(p);
     const joined = pin => members.get(at(p, pin)).size > 1;
     if (!pins.some(joined)) { add('bad', item, 'Not connected to any other part.', 'Wire its legs into the circuit, or remove it.', [], true); continue; }
-    if (p.burnt) { add('bad', item, 'Burned out by too much current.', 'Replace it, and put a resistor in its path.'); continue; }
+    if (p.burnt) { add('bad', item, ...(p.why === 'back' ? ['Burned out: + and − were the wrong way round.', 'Swap them, then replace it.'] : p.why === 'volts' ? ['Burned out by too much voltage.', 'Lower the voltage, then replace it.'] : ['Burned out by too much current.', 'Replace it, and put a resistor in its path.'])); continue; }
     if (p.blown) { add('bad', item, 'The fuse has blown.', 'Find what drew too much current, then replace the fuse.'); continue; }
     if (r.shorted || (source && pins.length === 2 && at(p, pins[0]) === at(p, pins[1]))) { add('bad', item, 'Short circuit: + and − are joined with nothing in between.', 'Remove the wire that joins them directly.'); continue; }
 

@@ -6,6 +6,8 @@ const LOOSE = {
   toggle: { role: 'tumbler', at: [0, 1.9, 0.03], is: b => b.min[1] > 1.85 },
   rotary: { role: 'knob', at: [0, 2.6, 1.05], is: b => b.min[1] > 2.55 },
   rotaryencoder: { role: 'knob', at: [0, 2.66, 1.05], is: b => b.min[1] > 2.6 },
+  supply: { role: 'knob', at: [3.6, 3.75, 5], is: b => b.min[2] > 4.99 && b.max[2] > 6 },          // on the front, with a scale around it
+  isource: { role: 'knob', at: [3.6, 3.75, 5], is: b => b.min[2] > 4.99 && b.max[2] > 6 },
   joystick: { role: 'stick', at: [0, 1.9, 1.05], is: b => b.min[1] > 2.3 },
   keypad44: { role: 'key', each: true, is: b => b.min[1] > 1.05 && b.max[0] - b.min[0] < 2 },
 };
@@ -66,10 +68,19 @@ export function loosen(T, scene, type) {
 export const ROTARY_AT = { 1: 1.83, 2: 1.08, 3: -1.08, 4: -1.83 };
 export const DETENT = Math.PI / 8;                       // an encoder clicks this often: 16 steps a turn
 
+/** what the knob on the front of a power supply sets: the property, and its value for how far the knob is turned (0 to 1, three quarters of a
+ *  turn) and back. The voltage goes up evenly; the current goes from 1 mA to 4 A, so it grows by the same factor with every step */
+export const DIALS = {
+  supply: { prop: 'volts', at: k => Math.round(k * 300) / 10, from: v => v / 30 },
+  isource: { prop: 'amps', at: k => +(0.001 * 4000 ** k).toPrecision(2), from: v => Math.log(Math.max(v, 0.001) / 0.001) / Math.log(4000) },
+};
+export const dialOf = p => Math.max(0, Math.min(1, DIALS[p.type].from(+p.props[DIALS[p.type].prop] || 0)));
+
 const near = (v, to, k) => v + (to - v) * k;
 /** moves the loose pieces of a part towards where they belong; k: 1 is at once */
 export function poseLoose(p, k) {
   if (p.type === 'rotary' && p.knob) p.knob.rotation.y = near(p.knob.rotation.y, ROTARY_AT[Math.max(1, Math.min(4, Math.round(p.props.position ?? 1)))], k);
+  else if (DIALS[p.type] && p.knob) p.knob.rotation.z = near(p.knob.rotation.z, (0.5 - dialOf(p)) * Math.PI * 1.5, k);
   else if (p.type === 'rotaryencoder' && p.knob) {
     const step = Math.max(0, Math.min(3, Math.round(p.props.turn ?? 0))), off = (((step - (p.dial ?? 0)) % 4) + 4) % 4;
     p.dial = (p.dial ?? 0) + (off === 3 ? -1 : off);     // set some other way than by hand: it takes the shortest way there

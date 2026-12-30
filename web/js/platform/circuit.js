@@ -89,6 +89,7 @@ export function normalizeState(raw, ctx) {
       ...([1, 2, 3].includes(p.tip) ? { tip: p.tip } : {}),      // stood on its end or its back
       props: clean(isObj(p.props) ? p.props : {}),
       burnt: p.burnt === true,
+      ...(p.burnt === true && ['volts', 'amps', 'watts', 'back'].includes(p.why) ? { why: p.why } : {}),      // what burnt it
       ...(sch ? { sch } : {}),
       ...(comments.length ? { comments } : {}),
     });

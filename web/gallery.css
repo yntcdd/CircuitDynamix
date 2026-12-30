@@ -24,15 +24,10 @@ body.gallery-page.dark { --g-bg: #131517; }
 /* cards: the first one leads */
 .gal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .gal-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 0; border-radius: 22px; background: var(--panel); box-shadow: none; transition: box-shadow .2s ease-out; }
-.gal-card:first-child:not(:last-child) { grid-column: span 2; grid-row: span 2; }
 .gal-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 18px 18px 10px; }
 .gal-body h3 { margin: 0; color: inherit; font: 700 20px/1.2 var(--display); letter-spacing: -.012em; text-wrap: balance; }
 .gal-by, .gal-card.gal-builtin .gal-by { color: var(--muted); font: 400 14.5px/1.4 var(--body); }
 .gal-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 2px 0 0; color: var(--text); font-size: 15.5px; line-height: 1.45; }
-.gal-card:first-child:not(:last-child) .gal-body { flex: none; padding: 22px 24px 14px; }
-.gal-card:first-child:not(:last-child) h3 { font-size: clamp(1.5rem, 2.3vw, 2rem); }
-.gal-card:first-child:not(:last-child) .gal-desc { -webkit-line-clamp: 3; font-size: 17px; }
-.gal-card:first-child:not(:last-child) .gal-preview { flex: 1; aspect-ratio: auto; min-height: 340px; }
 .gal-foot { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: auto -8px 0; padding-top: 10px; border: 0; }
 .gal-foot .spacer { flex: 1; }
 .gal-foot button, .gal-foot .btnlink, body.dark .gal-foot button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: 500 15.5px/1 var(--body); text-decoration: none; cursor: pointer; }
@@ -79,8 +74,6 @@ body.gallery-page.dark { --g-bg: #131517; }
 }
 @media (max-width: 620px) {
   .gal-grid { grid-template-columns: minmax(0, 1fr); }
-  .gal-card:first-child:not(:last-child) { grid-column: auto; grid-row: auto; }
-  .gal-card:first-child:not(:last-child) .gal-preview { flex: none; min-height: 0; aspect-ratio: 3 / 2; }
   .gallery-page .tabs { flex-wrap: nowrap; width: calc(100% + 36px); margin: 0 -18px; padding: 0 18px; overflow-x: auto; scrollbar-width: none; }
   .gallery-page .tab { flex: none; }
   .gallery-page select.field { flex: 1; }

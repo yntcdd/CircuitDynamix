@@ -1,7 +1,7 @@
 // The symbols the 2D view draws: one per part type, drawn the way a circuit
 // diagram draws them. Coordinates are local to the symbol, which is centred on
 // (0,0) with y pointing down; the caller rotates and moves the whole symbol.
-import { fmtOhms, LED_COLORS } from '../sim.js?v=10';
+import { fmtOhms, LED_COLORS } from '../sim.js';
 
 export const LIGHT = { ink: '#1f2a37', dim: '#5b6b7d', fill: '#ffffff', accent: '#1e78d6', paper: '#f7f9fc', on: '#e8590c' };
 export const DARK = { ink: '#e6ecf5', dim: '#9fb0c4', fill: '#141b26', accent: '#4c9bf0', paper: '#0c1018', on: '#ffb454' };
