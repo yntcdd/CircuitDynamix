@@ -598,7 +598,7 @@ body.group-open { --r: var(--group-w); }
   .tools .presence:not(:empty):has(~ #btn-group:not([hidden])) { display: none; }     /* the Group button lists the same people */
 }
 
-/* comments on a part: the bubble above it and the card beside it */
+/* comments on a part: the bubble above it and the tab in its panel */
 .c-tag { pointer-events: none; }
 .c-bubble { pointer-events: auto; display: grid; place-items: center; min-width: 30px; height: 30px; min-height: 0; margin-bottom: 26px; padding: 0 8px; border: 2px solid #fff; border-radius: 15px 15px 15px 3px; background: #17191b; color: #fff; font: 700 14px/1 var(--body); box-shadow: 0 2px 8px rgb(0 0 0 / .3); cursor: pointer; }
 .c-bubble.lift { margin-bottom: 78px; }
@@ -606,20 +606,37 @@ body.group-open { --r: var(--group-w); }
 .c-bubble.new, .c-bubble.on { background: #ffc928; color: #17191b; }
 .sim .c-tag { visibility: hidden; }
 .sim .c-tag .c-bubble { pointer-events: none; }
-#comment-card { position: fixed; z-index: 23; display: flex; flex-direction: column; width: 310px; max-height: min(420px, calc(100dvh - var(--topbar-h) - 24px)); background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px rgb(23 25 27 / .18); font: 15px/1.4 var(--body); }
-#comment-card[hidden], .sim #comment-card, #comment-card [hidden] { display: none; }
-#comment-card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 0 16px; }
-#comment-card h2 { margin: 0; font: 700 17px/1.25 var(--display); }
-#comment-card .g-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; }
-#comment-card .c-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 14px 16px; }
+.sim #comment-card, #comment-card [hidden] { display: none; }
+#comment-card { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; font: 15px/1.4 var(--body); }
+#comment-card .c-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 0; }
+#comment-card .g-empty { margin: 0; }
 #comment-card em { padding: 1px 6px; border-radius: 3px; background: var(--blue-soft); color: var(--text); font: 600 12px/1.4 var(--body); }
 #comment-card .g-by { flex-wrap: wrap; }
 #comment-card .g-del { flex: none; align-self: flex-start; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); opacity: 0; }
 #comment-card .g-msg:hover .g-del, #comment-card .g-del:focus-visible { opacity: 1; }
 @media (hover: none) { #comment-card .g-del { opacity: 1; } }
-#comment-card > button { margin: 0 16px 16px; min-height: 42px; }
-#comment-card .g-note { border-top: 0; }
-@media (max-width: 760px) { #comment-card { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; max-height: 55dvh; border-width: 1px 0 0; border-radius: 6px 6px 0 0; } }
+#comment-card .g-form { padding: 0; border: 0; }
+#comment-card .g-note { margin: 0; padding: 0; border: 0; }
+.c-others { padding-top: 2px; border-top: 1px solid var(--border); }
+.c-others button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px; border: 0; border-radius: 5px; background: none; color: var(--text); text-align: left; white-space: normal; }
+.c-others button:hover, .c-others button:focus-visible { background: var(--blue-soft); }
+.c-others span { min-width: 0; }
+.c-others b, .c-others small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-others b { font-size: 14px; font-weight: 600; }
+.c-others small { font-size: 13px; color: var(--muted); }
+.c-count { flex: none; min-width: 20px; padding: 0 6px; border-radius: 10px; background: #17191b; color: #fff; font: 700 12px/20px var(--body); text-align: center; }
+body.dark .c-count { background: #ffc928; color: #17191b; }
+
+/* the panel of a part: two tabs at the top, and one row of small buttons at the bottom */
+.insp-tabs { display: flex; gap: 20px; margin: -2px 0 6px; border-bottom: 1px solid var(--border); }
+.insp-tabs button, body.dark .insp-tabs button { display: flex; align-items: center; gap: 6px; min-height: 38px; margin: 0 0 -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font: 500 14px/1.2 var(--body); }
+.insp-tabs button:hover { color: var(--text); }
+.insp-tabs button[aria-selected="true"], body.dark .insp-tabs button[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: currentColor; }
+.insp-tabs [hidden] { display: none; }
+.tool-row { position: sticky; bottom: -16px; z-index: 1; display: flex; gap: 4px; margin: 16px -16px -16px; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--panel); }
+.tool-row button, body.dark .tool-row button { display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 5px; background: none; box-shadow: none; color: var(--text); }
+.tool-row button:hover, body.dark .tool-row button:hover { background: var(--blue-soft); }
+.tool-row [data-act="delete"], body.dark .tool-row [data-act="delete"] { margin-left: auto; color: var(--danger, #c62828); }
 
 #toasts { bottom: 64px; }                                      /* clear of the button in the corner */
 @media (max-width: 760px) {

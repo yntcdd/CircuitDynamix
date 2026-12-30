@@ -59,6 +59,8 @@ export function findProblems(d) {
     if (p.blown) { add('bad', item, 'The fuse has blown.', 'Find what drew too much current, then replace the fuse.'); continue; }
     if (r.shorted || (source && pins.length === 2 && at(p, pins[0]) === at(p, pins[1]))) { add('bad', item, 'Short circuit: + and − are joined with nothing in between.', 'Remove the wire that joins them directly.'); continue; }
 
+    if (p.props.off && source) { add('off', item, 'Switched off.', 'Press its green button to turn it on.'); continue; }
+
     const power = d.chipPower(p) ?? POWER[p.type] ?? (d.powered(p.type) || d.display(p.type) ? ['vcc', 'gnd'] : null);
     const levers = d.dipLevers[p.type];
     let need = NEEDS[p.type] ?? (d.isBoard(p) ? (pins.filter(joined).length < 2 ? [['gnd']] : []) : pins.length === 2 ? pins.map(x => [x]) : power ? power.map(x => [x]) : []);

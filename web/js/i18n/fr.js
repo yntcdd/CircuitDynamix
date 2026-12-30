@@ -3501,4 +3501,13 @@ export default {
  "Swap them, then replace it.": "Échangez-les, puis remplacez-le.",
  "Burned out by too much voltage.": "Grillé par une tension trop élevée.",
  "Lower the voltage, then replace it.": "Baissez la tension, puis remplacez-le.",
+ "Wire the red post to the + rail and the black post to the − rail. Turn its knob to set the voltage, from 0 to 30 V. Press its green button to turn it off and on. Its screen shows how much current flows.": "Reliez la borne rouge au rail + et la borne noire au rail −. Tournez son bouton pour régler la tension, de 0 à 30 V. Son écran indique le courant qui passe. Appuyez sur son bouton vert pour l'éteindre et l'allumer.",
+ "Wire it in a complete loop, from + through your parts and back to −. Turn its knob to set the current, from 1 mA to 4 A. Press its green button to turn it off and on.": "Placez-la dans une boucle complète, du + à travers vos composants jusqu'au −. Tournez son bouton pour régler le courant, de 1 mA à 4 A. Appuyez sur son bouton vert pour l'éteindre et l'allumer.",
+ "Power button": "Bouton marche/arrêt",
+ "Turn on": "Allumer",
+ "Turn off": "Éteindre",
+ "off": "arrêt",
+ "Switched off.": "Éteinte.",
+ "Press its green button to turn it on.": "Appuyez sur son bouton vert pour l'allumer.",
+ "On other parts": "Sur d'autres composants",
 };

@@ -3506,4 +3506,13 @@ export default {
  "Swap them, then replace it.": "请对调，然后更换。",
  "Burned out by too much voltage.": "因电压过高而烧坏。",
  "Lower the voltage, then replace it.": "请降低电压，然后更换。",
+ "Wire the red post to the + rail and the black post to the − rail. Turn its knob to set the voltage, from 0 to 30 V. Press its green button to turn it off and on. Its screen shows how much current flows.": "红色接线柱接 + 电源轨，黑色接线柱接 − 电源轨。转动旋钮设置电压，范围 0 到 30 V。屏幕会显示电流大小。按下它的绿色按钮可关闭或打开。",
+ "Wire it in a complete loop, from + through your parts and back to −. Turn its knob to set the current, from 1 mA to 4 A. Press its green button to turn it off and on.": "接成完整的回路，从 + 经过元件回到 −。转动旋钮设置电流，范围 1 mA 到 4 A。按下它的绿色按钮可关闭或打开。",
+ "Power button": "电源按钮",
+ "Turn on": "打开",
+ "Turn off": "关闭",
+ "off": "关",
+ "Switched off.": "已关闭。",
+ "Press its green button to turn it on.": "按下它的绿色按钮即可打开。",
+ "On other parts": "其他元件上的评论",
 };

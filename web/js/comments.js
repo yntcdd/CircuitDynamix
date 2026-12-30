@@ -1,45 +1,42 @@
-// Comments on single parts: a numbered bubble above the part, and a small card with what was
-// written about it. In a circuit that is online they live in the cloud next to the group chat.
+// Comments on single parts: a numbered bubble above the part, and what was written about it in the
+// Comments tab of the part's panel. In a circuit that is online they live in the cloud next to the group chat.
 // In any other circuit they are kept with the part itself, and go online when the circuit does.
-import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { h, avatar } from './platform/ui.js';
 import * as collabApi from './platform/collab.js';
 
 const ico = d => { const s = document.createElement('span'); s.className = 'g-ico'; s.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return s; };
 
-/** @param world { scene, camera, parts, topOf(part) → Vector3, titleOf(part), refresh() redraws the part's info panel } */
+/** @param world { scene, parts, topOf(part) → Vector3, titleOf(part), refresh() redraws the part's info panel, makeRoom() closes what covers it } */
 export function createComments(app, session, world, collab = collabApi) {
-  const { scene, camera, parts } = world;
+  const { scene, parts } = world;
   let info = session.info(), cid = null, stop = null, all = [], openId = null, seenTo = Date.now(), drawn = '';
-  const bubbles = new Map(), at = new THREE.Vector3();
+  const bubbles = new Map();
 
   /** what people wrote about one part. An id can be used again by another kind of part, so the kind has to match too */
   const about = p => (!p ? [] : cid ? all.filter(c => c.part === p.id && c.type === p.type) : p.comments);
   const meId = () => info.me?.uid;
   const mayWrite = () => !cid || collabApi.mayTalk(info.meta?.ownerId, info.members ?? [], meId());
 
-  // ---------------------------------------------------------------- the card
-  const title = h('h2', {});
+  // ---------------------------------------------------------------- the tab
   const list = h('div', { class: 'c-list', role: 'log', 'aria-label': 'Comments', tabindex: '0' });
   const input = h('input', { type: 'text', class: 'field', maxlength: collabApi.MAX_MESSAGE, placeholder: 'Write a comment', 'aria-label': 'Write a comment', autocomplete: 'off', enterkeyhint: 'send' });
   const form = h('form', { class: 'g-form' }, input, h('button', { type: 'submit', class: 'primary' }, 'Send'));
   const note = h('p', { class: 'g-note' });
-  const card = h('section', { id: 'comment-card', 'aria-label': 'Comments on this part', hidden: true },
-    h('header', {}, title, h('button', { type: 'button', class: 'g-close', 'aria-label': 'Close the comments', onclick: () => close() }, ico('<path d="M5 5l14 14M19 5L5 19"/>'))),
-    list, note, form);
-  document.body.append(card);
+  const others = h('div', { class: 'c-others' });
+  const card = h('section', { id: 'comment-card', 'aria-label': 'Comments on this part' }, list, form, note, others);
   for (const type of ['keydown', 'keyup']) card.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') close(); e.stopPropagation(); });      // letters typed here are not shortcuts
 
+  /** the other parts somebody wrote about, the newest comment first */
+  const elsewhere = () => [...parts.values()].filter(q => q.id !== openId && about(q).length).sort((a, b) => about(b).at(-1).at - about(a).at(-1).at);
   function drawCard() {
     const p = parts.get(openId);
     if (openId == null) return;
     if (!p) { close(); return; }
     const items = about(p), owner = !cid || info.role === 'owner';
-    const key = JSON.stringify([openId, items, owner, meId(), cid, mayWrite(), info.muted, (info.others ?? []).map(o => [o.uid, o.photoURL])]);
+    const key = JSON.stringify([openId, items, owner, meId(), cid, mayWrite(), info.muted, elsewhere().map(q => [q.id, about(q).length, about(q).at(-1).text]), (info.others ?? []).map(o => [o.uid, o.photoURL])]);
     if (key === drawn) return;
     drawn = key;
-    title.textContent = world.titleOf(p);
     const faces = new Map((info.others ?? []).map(o => [o.uid, o.photoURL]));
     if (meId()) faces.set(meId(), info.me.photoURL);
     list.replaceChildren(...(items.length ? items.map(c => {
@@ -53,6 +50,13 @@ export function createComments(app, session, world, collab = collabApi) {
         c.uid === meId() || owner ? h('button', { type: 'button', class: 'g-del', 'aria-label': c.name ? `Delete this comment from ${c.name}` : 'Delete this comment', title: 'Delete', onclick: () => !cid ? app.setComments(p.id, p.comments.filter(x => x !== c)) : collab.deleteComment(cid, c.id).catch(() => app.toast('That comment was not deleted. Try again.', 'warn')) }, ico('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')) : null);
     }) : [h('p', { class: 'g-empty' }, 'No comments on this part yet.')]));
     list.scrollTop = list.scrollHeight;
+    const more = elsewhere();
+    others.hidden = !more.length;
+    others.replaceChildren(h('div', { class: 'label' }, 'On other parts'), ...more.map(q => {
+      const items = about(q);
+      return h('button', { type: 'button', onclick: () => { app.select({ kind: 'part', id: q.id }); open(q.id); } },
+        h('span', {}, h('b', {}, world.titleOf(q)), h('small', { class: 'notranslate' }, items.at(-1).text)), h('i', { class: 'c-count notranslate' }, String(items.length)));
+    }));
     form.hidden = !mayWrite();
     note.hidden = !!cid && mayWrite();
     note.textContent = !cid ? 'Saved with your circuit. If you share it, everybody with the link can read the comments.'
@@ -76,21 +80,24 @@ export function createComments(app, session, world, collab = collabApi) {
 
   function open(id) {
     if (!parts.has(id)) return;
+    world.makeRoom();
     openId = id;
     drawn = '';
     input.value = '';
-    card.hidden = false;
     drawCard();
     drawBubbles();
-    place();
-    if (!form.hidden && matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });
+    world.refresh();                   // the panel turns to its Comments tab
+    list.scrollTop = list.scrollHeight;
+    write();
   }
+  /** ready to type, but on a phone the keyboard waits until it is asked for */
+  function write() { if (!form.hidden && matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true }); }
   function close() {
     if (openId == null) return;
     openId = null;
     seenTo = Date.now();
-    card.hidden = true;
     drawBubbles();
+    world.refresh();
   }
 
   // ---------------------------------------------------------------- the bubbles
@@ -116,23 +123,6 @@ export function createComments(app, session, world, collab = collabApi) {
     }
     for (const [id, b] of bubbles) if (!want.has(id)) { scene.remove(b.obj); b.obj.element.remove(); bubbles.delete(id); }
   }
-  /** beside the part, but always whole on the screen; on a phone the style sheet docks it at the bottom */
-  function place() {
-    const p = parts.get(openId);
-    if (!p) return;
-    const w = card.offsetWidth, tall = card.offsetHeight, css = getComputedStyle(document.documentElement), top = (parseFloat(css.getPropertyValue('--topbar-h')) || 60) + 12;
-    const panel = document.getElementById('inspector')?.getBoundingClientRect(), right = panel?.width ? panel.left : innerWidth;
-    let x = right - w - 12, y = top;
-    if (app.getView() !== '2d') {
-      at.copy(world.topOf(p)).project(camera);
-      if (at.z < 1) {
-        x = (at.x + 1) / 2 * innerWidth + 22; y = (1 - at.y) / 2 * innerHeight - tall / 2;
-        if (x + w > right - 12) x -= w + 44;
-      }
-    }
-    card.style.left = `${Math.round(Math.max(12, Math.min(right - w - 12, x)))}px`;
-    card.style.top = `${Math.round(Math.max(top, Math.min(innerHeight - tall - 12, y)))}px`;
-  }
 
   app.onChange(() => { drawBubbles(); if (openId != null) { drawn = ''; drawCard(); } });
   app.onSelection(sel => { if (openId != null && !(sel?.kind === 'part' && sel.id === openId)) close(); });
@@ -154,12 +144,12 @@ export function createComments(app, session, world, collab = collabApi) {
   });
 
   return {
-    open, close,
+    open, close, write, card,
+    isOpen: id => openId === id,
     count: id => about(parts.get(id)).length,
     tick() {
       const sel = app.getSelection();                  // a selected part has its turn button right above it
       for (const [id, b] of bubbles) { const p = parts.get(id); if (!p) continue; b.obj.position.copy(world.topOf(p)); b.el.classList.toggle('lift', sel?.kind === 'part' && sel.id === id); }
-      if (openId != null) place();
     },
   };
 }

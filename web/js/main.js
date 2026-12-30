@@ -27,7 +27,7 @@ import { TUTORIALS } from './tutorials.js';
 import { TUTORIAL_TEXT } from './tutorial-text.js';
 import { createCodePanel } from './code-panel.js';
 import { createAnimate } from './animate.js';
-import { Frame } from './frame.js';
+import { Frame, WireFrame } from './frame.js';
 import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
 import { createDebug } from './debug.js';
@@ -963,12 +963,21 @@ function makeSupplyScreen(part) {
   mesh.userData.partId = part.id;
   part.model.add(mesh);
   part.screenCanvas = c; part.screenTex = tex;
+  part.powerBits = [];
+  part.model.traverse(o => { if (o.isMesh && (o.material.name === 'Plastic_Green' || o.material.name === 'Smd_Green')) part.powerBits.push([o, o.material.name === 'Plastic_Green' ? o.position.z : null]); });
   drawSupplyScreen(part);
 }
 function drawSupplyScreen(part) {
   const g = part.screenCanvas.getContext('2d');
   const r = part.reading ?? {};
-  g.fillStyle = '#0d2a14'; g.fillRect(0, 0, 320, 128);
+  const off = !!part.props.off;
+  for (const [m, z] of part.powerBits ?? []) {        // the green button stands out when it is off, and the light above it goes out
+    if (z != null) m.position.z = z + (off ? 0.12 : 0);
+    const c = m.material.userData.fresh ? null : (m.material.userData.lit ??= { color: m.material.color.clone(), glow: m.material.emissiveIntensity });
+    if (c) { m.material.color.copy(c.color).multiplyScalar(off ? 0.3 : 1); m.material.emissiveIntensity = off ? 0 : c.glow; }
+  }
+  g.fillStyle = off ? '#081a0d' : '#0d2a14'; g.fillRect(0, 0, 320, 128);
+  if (off) { part.screenTex.needsUpdate = true; return; }
   g.fillStyle = r.shorted ? '#ff5a4a' : '#6dff8a';
   g.font = 'bold 62px Consolas, "Courier New", monospace';
   g.textAlign = 'right'; g.textBaseline = 'alphabetic';
@@ -2142,8 +2151,9 @@ function runSim() {
   for (const p of live) {
     const id = 'p' + p.id;
     if (p.type === 'battery') base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / SPECS.battery.rInternal, E: SPECS.battery.voltage });
-    if (p.type === 'supply') base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / (p.props.ideal ? 1e-4 : SPECS.supply.rInternal), E: p.props.volts });
-    if (p.type === 'isource') base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / SPECS.isource.rParallel, E: 0, I: p.props.amps });
+    if (p.type === 'supply' && !p.props.off) base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / (p.props.ideal ? 1e-4 : SPECS.supply.rInternal), E: p.props.volts });
+    if (p.type === 'isource' && !p.props.off) base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / SPECS.isource.rParallel, E: 0, I: p.props.amps });
+    if (p.props.off && DIALS[p.type]) { pn(p, 'pos'); pn(p, 'neg'); }          // switched off, nothing joins its posts
     if (isBoard(p.type)) {
       const g = pn(p, 'gnd');
       base.push({ id: `${id}_5v`, a: pn(p, '5v'), b: g, G: 1 / SPECS.arduino.r5, E: 5.0 });
@@ -2662,7 +2672,7 @@ function runSim() {
     if (p.type === 'isource') {
       r.voltage = V(p, 'pos') - V(p, 'neg');
       r.current = -I;
-      r.open = Math.abs(r.voltage) > SPECS.isource.vMax;
+      r.open = !p.props.off && Math.abs(r.voltage) > SPECS.isource.vMax;
     } else if (p.type === 'crystal') {
       r.voltage = V(p, 'p1') - V(p, 'p2');
     } else if (p.type === 'regulator' || p.type === 'lm317') {
@@ -3063,6 +3073,7 @@ function updateMeter(p) {
   el.style.display = '';
   const tag = p.props.label ? `${p.props.label.split(' ')[0]} · ` : '';
   if (isDead(p)) { el.textContent = 'burnt out'; el.classList.add('bad'); return; }
+  if (p.props.off && DIALS[p.type]) { el.textContent = `${tag}off`; drawSupplyScreen(p); return; }
   if (p.type === 'isource') {
     el.textContent = r.open ? `${tag}${fmtI(p.props.amps)} · nowhere to go (open)` : `${tag}${fmtI(p.props.amps)} · ${fmtV(r.voltage ?? 0)}`;
     if (r.open) el.classList.add('bad');
@@ -3211,7 +3222,7 @@ function updateMeter(p) {
 function frameOf({ kind, id }) {
   if (kind === 'part') return new Frame([parts.get(id).model]);
   const w = wires.get(id);
-  return new Frame(w.plugs ? [w.mesh, ...w.ends] : [w.mesh]);
+  return new WireFrame(w, w.plugs ? s => (s < 0.3 ? 0.12 : s < PLUG - 0.05 ? 0.42 : 0.25) : () => w.mesh.geometry.parameters.radius);
 }
 function select(sel) {
   group = [];
@@ -3694,6 +3705,20 @@ function renderWireToolInspector() {
     + `<p class="note">After placing, pull a teal point up to lift the wire or sideways to bend it. Drag an orange joint to move it, or its arrow to raise and lower it.</p>`;
 }
 const LEG_NOTE = '<p class="note">Drag an <b>orange point</b> to move a leg to another hole, or a <b>teal point</b> to bend it.</p>';
+const TOOL_ICONS = {
+  rotate: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c0-2.8 4-5 9-5s9 2.2 9 5-4 5-9 5"/><path d="M15 14l-3 3 3 3"/></svg>',
+  tip: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.8 0 5 4 5 9s-2.2 9-5 9-5-4-5-9"/><path d="M4 15l3-3 3 3"/></svg>',
+  flip: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M17 4v16"/><path d="M3 8l4-4 4 4M21 16l-4 4-4-4"/></svg>',
+  delete: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+};
+/** the row of small buttons at the bottom of the panel of a part or a wire (p is null): what you can do with it */
+function toolRow(p) {
+  const tool = (act, name, icon) => `<button type="button" data-act="${act}" title="${name}" aria-label="${name}">${icon ?? TOOL_ICONS[act]}</button>`;
+  return `<div class="tool-row">${tool('duplicate', 'Duplicate (Ctrl+D)', COPY_ICON(18))}${!p ? '' : tool('rotate', 'Rotate horizontally') + (isBreadboardType(p.type) || p.mount ? '' : tool('tip', 'Rotate vertically')) + tool('flip', 'Flip')}${tool('delete', 'Delete')}</div>`;
+}
+/** Details or Comments, at the top of the panel of a part */
+const panelTabs = (p, talk) => `<div class="insp-tabs" role="tablist">${[['details', 'Details', !talk], ['comment', 'Comments', talk]].map(([act, name, on]) =>
+  `<button type="button" role="tab" data-act="${act}" aria-selected="${on}"><span>${name}</span>${act === 'comment' ? `<i class="c-count notranslate"${comments.count(p.id) ? '' : ' hidden'}>${comments.count(p.id)}</i>` : ''}</button>`).join('')}</div>`;
 function renderInspector() {
   if (holdInspector) return;
   if (group.length) {
@@ -3717,6 +3742,15 @@ function renderInspector() {
     if (!p) { select(null); return; }
     const r = p.reading ?? {};
     html += `<h3>${partTitle(p)}</h3>`;
+    if (comments) {
+      const talk = comments.isOpen(p.id), n = comments.count(p.id);
+      if (talk && inspectorEl.contains(comments.card)) {           // it is showing already: what you are typing stays
+        const i = inspectorEl.querySelector('.insp-tabs .c-count'); i.hidden = !n; i.textContent = n;
+        return;
+      }
+      html += panelTabs(p, talk);
+      if (talk) { inspectorEl.innerHTML = html; inspectorEl.append(comments.card); return; }
+    }
     if (isDead(p)) {
       html += row('State', 'Burnt out');
       html += `<p class="note">${{ back: 'Its + and − were the wrong way round. Swap them before you replace it.', volts: 'It got too much voltage. Lower the voltage before you replace it.' }[p.why] ?? 'Too much current went through it. Add a resistor or lower the voltage before you replace it.'}</p>`;
@@ -3764,9 +3798,10 @@ function renderInspector() {
         `<button class="chip ${on ? 'sel' : ''}" data-dip="${k}">${k + 1}${dipName(p, k)}: ${on ? 'ON' : 'off'}</button>`).join('')}</div>`;
       html += `<p class="note">A switch box holds ${DIP_LEVERS[p.type]} on/off switches. Switch <b>k</b> connects pin k (front row) to the pin straight across from it (back row) when its lever is slid to <b>ON</b>.</p>`;
     } else if (p.type === 'isource') {
+      html += powerField(p);
       html += `<div class="label">Output current</div><div class="chips">${[...new Set([...ISOURCE_AMPS, p.props.amps])].sort((a, b) => a - b).map(v =>
         `<button class="chip ${v === p.props.amps ? 'sel' : ''}" data-amps="${v}">${fmtI(v)}</button>`).join('')}</div>${dialField(p)}`;
-      html += row('Current', fmtI(p.props.amps)) + row('Voltage across it', r.open ? 'no path!' : fmtV(r.voltage ?? 0)) + row('Power', fmtW(Math.abs((r.voltage ?? 0) * p.props.amps)));
+      html += row('Current', fmtI(p.props.off ? 0 : p.props.amps)) + row('Voltage across it', p.props.off ? fmtV(0) : r.open ? 'no path!' : fmtV(r.voltage ?? 0)) + row('Power', fmtW(p.props.off ? 0 : Math.abs((r.voltage ?? 0) * p.props.amps)));
       html += `<p class="note">Go round the 3D <b>knob</b> with the mouse to turn it, or drag the slider above.</p>`;
       html += `<p class="note">A current source pushes the <b>same current</b> out of its <b>+</b> post no matter what is connected, and raises or lowers its voltage to do it. It needs a complete loop back to <b>−</b>.</p>`;
     } else if (p.type === 'diode') {
@@ -3829,6 +3864,7 @@ function renderInspector() {
       html += row('State', p.props.pressed ? 'Pressed (connected)' : 'Up (open)');
       html += `<p class="note">Hold the mouse down on the button to press it. Legs on the same side (1a/1b and 2a/2b) are always joined; pressing joins side 1 to side 2.</p>`;
     } else if (p.type === 'supply') {
+      html += powerField(p);
       html += `<div class="label">Output voltage</div><div class="chips">${[...new Set([...SUPPLY_VOLTS, p.props.volts])].sort((a, b) => a - b).map(v =>
         `<button class="chip ${v === p.props.volts ? 'sel' : ''}" data-volts="${v}">${v} V</button>`).join('')}</div>${dialField(p)}`;
       html += row('Voltage', fmtV(r.voltage ?? 0)) + row('Current', fmtI(r.current ?? 0)) + row('Power', fmtW((r.voltage ?? 0) * (r.current ?? 0)));
@@ -3963,21 +3999,23 @@ function renderInspector() {
       html += isExtraType(p.type) ? extraInspector(p, r, row) : boardNote(p);
     }
     if (p.legs && !readOnly && !p.tip) html += LEG_NOTE + (p.props.legs ? '<div class="btns"><button type="button" data-act="resetlegs">Straighten legs</button></div>' : '');
-    if (comments) { const n = comments.count(p.id); html += `<div class="btns"><button type="button" data-act="comment">${n ? `Comments (${n})` : 'Comment'}</button></div>`; }
-    html += `<div class="btns"><button type="button" data-act="duplicate" title="Duplicate (Ctrl+D)">${COPY_ICON(14)} Duplicate</button><button data-act="rotate" title="Rotate horizontally"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M3 12c0-2.8 4-5 9-5s9 2.2 9 5-4 5-9 5"/><path d="M15 14l-3 3 3 3"/></svg> Rotate</button>${isBreadboardType(p.type) || p.mount ? '' : `<button data-act="tip" title="Rotate vertically"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3c2.8 0 5 4 5 9s-2.2 9-5 9-5-4-5-9"/><path d="M4 15l3-3 3 3"/></svg> Rotate up</button>`}<button data-act="flip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M7 4v16M17 4v16"/><path d="M3 8l4-4 4 4M21 16l-4 4-4-4"/></svg> Flip</button><button data-act="delete" class="danger">Delete</button></div>`;
+    if (!readOnly) html += toolRow(p);
   } else {
     const w = wires.get(selected.id);
     if (!w) { select(null); return; }
     html += `<h3>${INFO[w.plugs ? 'cable' : 'wire'].name}</h3>` + row('From', epLabel(w.a)) + row('To', epLabel(w.b)) + row('Current', fmtI(Math.abs(netResult?.current.get('w' + w.id) ?? 0))) + row('Joints', w.joints.length);
     html += `<div class="label">Wire color</div>${wireSwatches(w.color)}`;
-    html += `<div class="btns"><button type="button" data-act="addjoint">+ Add joint</button><button type="button" data-act="clearjoints" ${w.joints.length ? '' : 'disabled'}>Clear joints</button><button type="button" data-act="duplicate">${COPY_ICON(14)} Duplicate</button><button type="button" data-act="delete" class="danger">Delete</button></div>`;
+    html += `<div class="btns"><button type="button" data-act="addjoint">+ Add joint</button><button type="button" data-act="clearjoints" ${w.joints.length ? '' : 'disabled'}>Clear joints</button></div>`;
     html += `<p class="note">Pull a <b>teal point</b> up to lift the wire, or sideways to bend it around parts. Drag a <b>blue end</b> to another hole. Drag an <b>orange joint</b> to move it, or its <b>arrow</b> to raise and lower it. Right-click a joint to remove it. The wire stays connected wherever you route it.</p>`;
+    if (!readOnly) html += toolRow(null);
   }
   inspectorEl.innerHTML = html;
 }
 
 inspectorEl.addEventListener('click', e => {
-  if (e.target.closest('[data-act="comment"]') && selected?.kind === 'part') { comments?.open(selected.id); return; }      // also for people who may only look
+  const tab = e.target.closest('.insp-tabs [data-act]')?.dataset.act;                   // also for people who may only look
+  if (tab && selected?.kind === 'part') { if (tab === 'comment') comments.open(selected.id); else comments.close(); inspectorEl.querySelector(`.insp-tabs [data-act="${tab}"]`)?.focus({ preventScroll: true, focusVisible: false }); if (tab === 'comment') comments.write(); return; }
+  if (comments?.card.contains(e.target)) return;
   if (readOnly) return;
   const t = e.target.closest('[data-act],[data-color],[data-newcolor],[data-led],[data-ohms],[data-volts],[data-chip],[data-common],[data-segcolor],[data-amps],[data-uf],[data-potohms],[data-apin],[data-dip],[data-zvolts],[data-famps],[data-cuf],[data-mh],[data-vset],[data-boolprop],[data-key],[data-rot],[data-enc],[data-s4common],[data-s4color],[data-mxcolor],[data-neocolor],[data-apin-dummy]');
   if (!t) return;
@@ -4017,6 +4055,7 @@ inspectorEl.addEventListener('click', e => {
   if (t.dataset.led) { pushUndo(); p.props.color = t.dataset.led; applyLedLook(p); runSim(); }
   if (t.dataset.ohms) { pushUndo(); p.props.ohms = +t.dataset.ohms; applyBands(p); runSim(); }
   if (t.dataset.act === 'toggle') toggleSwitch(p);
+  if (t.dataset.act === 'power') togglePower(p);
   if (t.dataset.dip !== undefined) toggleDip(p, +t.dataset.dip);
   if (t.dataset.act === 'rotate') { pushUndo(); rotatePart(p); runSim(); }
   if (t.dataset.act === 'resetlegs') resetLegs(p);
@@ -4111,6 +4150,13 @@ function toggleSwitch(p) {
   pushUndo();
   p.props.slide = p.props.slide === 'left' ? 'right' : 'left';
   blip(p.props.slide === 'left' ? 320 : 260, 0.05, 'square', 0.04);
+  runSim();
+}
+/** the green button on a power supply or a current source */
+function togglePower(p) {
+  pushUndo();
+  p.props.off = !p.props.off;
+  blip(p.props.off ? 260 : 340, 0.05, 'square', 0.04);
   runSim();
 }
 function cycleRotary(p) {
@@ -5018,12 +5064,17 @@ function onDial(p, hit) {
   const at = p.model.worldToLocal(hit.point.clone()).sub(p.knob.position);
   return at.z > -0.3 && Math.hypot(at.x, at.y) < 1.8;
 }
+/** on the green on/off button of a power supply, or on the light above it */
+function onPower(p, hit) {
+  const at = p.model.worldToLocal(hit.point.clone());
+  return at.z > 4.7 && Math.abs(at.x - 6.1) < 0.75 && at.y > 0.95 && at.y < 2.75;
+}
 function handOn(hit) {
   const p = hit?.kind === 'part' ? parts.get(hit.id) : simMode && hit?.kind === 'pin' ? parts.get(hit.ref.part) : null;
   if (!p || !HANDS.has(p.type)) return null;
   const onIt = () => { for (let o = hit.obj; o; o = o.parent) if (o === movingPiece(p)) return true; return false; };
   // the knob of a power supply sits on a big case, so only the knob itself turns it, and it does not have to be selected first
-  if (DIALS[p.type]) return hit.kind === 'part' && (simMode || !(readOnly || wiringFrom || wireTool || view === '2d')) && onDial(p, hit) ? p : null;
+  if (DIALS[p.type]) return hit.kind === 'part' && (simMode || !(readOnly || wiringFrom || wireTool || view === '2d')) && (onPower(p, hit) || onDial(p, hit)) ? p : null;
   if (simMode) return p;
   if (readOnly || wiringFrom || wireTool || view === '2d' || selection().length !== 1 || selected?.kind !== 'part' || selected.id !== p.id) return null;
   return onIt() ? p : null;
@@ -5045,6 +5096,7 @@ function startHand(p, hit, e) {
   tipEl.classList.add('hidden'); hl.count = 0; press = null;
   holdCamera(e); el.setPointerCapture?.(e.pointerId);
   const h = hand = { p, x: e.clientX, y: e.clientY, moved: false, plane: new THREE.Plane().setFromNormalAndCoplanarPoint((DIALS[p.type] ? new THREE.Vector3(0, 0, 1) : UP.clone()).transformDirection(p.model.matrixWorld), hit.point), turn: DIALS[p.type] ? dialOf(p) : p.props.turn ?? 0, left: 0 };
+  h.power = DIALS[p.type] && onPower(p, hit);
   h.edge = DIALS[p.type] && Math.abs(h.plane.normal.dot(ray.ray.direction)) < 0.25;      // seen from the side or from above there is no way round it: dragging right turns it up
   h.from = handAt(); h.was = handBearing(); h.angle = p.type === 'rotary' ? ROTARY_AT[p.props.position ?? 1] : 0;
   if (p.type === 'keypad44' && h.from) {
@@ -5058,6 +5110,7 @@ function startHand(p, hit, e) {
 function pushDown(p, on) { if (parts.get(p.id) !== p) return; p.props.pressed = on; blip(on ? 300 : 240, 0.04, 'square', 0.03); handSim(); }
 /** the slider of a power supply and what it says */
 const dialText = p => (p.type === 'supply' ? `${p.props.volts} V` : fmtI(p.props.amps));
+const powerField = p => `<div class="row"><span>Power button</span><b>${p.props.off ? 'Off' : 'On'}</b></div>` + (readOnly ? '' : `<div class="btns"><button type="button" data-act="power"${p.props.off ? ' class="primary"' : ''}>${p.props.off ? 'Turn on' : 'Turn off'}</button></div>`);
 const dialField = p => `<div class="label">Knob: <span data-diallabel>${dialText(p)}</span></div><input type="range" min="0" max="300" value="${Math.round(dialOf(p) * 300)}" data-dial class="range" aria-label="Knob">`;
 function showDial(p) {
   const i = inspectorEl.querySelector('[data-dial]'), l = inspectorEl.querySelector('[data-diallabel]');
@@ -5080,6 +5133,7 @@ function moveHand(e) {
     if (Math.hypot(e.clientX - h.x, e.clientY - h.y) < 4) return;
     h.moved = true; clearTimeout(h.timer);
   }
+  if (h.power) return;
   const keep = () => { if (!h.kept) { h.kept = true; pushUndo(); } };
   if (DIALS[p.type]) {
     const now = h.edge ? null : handBearing();
@@ -5122,7 +5176,8 @@ function finishHand(stopped) {
     if (h.key != null) p.props.keys[h.key] = false;
     if (p.type === 'captouch') p.props.touched = false;
     if (h.moved && p.type === 'joystick') { p.props.x = 50; p.props.y = 50; }      // it springs back
-    if (DIALS[p.type] && !h.moved && !stopped && !simMode) select({ kind: 'part', id: p.id });
+    if (h.power) { if (!h.moved && !stopped) togglePower(p); }
+    else if (DIALS[p.type] && !h.moved && !stopped && !simMode) select({ kind: 'part', id: p.id });
     if (h.down) pushDown(p, false);
     else if (!h.moved && !stopped && simMode) {
       if (p.type === 'switch' || p.type === 'toggle') toggleSwitch(p);
@@ -5271,6 +5326,7 @@ window.addEventListener('keydown', e => {
     else removeWire(wires.get(selected.id));
     runSim();
   }
+  if (k === ' ' && selected?.kind === 'part' && DIALS[parts.get(selected.id).type]) { e.preventDefault(); togglePower(parts.get(selected.id)); }
   if (k === ' ' && selected?.kind === 'part' && ['switch', 'toggle'].includes(parts.get(selected.id).type)) { e.preventDefault(); toggleSwitch(parts.get(selected.id)); }
 });
 
@@ -6253,6 +6309,7 @@ const app = {
     if (p.type === 'pushbutton') { p.props.pressed = down; runSim(); schematic.render(); return; }
     if (!down) return;
     if (p.type === 'switch' || p.type === 'toggle') toggleSwitch(p);
+    else if (DIALS[p.type]) togglePower(p);
     else if (p.type === 'rotary') cycleRotary(p);
     else if (isDip(p.type)) { const n = DIP_LEVERS[p.type]; if (pin) toggleDip(p, (+pin <= n ? +pin : 2 * n + 1 - +pin) - 1); else { toast('Click one of its pins to flip that switch.'); return; } }
     else return;
@@ -6462,7 +6519,8 @@ app.onView(v => schematic.setOthers(session.others));
 peers = createPeers({ scene, parts, wires, host, sheetPoint: p => schematic.toScreen(p) });
 session.onPeers(list => { peers.set(list); schematic.setOthers(list); });
 if (!EMBED_ANY) comments = createComments(app, session, {
-  scene, camera, parts, titleOf: partTitle, refresh: () => renderInspector(),
+  scene, parts, titleOf: partTitle, refresh: () => renderInspector(),
+  makeRoom() { debug?.close(); if (codePanel?.isOpen?.()) codePanel.close(); },          // they cover the panel of the part
   topOf(p) { const v = worldPos(p).clone(); return v.setY(v.y + boxOf(p).max.y + (SOURCES.has(p.type) ? 1.5 : 1.2)); },
 });
 function doingNow() {
