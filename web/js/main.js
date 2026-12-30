@@ -24,6 +24,7 @@ import { createSchematicView } from './schematic/view.js';
 import { initGeom } from './schematic/geom.js';
 import { startI18n, t } from './i18n.js';
 import { TUTORIALS } from './tutorials.js';
+import { PINOUT } from './pinouts.js';
 import { TUTORIAL_TEXT } from './tutorial-text.js';
 import { createCodePanel } from './code-panel.js';
 import { createAnimate } from './animate.js';
@@ -32,15 +33,16 @@ import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
 import { createDebug } from './debug.js';
 import { INFO, PART_GROUPS } from './parts-catalog.js';
+import { MORE, MORE_TYPES, MORE_SOURCES, MORE_CHIPS, CLOCKED, isPot, flips, presses, elementsOf, readerOf } from './more-parts.js';
 
 startI18n();
 
 // =================================================================== constants
-const TYPES = ['breadboard', 'arduino', 'battery', 'supply', 'isource', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch8', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'ic14', 'ic16', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'm2560', 'nano', 'leonardo', 'esp32', 'esp8266', 'pico', 'atmega328p', 'miniboard', 'halfboard', 'solderboard', 'perfboard', 'protoboard', 'bbps', 'jumpers', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', 'sevenseg'];
+const TYPES = ['breadboard', 'arduino', 'battery', 'supply', 'isource', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch8', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'ic14', 'ic16', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'm2560', 'nano', 'leonardo', 'esp32', 'esp8266', 'pico', 'atmega328p', 'miniboard', 'halfboard', 'solderboard', 'perfboard', 'protoboard', 'bbps', 'jumpers', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', 'sevenseg', ...MORE_TYPES];
 const ARDUINO_LOGIC_PINS = [...Array.from({ length: 14 }, (_, i) => `d${i}`), ...Array.from({ length: 6 }, (_, i) => `a${i}`)];
-const LEGGED = new Set(['atmega328p', 'nano', 'esp32', 'esp8266', 'pico', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch8', 'ic14', 'ic16', 'sevenseg', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'jumpers', 'bbps', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack']);
+const LEGGED = new Set(['atmega328p', 'nano', 'esp32', 'esp8266', 'pico', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch8', 'ic14', 'ic16', 'sevenseg', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'jumpers', 'bbps', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', ...MORE_TYPES]);
 // chips and small boards that straddle the middle of a breadboard
-const PLUGS = new Set(['timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'nano', 'esp32', 'esp8266', 'pico']);
+const PLUGS = new Set(['timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'nano', 'esp32', 'esp8266', 'pico', ...MORE_CHIPS]);
 // drawn with legs a little off the holes: [stretch along the legs, stretch across them] puts every leg one hole apart and on a row
 const HOLE_FIT = {
   nano: [11 / 10, 1.5 / 1.7], pico: [11 / 16, 2.5 / 2.8], esp32: [11 / 18.5, 2.5 / 4.1], esp8266: [11 / 18, 2.5 / 3.8],
@@ -50,7 +52,7 @@ const LEG_LENGTH = 0.42;                                       // how far these 
 const DIP_LEVERS = { dipswitch: 4, dipswitch8: 8 };          // switches per box, and half of its pins
 const isDip = t => t in DIP_LEVERS;
 const isTransistor = t => t === 'npn' || t === 'pnp';
-const SOURCES = new Set(['battery', 'aabattery', 'usbpower', 'supply', 'isource']);
+const SOURCES = new Set(['battery', 'aabattery', 'usbpower', 'supply', 'isource', ...MORE_SOURCES]);
 const SEGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const GATE_CHIPS = ['7400', '7402', '7404', '7408', '7432', '7486'];
 const SUPPLY_VOLTS = [3.3, 5, 6, 9, 12, 20, 24];
@@ -95,6 +97,9 @@ const isDead = p => p.burnt && p.type !== 'led' && p.type !== 'sevenseg';
 const isBreadboardType = t => t === 'breadboard' || t === 'miniboard' || t === 'halfboard';
 const LM358_PINS = { 1: 'OUT1', 2: 'IN1−', 3: 'IN1+', 4: 'V− (ground)', 5: 'IN2+', 6: 'IN2−', 7: 'OUT2', 8: 'V+ (supply)' };
 function pinLabel(part, pin) {
+  const more = MORE[part.type];
+  if (more?.names) return `Pin ${pin} · ${more.names[pin] ?? ''}`;
+  if (more) return PINOUT[part.type]?.find(([id]) => id === pin)?.[1] ?? pin;
   if (part.type === 'lm358') return `Pin ${pin} · ${LM358_PINS[pin] ?? ''}`;
   if (isBoard(part.type)) {
     if (/^[da]\d+$/.test(pin)) return `${pin.toUpperCase()} · digital/analog pin`;
@@ -354,20 +359,22 @@ const fmtI = i => {
 };
 const fmtV = v => `${v.toFixed(2)} V`;
 const fmtUF = uf => (uf >= 1000 ? `${uf / 1000} mF` : `${uf} µF`);
+/** the note a speaker gets: from tone() in a sketch, or from a circuit that blinks fast enough to hear */
+const speakerHz = p => p.hz ?? (simClock?.hz?.() >= 20 ? simClock.hz() : 0);
 /** continuous buzzer tone while any buzzer has current */
 let buzzOsc = null;
 // a circuit that opens makes no sound by itself: not before somebody presses, turns or runs something in it
 let hushed = true;
-function buzz(on) {
+function buzz(on, hz = 2300) {
   try {
     if (on && hushed) on = false;
     if (on && !buzzOsc) {
       audio ??= new (window.AudioContext || window.webkitAudioContext)();
       const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'square'; o.frequency.value = 2300; g.gain.value = 0.025;
+      o.type = 'square'; o.frequency.value = hz; g.gain.value = 0.025;
       o.connect(g).connect(audio.destination); o.start();
       buzzOsc = o;
-    } else if (!on && buzzOsc) { buzzOsc.stop(); buzzOsc = null; }
+    } else if (on) { if (Math.abs(buzzOsc.frequency.value - hz) > 0.5) buzzOsc.frequency.value = hz; } else if (!on && buzzOsc) { buzzOsc.stop(); buzzOsc = null; }
   } catch { /* optional */ }
 }
 const fmtW = w => (w >= 1 ? `${w.toFixed(2)} W` : `${(w * 1000).toFixed(0)} mW`);
@@ -541,7 +548,7 @@ let simNodes = null;        // { find, epKey, index } from the last solve: lets 
 function probeVolts(ep) {
   if (!netResult || !simNodes) return null;
   const at = simNodes.index.get(simNodes.find(simNodes.epKey(ep)));
-  const src = [...parts.values()].find(p => p.type === 'supply' || p.type === 'battery' || p.type === 'aabattery' || p.type === 'usbpower') ?? [...parts.values()].find(p => p.type === 'isource');
+  const src = [...parts.values()].find(p => p.type === 'supply' || p.type === 'battery' || p.type === 'aabattery' || p.type === 'usbpower' || MORE[p.type]?.source) ?? [...parts.values()].find(p => p.type === 'isource');
   if (at == null || !src) return null;
   const ref = simNodes.index.get(simNodes.find(`P${src.id}:neg`));
   if (ref == null) return null;
@@ -608,6 +615,7 @@ function refreshPickLists() {
 
 // =================================================================== parts
 function defaultProps(type) {
+  if (MORE[type]) return structuredClone(MORE[type].props ?? {});
   if (type === 'led') return { color: 'red' };
   if (type === 'resistor') return { ohms: 330 };
   if (type === 'switch') return { slide: 'left' };
@@ -796,6 +804,7 @@ function createPart(type, opts = {}) {
     if (o.userData.role === 'key') { (part.keys ??= [])[o.userData.key] = o; o.userData.up = o.position.y; }
     if (o.userData.role === 'rotor') { part.rotor = o; part.spin = 0; }
     if (o.userData.role === 'horn') { part.horn = o; part.hornAngle = 0; }
+    if (MORE[type] && ['can', 'magnet', 'flap'].includes(o.userData.role)) (part.moving ??= {})[o.userData.role] = o;
   });
 
   if (type === 'stepper') {                            // a turntable with a white mark on the shaft, so its steps can be seen
@@ -840,6 +849,9 @@ function createPart(type, opts = {}) {
   if (type === 'sevenseg') applySegLook(part);
   if (DISPLAY_TYPES.has(type) || type === 'seg4' || type === 'matrix8x8') initScreen(part, model);
   if (type === 'supply' || type === 'isource') makeSupplyScreen(part);
+  if (MORE[type]?.screen) initScreen(part, model);
+  MORE[type]?.init?.(part, THREE, { ledHalo });
+  poseMore(part, 1, 0);
 
   // floating readout
   const div = document.createElement('div');
@@ -859,6 +871,11 @@ function createPart(type, opts = {}) {
   return part;
 }
 
+/** moves what moves on one of the parts in more-parts.js, and lights what lights up; k: 1 is at once */
+function poseMore(p, k, dt, r = p.reading) {
+  if (p.type === 'slidepot' && p.slider) p.slider.position.x += ((p.props.turn - 0.5) * 8 - p.slider.position.x) * k;
+  MORE[p.type]?.pose?.(p, k, r, { dt, flat: view === 'flat', colorOf: c => LED_COLORS[c]?.hex ?? '#ff3b2f' });
+}
 function applyLedLook(part) {
   const c = LED_COLORS[part.props.color] ?? LED_COLORS.red;
   for (const m of part.lensMats) {
@@ -1970,6 +1987,7 @@ function drawDisplayCanvas(p, powered, r) {
   const sc = p.screen; if (!sc) return;
   if (stage?.falling) { powered = false; r = null; }       // a screen stays dark until the circuit is complete
   const ctx = sc.ctx;
+  if (MORE[p.type]?.draw) { MORE[p.type].draw(ctx, p, r); sc.tex.needsUpdate = true; return; }
   if (DISPLAY_TYPES.has(p.type)) {
     const st = DISPLAY_STYLE[p.type];
     ctx.fillStyle = powered ? st.bg : st.dim;
@@ -2134,7 +2152,18 @@ const FIRST_LOOK = 0.02;       // a change is first solved as if this long had p
 const LASTING = 0.12;          // the rush into an empty capacitor harms nothing; the same current for this long does
 let simClock = null;           // { step(h), show(res) } while the circuit on the table has capacitors
 
-function runSim() {
+/** a 7474 takes over D at the moment its clock goes HIGH and keeps it until the next time */
+function clockFlop(p, v) {
+  if (!p.state.pwr) { p.mem = null; return false; }
+  const hi = pin => v(pin) > SPECS.flop7474.vth, was = p.mem, now = { c1: hi('3'), c2: hi('11') };
+  const step = (q, d, c, pre, clr) => (hi(pre) && hi(clr) && was && now[c] && !was[c] ? hi(d) : p.state[q]);
+  now.q1 = step('q1', '2', 'c1', '4', '1'); now.q2 = step('q2', '12', 'c2', '10', '13');
+  p.mem = now;
+  return now.q1 !== p.state.q1 || now.q2 !== p.state.q2;
+}
+
+/** quick: only bring the chips that count pulses up to date, without showing anything yet */
+function runSim(quick) {
   const every = [...parts.values()].filter(p => p !== placing), live = every.filter(p => !isDead(p));      // a burnt part only fills its holes
   const { find, union, epKey } = connectivity(every);
   // the two common pins of a 7-segment display are joined inside it
@@ -2150,6 +2179,10 @@ function runSim() {
   for (const w of wires.values()) base.push({ id: 'w' + w.id, a: node(epKey(w.a)), b: node(epKey(w.b)), G: 1 / SPECS.wire.r, E: 0 });
   for (const p of live) {
     const id = 'p' + p.id;
+    if (MORE[p.type]) {
+      for (const pin of Object.keys(p.pins)) pn(p, pin);
+      if (MORE[p.type].base) base.push(...elementsOf(p, MORE[p.type].base(p, { ledOhms: SPECS.led.rs, ledVolts: c => (LED_COLORS[c] ?? LED_COLORS.red).vf }), pin => pn(p, pin)));
+    }
     if (p.type === 'battery') base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / SPECS.battery.rInternal, E: SPECS.battery.voltage });
     if (p.type === 'supply' && !p.props.off) base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / (p.props.ideal ? 1e-4 : SPECS.supply.rInternal), E: p.props.volts });
     if (p.type === 'isource' && !p.props.off) base.push({ id, a: pn(p, 'pos'), b: pn(p, 'neg'), G: 1 / SPECS.isource.rParallel, E: 0, I: p.props.amps });
@@ -2188,7 +2221,7 @@ function runSim() {
       pn(p, 'c');
     }
     if (p.type === 'pushbutton') { pn(p, '1a'); pn(p, '2a'); if (p.props.pressed) base.push({ id, a: pn(p, '1a'), b: pn(p, '2a'), G: 1 / SPECS.pushbutton.rOn, E: 0 }); }
-    if (p.type === 'pot') {
+    if (isPot(p.type)) {
       const r1 = Math.max(SPECS.pot.rWiperMin, p.props.ohms * p.props.turn), r2 = Math.max(SPECS.pot.rWiperMin, p.props.ohms * (1 - p.props.turn));
       base.push({ id, a: pn(p, 'end1'), b: pn(p, 'wiper'), G: 1 / r1, E: 0 }, { id: `q${p.id}`, a: pn(p, 'wiper'), b: pn(p, 'end2'), G: 1 / r2, E: 0 });
     }
@@ -2366,11 +2399,15 @@ function runSim() {
   const drivers = live.filter(p => p.type === 'l293d' || p.type === 'l298n');
   for (const p of drivers) p.state = { outs: [null, null, null, null] };
   for (const p of chips) p.logic = { powered: true, out: CHIPS[p.props.chip].evaluate(() => true) };
+  const more = live.filter(p => MORE[p.type]?.next), clocked = live.filter(p => CLOCKED.has(p.type));
+  for (const p of more) p.state ??= MORE[p.type].state0();
   let els = base, res, passed = 0;                                   // passed: seconds since the last look, 0 right after a change
   const settle = h => {
   for (const { p, el } of caps) { el.G = Math.max(1e-12, (p.props.uf ?? 1) * 1e-6 / h); el.E = p.vc ?? 0; }
+  for (let round = 0; round < 12; round++) {
   for (let pass = 0; pass < 16; pass++) {
     els = base.slice();
+    for (const p of more) els.push(...elementsOf(p, MORE[p.type].live(p, p.state), pin => pn(p, pin)));
     for (const p of chips) {
       const def = CHIPS[p.props.chip], vcc = pn(p, String(def.vcc)), gnd = pn(p, String(def.gnd));
       els.push({ id: 'p' + p.id, a: vcc, b: gnd, G: 1 / SPECS.chip.rIdle, E: 0 });
@@ -2458,6 +2495,11 @@ function runSim() {
     res = solveNetwork(index.size, els);
     simNodes = { find, epKey, index };
     let changed = false;
+    for (const p of more) {
+      const now = MORE[p.type].next(p, p.state, readerOf(p, res, pin => pn(p, pin)));
+      if (Object.keys(now).some(key => now[key] !== p.state[key])) changed = true;
+      p.state = now;
+    }
     for (const p of chips) {
       const def = CHIPS[p.props.chip], vg = res.V[pn(p, String(def.gnd))];
       const powered = res.V[pn(p, String(def.vcc))] - vg > SPECS.chip.vMin;
@@ -2544,15 +2586,14 @@ function runSim() {
       const vcc = v('14');
       const pwr = vcc > SPECS.flop7474.vMin;
       const prev = p.state || {};
-      const ch = (d, clk, pre, clr, old) => {
+      const ch = (pre, clr, old) => {
         if (!pwr) return false;
         if (v(clr) < SPECS.flop7474.vth) return false;
         if (v(pre) < SPECS.flop7474.vth) return true;
-        if (v(clk) > SPECS.flop7474.vth) return v(d) > SPECS.flop7474.vth;
-        return !!old;
+        return !!old;                                   // D is only looked at when the clock goes HIGH, in clockFlop
       };
-      const q1 = ch('2', '3', '4', '1', prev.q1);
-      const q2 = ch('12', '11', '10', '13', prev.q2);
+      const q1 = ch('4', '1', p.mem?.q1);
+      const q2 = ch('10', '13', p.mem?.q2);
       if (pwr !== !!prev.pwr || q1 !== !!prev.q1 || q2 !== !!prev.q2) changed = true;
       p.state = { pwr, q1, q2, vcc };
     }
@@ -2594,8 +2635,12 @@ function runSim() {
     }
     if (!changed) break;
   }
+  // a chip that counts pulses looks once everything has settled, all of them at the same moment; what it then changes has to settle too
+  if (![...clocked.map(p => MORE[p.type].clock(p, readerOf(p, res, pin => pn(p, pin)))), ...flops.map(p => clockFlop(p, pin => res.V[pn(p, pin)] - res.V[pn(p, '7')]))].some(Boolean)) break;
+  }
   };
   settle(FIRST_LOOK);
+  if (quick === 'edge') return;
   // too much current only counts once it has lasted, when there are capacitors it could be filling
   const lasting = (p, bad, meter = 'strain') => {
     if (!caps.length) return bad;
@@ -2697,10 +2742,14 @@ function runSim() {
       r.pins = {};
       for (const pin of ARDUINO_LOGIC_PINS) r.pins[pin] = V(p, pin) - gndV;
       p.pinVoltages = r.pins;
+    } else if (MORE[p.type] && !MORE[p.type].source) {
+      if (isPot(p.type)) { r.wiper = V(p, 'wiper') - V(p, 'end2'); r.voltage = V(p, 'end1') - V(p, 'end2'); }
+      MORE[p.type].read?.(p, r, readerOf(p, res, pin => pn(p, pin)), { hz: speakerHz });
+      if (r.on && MORE[p.type].shows && ['bulb', 'bargraph'].includes(p.type)) lit++;
     } else if (SOURCES.has(p.type)) {
       r.voltage = V(p, 'pos') - V(p, 'neg');
       r.current = -I;
-      r.shorted = lasting(p, !p.props.ideal && r.current > ((p.type === 'battery' || p.type === 'aabattery') ? SPECS.battery.shortAmps : SPECS.supply.shortAmps));
+      r.shorted = lasting(p, !p.props.ideal && r.current > (MORE[p.type]?.source.short ?? ((p.type === 'battery' || p.type === 'aabattery') ? SPECS.battery.shortAmps : SPECS.supply.shortAmps)));
       if (r.shorted && !p.reading?.shorted) {
         toast(`<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6zm-1 6v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg> <b>Short circuit!</b> ${fmtI(r.current)} is pouring straight out of the ${p.type === 'battery' ? 'battery' : 'power supply'}. Remove that wire!`, 'warn', 7000);
         tone(140, 0.35, 'sawtooth', 0.05);
@@ -2942,7 +2991,7 @@ function runSim() {
       r.ib = p.state?.ib ?? 0;
       r.on = p.state?.on ?? false;
       r.current = res.current.get(`t${p.id}`) ?? 0;          // the collector current
-    } else if (p.type === 'pot') {
+    } else if (isPot(p.type)) {
       r.wiper = V(p, 'wiper') - V(p, 'end2');      // measured from end 2, like a meter's black probe there
       r.voltage = V(p, 'end1') - V(p, 'end2');
     } else if (p.type === 'pushbutton') {
@@ -2958,7 +3007,8 @@ function runSim() {
     updateMeter(p);
   }
   if (!tick && lit > (runSim.lastLit ?? 0)) tone(880, 0.1, 'triangle', 0.04);
-  buzz(live.some(p => (p.type === 'buzzer' || p.type === 'abuzzer') && p.reading?.on));
+  const beeps = live.some(p => (p.type === 'buzzer' || p.type === 'abuzzer') && p.reading?.on), sings = live.find(p => p.type === 'speaker' && p.reading?.on);
+  buzz(beeps || !!sings, beeps ? 2300 : sings?.reading.hz);
   runSim.lastLit = lit;
 
   statusEl.hidden = false;
@@ -2997,7 +3047,7 @@ function runSim() {
 
 function makeClock(sim) {
   const old = simClock;                       // a circuit changed while blinking keeps its rhythm
-  const c = { flows: old?.flows ?? null };
+  const c = { flows: old?.flows ?? null, hz: () => flips.length / 2 };
   let asleep = false, now = 0, unseen = 0, list = null, beat = -1, cost = 1, lastPanel = 0;
   let flips = [], turn = null, blur = null;
   const newTurn = () => ({ time: 0, high: 0, sum: new Map(), size: new Map(), up: new Map() });
@@ -3065,6 +3115,14 @@ function makeClock(sim) {
   return c;
 }
 
+/** what the panels in more-parts.js are built from */
+const MORE_UI = {
+  V: v => fmtV(v ?? 0), I: a => fmtI(a ?? 0), R: fmtOhms, row: (k, v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`,
+  slider: (prop, label, unit, min, max, val, step = 1) => `<div class="label">${label}: <span data-sliderlabel="${prop}">${val}${unit}</span></div><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-slider="${prop}" data-unit="${unit}" class="range" aria-label="${label}">`,
+  toggle(prop, label, on, off) { const p = parts.get(selected.id); return `<div class="label">${label}</div><div class="chips">${[[true, on], [false, off]].map(([v, name]) => `<button type="button" class="chip ${!!p.props[prop] === v ? 'sel' : ''}"${!!p.props[prop] === v ? '' : ` data-boolprop="${prop}"`}>${name}</button>`).join('')}</div>`; },
+  supply: r => MORE_UI.row('Supply', r.powered ? 'On' : 'Off'),
+  swatches: (attr, color) => `<div class="label">Color</div><div class="swatches">${DISPLAY_COLORS.map(k => `<div class="swatch ${k === color ? 'sel' : ''}" data-${attr}="${k}" title="${LED_COLORS[k].label}" style="background:${LED_COLORS[k].hex}"></div>`).join('')}</div>`,
+};
 function updateMeter(p) {
   const r = p.reading ?? {};
   const el = p.meterEl;
@@ -3074,6 +3132,12 @@ function updateMeter(p) {
   const tag = p.props.label ? `${p.props.label.split(' ')[0]} · ` : '';
   if (isDead(p)) { el.textContent = 'burnt out'; el.classList.add('bad'); return; }
   if (p.props.off && DIALS[p.type]) { el.textContent = `${tag}off`; drawSupplyScreen(p); return; }
+  if (MORE[p.type]?.meter) {
+    const [text, look] = MORE[p.type].meter(p, r, MORE_UI);
+    el.textContent = tag + text; if (look) el.classList.add(look);
+    if (p.screen) drawDisplayCanvas(p, true, r);
+    return;
+  }
   if (p.type === 'isource') {
     el.textContent = r.open ? `${tag}${fmtI(p.props.amps)} · nowhere to go (open)` : `${tag}${fmtI(p.props.amps)} · ${fmtV(r.voltage ?? 0)}`;
     if (r.open) el.classList.add('bad');
@@ -3174,7 +3238,7 @@ function updateMeter(p) {
   } else if (isTransistor(p.type)) {
     el.textContent = r.on ? `${tag}ON · ${fmtI(Math.abs(r.current ?? 0))}` : `${tag}off`;
     if (r.on) el.classList.add('on');
-  } else if (p.type === 'pot') {
+  } else if (isPot(p.type)) {
     el.textContent = `${tag}${Math.round(p.props.turn * 100)}% · wiper ${fmtV(r.wiper ?? 0)}`;
   } else if (p.type === 'pushbutton') {
     el.textContent = p.props.pressed ? `${tag}pressed` : `${tag}up`;
@@ -3755,6 +3819,8 @@ function renderInspector() {
       html += row('State', 'Burnt out');
       html += `<p class="note">${{ back: 'Its + and − were the wrong way round. Swap them before you replace it.', volts: 'It got too much voltage. Lower the voltage before you replace it.' }[p.why] ?? 'Too much current went through it. Add a resistor or lower the voltage before you replace it.'}</p>`;
       if (!readOnly) html += '<div class="btns"><button data-act="repair" class="primary">Replace part</button></div>';
+    } else if (MORE[p.type]?.panel) {
+      html += MORE[p.type].panel(p, r, MORE_UI);
     } else if (p.type === 'battery') {
       html += row('Voltage', fmtV(r.voltage ?? 0)) + row('Current', fmtI(r.current ?? 0)) + row('Power', fmtW((r.voltage ?? 0) * (r.current ?? 0)));
       html += `<p class="note">Wire the battery's <b>−</b> and <b>+</b> to the breadboard's power rails.</p>`;
@@ -3852,13 +3918,13 @@ function renderInspector() {
         <b>ground</b>, <b>+5 V</b> and <b>signal</b>. A real servo reads a pulse (PWM) on the signal pin;
         here the <b>voltage</b> on that pin stands in for the pulse width: 0 V → 0°, full supply → 180°.
         Try it with a potentiometer or a switch.</p>`;
-    } else if (p.type === 'pot') {
+    } else if (isPot(p.type)) {
       html += `<div class="label">Total resistance</div><div class="chips">${POT_VALUES.map(v =>
         `<button class="chip ${v === p.props.ohms ? 'sel' : ''}" data-potohms="${v}">${fmtOhms(v)}</button>`).join('')}</div>`;
       html += ohmsField(p.props.ohms);
       html += `<div class="label">Knob: <span data-turnlabel>${Math.round(p.props.turn * 100)}%</span></div><input type="range" min="0" max="100" value="${Math.round(p.props.turn * 100)}" data-turn class="range">`;
       html += row('End 1 → wiper', fmtOhms(Math.round(p.props.ohms * p.props.turn))) + row('Wiper → end 2', fmtOhms(Math.round(p.props.ohms * (1 - p.props.turn)))) + row('Wiper (from end 2)', fmtV(r.wiper ?? 0));
-      html += `<p class="note">Go round the 3D <b>knob</b> with the mouse to turn it, or drag the slider above.</p>`;
+      html += `<p class="note">${p.type === 'slidepot' ? 'Push the 3D <b>slider</b> with the mouse, or drag the slider above.' : 'Go round the 3D <b>knob</b> with the mouse to turn it, or drag the slider above.'}</p>`;
       html += `<p class="note">Turning slides the middle (wiper) leg along a resistor, so it can split a voltage (a voltage divider) or work as a variable resistor.</p>`;
     } else if (p.type === 'pushbutton') {
       html += row('State', p.props.pressed ? 'Pressed (connected)' : 'Up (open)');
@@ -4083,7 +4149,7 @@ inspectorEl.addEventListener('click', e => {
   if (t.dataset.mxcolor) { pushUndo(); p.props.color = t.dataset.mxcolor; renderInspector(); runSim(); }
   if (t.dataset.neocolor) { pushUndo(); p.props.color = t.dataset.neocolor; renderInspector(); runSim(); }
   if (t.dataset.common) { pushUndo(); p.props.common = t.dataset.common; runSim(); }
-  if (t.dataset.segcolor) { pushUndo(); p.props.color = t.dataset.segcolor; applySegLook(p); runSim(); }
+  if (t.dataset.segcolor) { pushUndo(); p.props.color = t.dataset.segcolor; if (p.type === 'sevenseg') applySegLook(p); runSim(); }
   if (t.dataset.act === 'repair') { pushUndo(); if (isDead(p)) char(p, false); p.burnt = false; p.blown = false; if (p.type === 'led') applyLedLook(p); else if (p.type === 'sevenseg') applySegLook(p); blip(520); runSim(); }
 });
 inspectorEl.addEventListener('input', e => {
@@ -4152,6 +4218,14 @@ function toggleSwitch(p) {
   blip(p.props.slide === 'left' ? 320 : 260, 0.05, 'square', 0.04);
   runSim();
 }
+/** tilts a tilt switch, or brings the magnet to a reed switch */
+function workPart(p) {
+  const key = flips(p.type);
+  pushUndo();
+  p.props[key] = !p.props[key];
+  blip(p.props[key] ? 320 : 260, 0.05, 'square', 0.04);
+  runSim();
+}
 /** the green button on a power supply or a current source */
 function togglePower(p) {
   pushUndo();
@@ -4193,6 +4267,7 @@ const IMPORTANT_TYPES = new Set([
   'switch', 'toggle', 'pushbutton', 'dipswitch', 'keypad44',
   'motor', 'servo', 'buzzer', 'relay', 'neopixel',
   'battery', 'supply', 'regulator', 'lm317',
+  'coincell', 'aa4', 'bulb', 'speaker', 'fan', 'shift595', 'dht22', 'tmp36', 'voltmeter', 'ammeter',
 ]);
 const SEARCH_HINTS = {
   resistor: 'ohm ohms resistance', pot: 'potentiometer variable resistor trimmer', capacitor: 'electrolytic cap',
@@ -4209,7 +4284,16 @@ const SEARCH_HINTS = {
   ic16: '74ls47 decoder bcd display chip', timer555: '555 timer chip oscillator',
   dff7474: 'flip flop chip memory 7474', adder7483: 'adder chip 7483 74ls283', l293d: 'motor driver chip h-bridge',
   l298n: 'motor driver h-bridge module', lm358: 'op-amp opamp amplifier chip', regulator: '7805 voltage regulator 5v',
-  lm317: 'voltage regulator adjustable', sevenseg: '7 segment display digit led', seg4: '4 digit seven segment display',
+  lm317: 'voltage regulator adjustable',
+  coincell: 'cr2032 button cell battery 3v', lipo: '18650 lithium li-ion lipo rechargeable battery 3.7v', aa4: 'aa battery pack holder 6v four batteries',
+  buck: 'lm2596 step down dc-dc converter voltage module', trimpot: 'potentiometer trimmer preset variable resistor', slidepot: 'potentiometer fader slider variable resistor',
+  bulb: 'lamp light incandescent filament', bargraph: 'led bar graph level meter 10 segment', bridge: 'rectifier diode ac dc kbp206 full wave',
+  tmp36: 'temperature sensor lm35 analog', dht22: 'temperature humidity sensor am2302', flex: 'bend sensor', fsr: 'force pressure sensor touch',
+  flame: 'fire infrared sensor', water: 'level rain sensor', tilt: 'ball switch sw-520d sensor', reed: 'magnetic magnet door switch sensor',
+  limit: 'microswitch micro lever end stop endstop', tip120: 'darlington transistor power switch', optocoupler: 'pc817 opto isolator optoisolator',
+  shift595: '74hc595 shift register chip', counter4017: 'cd4017 decade counter chip chaser', uln2003: 'darlington driver chip stepper motor array',
+  speaker: 'loudspeaker sound tone music 8 ohm', fan: 'cooling motor blower', pump: 'water motor', voltmeter: 'volt meter multimeter measure panel',
+  ammeter: 'amp meter multimeter measure current panel', sevenseg: '7 segment display digit led', seg4: '4 digit seven segment display',
   matrix8x8: 'led matrix display 8x8', lcd1602: 'lcd screen display 16x2 character', lcd2004: 'lcd screen display 20x4 character',
   oled096: 'oled screen display i2c', oled130: 'oled screen display i2c', tft24: 'tft screen display colour color',
   tft35: 'tft touch screen display colour', nokia5110: 'lcd screen display nokia', epaper: 'e-paper display screen',
@@ -4340,12 +4424,12 @@ function lookAtItem(item) {
 }
 /** the value that tells one part from another of its kind */
 function valueOf({ type, props: q }) {
-  if (type === 'resistor' || type === 'pot') return fmtOhms(q.ohms);
+  if (type === 'resistor' || isPot(type)) return fmtOhms(q.ohms);
   if (type === 'capacitor' || type === 'ceramic') return `${q.uf} µF`;
   if (type === 'inductor') return `${q.mh} mH`;
-  if (['zener', 'supply', 'lm317'].includes(type)) return `${q.volts} V`;
+  if (['zener', 'supply', 'lm317', 'buck'].includes(type)) return `${q.volts} V`;
   if (type === 'fuse' || type === 'isource') return fmtI(q.amps);
-  if (type === 'led' && LED_COLORS[q.color]) return LED_COLORS[q.color].label;
+  if ((type === 'led' || type === 'bargraph') && LED_COLORS[q.color]) return LED_COLORS[q.color].label;
   return q.chip ?? '';
 }
 function whereIs(p) {
@@ -5056,7 +5140,7 @@ window.addEventListener('pointerup', e => {
 // ------------------------------------------------------------------- working a part by hand
 // knobs are turned, levers and sliders pushed over, a joystick is tilted and keys are pressed: while simulating anywhere on the part, and while
 // building on the moving piece of the part that is selected, as anywhere else a drag moves the part itself
-const HANDS = new Set(['switch', 'toggle', 'rotary', 'pot', 'rotaryencoder', 'joystick', 'keypad44', 'captouch', 'supply', 'isource']);
+const HANDS = new Set(['switch', 'toggle', 'rotary', 'pot', 'rotaryencoder', 'joystick', 'keypad44', 'captouch', 'supply', 'isource', 'trimpot', 'slidepot', ...MORE_TYPES.filter(t => flips(t) || presses(t))]);
 let hand = null;                  // the part in your hand
 const movingPiece = p => p.knob ?? p.stick ?? p.tumbler ?? p.slider;
 /** on the knob of a power supply or on the scale around it, so that it is easy to grab when it is small on the screen */
@@ -5104,6 +5188,7 @@ function startHand(p, hit, e) {
     if (far < 1) { h.key = best; p.props.keys[best] = true; blip(420, 0.04, 'square', 0.03); handSim(); }
   }
   if (p.type === 'captouch') { p.props.touched = true; blip(520, 0.04, 'sine', 0.03); handSim(); }
+  if (presses(p.type)) { p.props[presses(p.type)] = true; blip(300, 0.04, 'square', 0.04); handSim(); }
   // held still, a joystick or an encoder is pushed down
   if (p.type === 'joystick' || p.type === 'rotaryencoder') h.timer = setTimeout(() => { if (hand === h && !h.moved) { h.down = true; pushDown(p, true); } }, 250);
 }
@@ -5123,7 +5208,7 @@ function handSim() {
   holdInspector = true; runSim(); holdInspector = false;
   const p = hand?.p; if (!p || selected?.kind !== 'part' || selected.id !== p.id) return;
   const show = (input, label, value) => { const i = inspectorEl.querySelector(input), l = inspectorEl.querySelector(label); if (i) i.value = value; if (l) l.textContent = `${value}%`; };
-  if (p.type === 'pot') show('[data-turn]', '[data-turnlabel]', Math.round(p.props.turn * 100));
+  if (isPot(p.type)) show('[data-turn]', '[data-turnlabel]', Math.round(p.props.turn * 100));
   if (DIALS[p.type]) showDial(p);
   if (p.type === 'joystick') for (const k of ['x', 'y']) show(`[data-slider="${k}"]`, `[data-sliderlabel="${k}"]`, Math.round(p.props[k]));
 }
@@ -5151,9 +5236,14 @@ function moveHand(e) {
     const at = handAt(); if (!at || !h.from) return;
     const to = v => Math.round(Math.max(0, Math.min(100, 50 + v * 45))), x = to(at.x - h.from.x), y = to(h.from.z - at.z);
     if (x !== p.props.x || y !== p.props.y) { p.props.x = x; p.props.y = y; handSim(); }
+  } else if (p.type === 'slidepot') {
+    const at = handAt(); if (!at || !h.from) return;
+    h.start ??= p.props.turn;
+    const turn = Math.round(Math.max(0, Math.min(1, h.start + (at.x - h.from.x) / 8)) * 200) / 200;
+    if (turn !== p.props.turn) { keep(); p.props.turn = turn; handSim(); }
   } else if (p.knob) {
     const now = handBearing(), by = now === null || h.was === null ? 0 : Math.atan2(Math.sin(now - h.was), Math.cos(now - h.was)); h.was = now;
-    if (p.type === 'pot') {
+    if (isPot(p.type)) {
       h.turn = Math.max(-0.1, Math.min(1.1, h.turn + by / (Math.PI * 1.5)));
       const turn = Math.round(Math.max(0, Math.min(1, h.turn)) * 200) / 200;
       if (turn !== p.props.turn) { keep(); p.props.turn = turn; handSim(); }
@@ -5175,12 +5265,14 @@ function finishHand(stopped) {
   if (parts.get(p.id) === p) {
     if (h.key != null) p.props.keys[h.key] = false;
     if (p.type === 'captouch') p.props.touched = false;
+    if (presses(p.type)) { p.props[presses(p.type)] = false; blip(240, 0.04, 'square', 0.03); }
     if (h.moved && p.type === 'joystick') { p.props.x = 50; p.props.y = 50; }      // it springs back
     if (h.power) { if (!h.moved && !stopped) togglePower(p); }
     else if (DIALS[p.type] && !h.moved && !stopped && !simMode) select({ kind: 'part', id: p.id });
     if (h.down) pushDown(p, false);
     else if (!h.moved && !stopped && simMode) {
       if (p.type === 'switch' || p.type === 'toggle') toggleSwitch(p);
+      else if (flips(p.type)) workPart(p);
       else if (p.type === 'rotary') cycleRotary(p);
       else if (h.timer) { pushDown(p, true); setTimeout(() => pushDown(p, false), 180); }
     }
@@ -6157,6 +6249,7 @@ function animate() {
   if (puff) smokeTimer = 0;
   for (const p of parts.values()) {
     const r = stage?.falling ? null : p.reading;      // no light and no motion until every piece has landed
+    if (MORE[p.type]) poseMore(p, Math.min(1, dt * 14), dt, r);
     if (p.type === 'led') {
       const target = !p.burnt && r?.on ? ledLevel(r.current) : 0;
       p.brightness += (target - p.brightness) * Math.min(1, dt * 12);
@@ -6183,7 +6276,7 @@ function animate() {
     } else if (p.type === 'pushbutton' && p.plunger) {
       const ty = p.plungerBaseY - (p.props.pressed ? 0.35 : 0);
       p.plunger.position.y += (ty - p.plunger.position.y) * Math.min(1, dt * 20);
-    } else if (p.type === 'pot' && p.knob) {
+    } else if (isPot(p.type) && p.knob) {
       const ty = (0.5 - p.props.turn) * Math.PI * 1.5;
       p.knob.rotation.y += (ty - p.knob.rotation.y) * Math.min(1, dt * (hand?.p === p ? 40 : 12));
     } else if (p.knob || p.stick || p.tumbler || p.keys) {
@@ -6306,10 +6399,11 @@ const app = {
   operate(id, pin, down = true) {
     const p = parts.get(id);
     if (!simMode || !p) return;
-    if (p.type === 'pushbutton') { p.props.pressed = down; runSim(); schematic.render(); return; }
+    if (p.type === 'pushbutton' || presses(p.type)) { p.props.pressed = down; runSim(); schematic.render(); return; }
     if (!down) return;
     if (p.type === 'switch' || p.type === 'toggle') toggleSwitch(p);
     else if (DIALS[p.type]) togglePower(p);
+    else if (flips(p.type)) workPart(p);
     else if (p.type === 'rotary') cycleRotary(p);
     else if (isDip(p.type)) { const n = DIP_LEVERS[p.type]; if (pin) toggleDip(p, (+pin <= n ? +pin : 2 * n + 1 - +pin) - 1); else { toast('Click one of its pins to flip that switch.'); return; } }
     else return;
@@ -6429,7 +6523,11 @@ const app = {
   },
   showPixels(part, colors) { part.pixels = colors; },
   /** a flip-flop has to see every single pulse of a sketch */
-  everyEdge() { for (const p of parts.values()) if (p.type === 'dff7474') return true; return false; },
+  everyEdge() { for (const p of parts.values()) if (p.type === 'dff7474' || CLOCKED.has(p.type)) return true; return false; },
+  /** let the chips that count pulses see this change of a pin; the rest of the circuit is shown a moment later */
+  edgeSim() { runSim('edge'); },
+  /** the note a sketch plays on a pin, or null for silence: the speakers wired to it play it */
+  setTone(id, pin, hz) { for (const p of parts.values()) if (p.type === 'speaker' && (pin == null || this.attachedTo(id, pin, ['speaker']).some(x => x.part === p))) p.hz = hz ?? undefined; },
   /** last solved voltage on a board header pin, relative to the board GND */
   pinVoltage(id, pin) { return parts.get(id)?.pinVoltages?.[pin] ?? 0; },
   saveNow() { save(); },
@@ -6727,6 +6825,7 @@ function snapshotGalleryState(state) {
     bloom.threshold = 1.6;
     for (const p of parts.values()) {
       const r = p.reading;
+      if (MORE[p.type]) for (let i = 0; i < 40; i++) poseMore(p, 1, 0, r);
       if (p.type === 'led') {
         const target = !p.burnt && r?.on ? ledLevel(r.current) : 0;
         p.brightness = target;
@@ -6746,7 +6845,7 @@ function snapshotGalleryState(state) {
         p.levers.forEach((o, k) => { o.position.z = dipLeverZ(p, k); });
       } else if (p.type === 'pushbutton' && p.plunger) {
         p.plunger.position.y = p.plungerBaseY - (p.props.pressed ? 0.35 : 0);
-      } else if (p.type === 'pot' && p.knob) {
+      } else if (isPot(p.type) && p.knob) {
         p.knob.rotation.y = (0.5 - p.props.turn) * Math.PI * 1.5;
       } else if (p.knob || p.stick || p.tumbler || p.keys) {
         poseLoose(p, 1);

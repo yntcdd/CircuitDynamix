@@ -11,7 +11,8 @@ const EPS = 1e-6;
 const GAP = 3.5;                      // space kept between neighbouring symbols, enough for a wire to pass
 const ROW_WIDTH = 56;                 // how wide a row of automatically placed symbols may get
 const FIXED_UPRIGHT = new Set(['battery', 'supply', 'isource']);   // sources always stand with + on top
-const SOURCE_TYPES = new Set(['battery', 'supply', 'aabattery', 'usbpower', 'isource']);   // parts that feed the power and ground rails
+import { MORE_SOURCES } from '../more-parts.js';
+const SOURCE_TYPES = new Set(['battery', 'supply', 'aabattery', 'usbpower', 'isource', ...MORE_SOURCES]);   // parts that feed the power and ground rails
 const RAIL_GAP = 4;                   // distance from the nearest symbol to the power or ground rail
 const RAIL_STEP = 2.5;                // spacing when several rails stack up
 const TAP_LEAD = 2.5;                 // how far a sideways pin runs out before turning to its rail
@@ -517,12 +518,12 @@ function moveCost(px, py, qx, qy, prev, final, c) {
       const ov = horiz
         ? (Math.abs(fix - y1) < EPS ? Math.min(hi, x2) - Math.max(lo, x1) : 0)
         : (Math.abs(fix - x1) < EPS ? Math.min(hi, y2) - Math.max(lo, y1) : 0);
-      if (ov > 0.01) return -1;      // same-net tracks never share ink either
+      if (ov > 0.01) { if (!c.share) return -1; continue; }      // same-net tracks share ink only when there is no other way out of a pin
     }
     const pOn = oHoriz
       ? Math.abs(py - y1) <= EPS && px >= x1 - EPS && px <= x2 + EPS
       : Math.abs(px - x1) <= EPS && py >= y1 - EPS && py <= y2 + EPS;
-    if (!first && bend && pOn) { if (!relax) return -1; cost += 5000; }
+    if (!first && bend && pOn && !c.share) { if (!relax) return -1; cost += 5000; }
     // joining the same net is allowed; the cost just keeps routes tidy
     if ((!first && !bend && pOn)
       || (horiz
@@ -634,7 +635,7 @@ function search(l, ctx, opts = {}) {
   }
   const c = {
     startDir: ctx.startDir, aPart: ctx.aPart, bPart: ctx.bPart, railY: ctx.railY,
-    firstFree: !!opts.firstFree, relax: !!opts.relax, lanes,
+    firstFree: !!opts.firstFree, relax: !!opts.relax, share: !!opts.share, lanes,
     bars: clipFlat(ctx.bars, 5, wx1, wy1, wx2, wy2),
     pads: clipFlat(ctx.pads, 5, wx1, wy1, wx2, wy2),
     other: clipFlat(ctx.other, 5, wx1, wy1, wx2, wy2),
@@ -675,7 +676,7 @@ function search(l, ctx, opts = {}) {
     return top;
   };
 
-  const goalDir = ctx.goalDir;
+  const goalDir = ctx.goalDir, anyEnd = !!opts.anyEnd && !l.rail;      // when the way in front of b is taken, it may be reached from the side
   const guess = (x, y) => (Math.abs(x - bx) + Math.abs(y - by)) * 2.2;
   const start = (si * ny + sj) * 5 + 4;
   cost[start] = 0;
@@ -696,12 +697,13 @@ function search(l, ctx, opts = {}) {
       const ni = i + STEP[k].x, nj = j + STEP[k].y;
       if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
       const isGoal = ni === ti && nj === tj;
-      if (isGoal && goalDir >= 0 && k !== goalDir) continue;      // must arrive head-on
+      const aside = isGoal && goalDir >= 0 && k !== goalDir;
+      if (aside && !anyEnd) continue;      // must arrive head-on
       const Qx = xs[ni], Qy = ys[nj];
       const step = moveCost(Px, Py, Qx, Qy, prev, isGoal, c);
       if (step < 0) continue;
       const next = (ni * ny + nj) * 5 + k;
-      const nc = cost[s] + step;
+      const nc = cost[s] + step + (aside ? 60 : 0);
       if (nc < cost[next]) {
         cost[next] = nc; parent[next] = s;
         push(nc + guess(Qx, Qy), next);
@@ -775,7 +777,7 @@ function routeLinks(links, symbols, grounds = [], rails = []) {
     };
     let pts = directRoute(l, ctx);
     if (!pts) {
-      for (const opts of [{ pad: 10 }, { pad: 10, firstFree: true }, { pad: 18, firstFree: true }, { pad: 30, firstFree: true }, { pad: 30, firstFree: true, relax: true }]) {
+      for (const opts of [{ pad: 10 }, { pad: 10, share: true }, { pad: 10, firstFree: true }, { pad: 18, firstFree: true, share: true, anyEnd: true, visits: 60000 }, { pad: 30, firstFree: true, share: true, anyEnd: true, visits: 120000 }, { pad: 30, firstFree: true, share: true, anyEnd: true, relax: true, visits: 120000 }]) {
         pts = search(l, ctx, opts);
         if (pts) break;
       }
@@ -797,14 +799,13 @@ function routeLinks(links, symbols, grounds = [], rails = []) {
   for (const r of rails) { note({ x: r.x1, y: r.y1 }); note({ x: r.x2, y: r.y2 }); }
   const dots = [];
   for (const p of points.values()) {
-    let arms = 0;
+    const arms = new Set();       // the ways ink leaves this point; two lines over each other are one arm
     for (const s of segs) {
       if (!onSegment(s, p)) continue;
-      const atEnd = (Math.abs(p.x - s.x1) < EPS && Math.abs(p.y - s.y1) < EPS)
-        || (Math.abs(p.x - s.x2) < EPS && Math.abs(p.y - s.y2) < EPS);
-      arms += atEnd ? 1 : 2;      // a line passing through a point contributes both its halves
+      if (s.x1 < p.x - EPS) arms.add('w'); if (s.x2 > p.x + EPS) arms.add('e');
+      if (s.y1 < p.y - EPS) arms.add('n'); if (s.y2 > p.y + EPS) arms.add('s');
     }
-    if (arms >= 3) dots.push({ x: p.x, y: p.y });
+    if (arms.size >= 3) dots.push({ x: p.x, y: p.y });
   }
   return dots;
 }
@@ -820,6 +821,8 @@ function groundBox(g) {
 /** put each designator and value where no wire, rail, ground symbol or neighbour runs through it */
 function placeLabels(symbols, links, grounds, rails = []) {
   const solid = symbols.map(s => s.box);
+  // the name of a module stands under its box, so its number goes somewhere else
+  for (const s of symbols) if (s.def.hideValue && s.value && s.r === 0) { const w = 0.3 * String(s.value).length, cx = (s.box.x1 + s.box.x2) / 2; solid.push({ x1: cx - w, x2: cx + w, y1: s.box.y2, y2: s.box.y2 + 1.1 }); }
   for (const l of links) for (let i = 1; i < l.points.length; i++) solid.push(segBox(l.points[i - 1], l.points[i]));
   for (const g of grounds) solid.push(groundBox(g));
   for (const r of rails) solid.push(segBox({ x: r.x1, y: r.y1 }, { x: r.x2, y: r.y2 }));

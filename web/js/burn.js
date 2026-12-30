@@ -1,6 +1,8 @@
 // What a part can take before it burns out. The limits are those of the usual kind of each part, with a little room, so a circuit that is
 // built sensibly never gets near them. An LED and a 7-segment display have their own rule in main.js.
 
+import { MORE } from './more-parts.js';
+
 const SEGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const LED_AMPS = 0.05;
 
@@ -43,6 +45,9 @@ const FED = {
   dff7474: LOGIC, adder7483: ['16', '8', 7], timer555: ['8', '1', 18], lm358: ['8', '4', 32], atmega328p: ['7', '8', 6], l293d: ['16', '4', 36], l298n: ['vcc', 'gnd', 46],
   servo: ['vcc', 'gnd', 7.5], relay: ['vcc', 'gnd', 7], neopixel: ['vcc', 'gnd', 7], pir: ['vcc', 'gnd', 20], hcsr501: ['vcc', 'gnd', 20], regulator: ['in', 'gnd', 35], lm317: ['in', 'adj', 40],
 };
+RULES.trimpot = (m, p) => { const bad = RULES.pot(m, p); return bad ?? watts(Math.max(Math.abs(m.I('p') * (m.V('end1') - m.V('wiper'))), Math.abs(m.I('q') * (m.V('wiper') - m.V('end2')))), 0.5); };
+RULES.slidepot = RULES.pot;
+for (const [type, d] of Object.entries(MORE)) { if (d.burn) RULES[type] = d.burn; if (d.fed) FED[type] = d.fed; }
 const MODULE = ['vcc', 'gnd', 6.5];
 
 /** @param d { V(p, pin), I(id), joined(p, a, b): do both pins lead into one circuit outside the part, isBoard, isChip, chipOf(p), isModule(p), boardPins }

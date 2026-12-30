@@ -1,6 +1,7 @@
 // The symbols the 2D view draws: one per part type, drawn the way a circuit
 // diagram draws them. Coordinates are local to the symbol, which is centred on
 // (0,0) with y pointing down; the caller rotates and moves the whole symbol.
+import { MORE } from '../more-parts.js';
 import { fmtOhms, LED_COLORS } from '../sim.js';
 
 export const LIGHT = { ink: '#1f2a37', dim: '#5b6b7d', fill: '#ffffff', accent: '#1e78d6', paper: '#f7f9fc', on: '#e8590c' };
@@ -663,7 +664,33 @@ const usbSym = twoPin({ pos: P(0, -3), neg: P(0, 3) }, [-1.6, -3, 1.6, 3], 'PS',
   c => ln(P(0, -3), P(0, -1.5), c.ink) + ci(P(0, 0), 1.5, c.ink) + ln(P(0, 1.5), P(0, 3), c.ink),
   () => [{ x: 0, y: -0.7, text: '+', size: 1.1 }, { x: 0, y: 0.8, text: '−', size: 1.1 }]);
 
+// ---- everyday parts (more-parts.js)
+const across = (a, b, prefix, value, body, labels, r = 1.4) => twoPin({ [a]: P(-3, 0), [b]: P(3, 0) }, [-3, -1.7, 3, 1.6], prefix, value, (c, o) => ln(P(-3, 0), P(-r, 0), c.ink) + ln(P(r, 0), P(3, 0), c.ink) + body(c, o), labels);
+const cells = (n, name) => {
+  const w = 0.6 * (2 * n - 1), at = i => -w / 2 + i * 0.6;
+  return across('pos', 'neg', 'BT', () => name, c => Array.from({ length: 2 * n }, (_, i) => ln(P(at(i), i % 2 ? -0.6 : -1.1), P(at(i), i % 2 ? 0.6 : 1.1), c.ink)).join(''), undefined, w / 2);
+};
+const round = (prefix, letter, value, more = () => '') => across(...(prefix === 'LA' ? ['p1', 'p2'] : ['pos', 'neg']), prefix, () => value, (c, o) => ci(P(0, 0), 1.4, c.ink) + more(c, o), letter ? () => [{ x: 0, y: 0.05, text: letter, size: 1.15 }] : undefined);
+const lampSym = round('LA', '', null, (c, o) => ln(P(-0.99, -0.99), P(0.99, 0.99), c.ink) + ln(P(-0.99, 0.99), P(0.99, -0.99), c.ink) + (o.live?.on ? `<circle cx="0" cy="0" r="1.2" fill="${c.th.on}" opacity=".45"/>` : ''));
+const speakerSym = across('pos', 'neg', 'LS', () => '8 Ω', c => rc(-0.7, -0.6, 0.7, 0.6, c.ink) + pg([P(-0.7, -0.6), P(0.7, -0.6), P(1.4, -1.6), P(-1.4, -1.6)], `${line(c.th.ink)} fill="none"`), undefined, 0.7);
+const variable = (value, letter) => across('p1', 'p2', 'R', value, c => rc(-1.7, -0.6, 1.7, 0.6, c.ink) + ln(P(-1.7, 1.2), P(-1.1, 1.2), c.ink) + ln(P(-1.1, 1.2), P(1.2, -1.2), c.ink), () => [{ x: 1.75, y: -1.2, text: letter, size: 0.8 }], 1.7);
+const contact = (closed, value) => across('p1', 'p2', 'S', () => value, (c, o) => ci(P(-1.3, 0), 0.28, c.ink) + ci(P(1.3, 0), 0.28, c.ink) + ln(P(-1.02, 0), closed(o.part?.props ?? {}) ? P(1.02, 0) : P(1, -1.1), c.ink), undefined, 1.58);
+const limitSym = {
+  prefix: 'S', box: [-3.4, -2.2, 3.4, 2.4], pins: { com: P(-3, 0), no: P(3, -1), nc: P(3, 1) }, value: () => null,
+  body: (c, ...rest) => { const k = ctxOf(c); return ln(P(-3, 0), P(-1.5, 0), k.ink) + ln(P(3, -1), P(1.5, -1), k.ink) + ln(P(3, 1), P(1.5, 1), k.ink) + ci(P(-1.5, 0), 0.28, k.ink) + ci(P(1.5, -1), 0.28, k.ink) + ci(P(1.5, 1), 0.28, k.ink) + ln(P(-1.22, 0), c.part?.props?.pressed ? P(1.22, -1) : P(1.22, 1), k.ink); },
+  labels: () => [{ x: 2.4, y: -1.6, text: 'NO', size: 0.55 }, { x: 2.4, y: 1.6, text: 'NC', size: 0.55 }],
+};
+const darlington = { ...transistor('npn'), value: () => 'TIP120' };
+const named = (n, name) => { const s = chip(n), names = MORE[name].names, title = { optocoupler: 'PC817', uln2003: 'ULN2003', shift595: '74HC595', counter4017: 'CD4017' }[name]; return { ...s, value: () => title, labels: c => [...s.labels({ ...c, part: { props: {} } }).filter(l => l.text), { x: 0, y: 0, text: title, size: n === 4 ? 0.7 : 0.8 }], names }; };
+const barSym = { ...chip(20), value: () => 'BAR GRAPH', labels: c => [...chip(20).labels({ ...c, part: { props: {} } }).filter(l => l.text), { x: 0, y: 0, text: '10 LED', size: 0.8 }] };
+
 export const SYMBOLS = {
+  coincell: cells(1, '3 V'), lipo: cells(1, '3.7 V'), aa4: cells(4, '4xAA 6V'), trimpot: pot, slidepot: pot, bulb: lampSym, speaker: speakerSym,
+  fan: round('M', 'M', 'fan'), pump: round('M', 'M', 'pump'), voltmeter: round('PV', 'V', null), ammeter: round('PA', 'A', null),
+  flex: variable(() => 'flex', '∠'), fsr: variable(() => 'force', 'F'), tilt: contact(q => !q.tilted, 'tilt'), reed: contact(q => q.magnet, 'reed'), limit: limitSym,
+  tip120: darlington, bargraph: barSym, optocoupler: named(4, 'optocoupler'), uln2003: named(16, 'uln2003'), shift595: named(16, 'shift595'), counter4017: named(16, 'counter4017'),
+  ...mod('buck', ['inp', 'inn', 'outp', 'outn'], 'BUCK'), ...mod('bridge', ['ac1', 'ac2', 'pos', 'neg'], 'BRIDGE'), ...mod('tmp36', ['vcc', 'gnd', 'out'], 'TMP36'), ...mod('dht22', ['vcc', 'gnd', 'out'], 'DHT22'),
+  ...mod('flame', ['vcc', 'gnd', 'do', 'ao'], 'FLAME'), ...mod('water', ['vcc', 'gnd', 'out'], 'WATER'),
   resistor, led, diode, capacitor, battery, supply, isource, buzzer, motor,
   switch: slideSwitch, pushbutton, pot, arduino,
   zener, schottky, fuse, ldr, thermistor, ceramic, inductor, mosfet,

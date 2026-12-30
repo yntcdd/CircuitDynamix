@@ -5,13 +5,14 @@
 import { pinPos, holeNear, holeInfo, isBreadboard } from './geom.js';
 import { SYMBOLS, terminalsOf, text, LIGHT } from './symbols.js';
 import { CHIPS } from '../sim.js';
+import { MORE, MORE_SOURCES } from '../more-parts.js';
 
 const f = n => +n.toFixed(2);
 const TH = LIGHT;
-const SOURCES = new Set(['battery', 'supply', 'aabattery', 'usbpower', 'isource', 'bbps', 'barreljack']);
+const SOURCES = new Set(['battery', 'supply', 'aabattery', 'usbpower', 'isource', 'bbps', 'barreljack', ...MORE_SOURCES]);
 const BOARDS = { arduino: 'ARDUINO UNO', m2560: 'ARDUINO MEGA', nano: 'ARDUINO NANO', leonardo: 'LEONARDO', esp32: 'ESP32', esp8266: 'ESP8266', pico: 'RASPBERRY PI PICO' };
-const TITLES = { sevenseg: '7-SEGMENT', rgbled: 'RGB LED', regulator: '7805', servo: 'SERVO', timer555: '555 TIMER', l293d: 'L293D', dff7474: '7474', adder7483: '7483 ADDER', atmega328p: 'ATMEGA328P', transformer: 'TRANSFORMER', barreljack: 'DC JACK' };
-const PIN_NAMES = {
+const TITLES = { limit: 'LIMIT SWITCH', optocoupler: 'PC817', uln2003: 'ULN2003', shift595: '74HC595', counter4017: 'CD4017', bargraph: 'LED BAR GRAPH', buck: 'BUCK CONVERTER', sevenseg: '7-SEGMENT', rgbled: 'RGB LED', regulator: '7805', servo: 'SERVO', timer555: '555 TIMER', l293d: 'L293D', dff7474: '7474', adder7483: '7483 ADDER', atmega328p: 'ATMEGA328P', transformer: 'TRANSFORMER', barreljack: 'DC JACK' };
+const PIN_NAMES = { buck: { inp: 'IN+', inn: 'IN−', outp: 'OUT+', outn: 'OUT−' }, bridge: { ac1: '~', ac2: '~', pos: '+', neg: '−' },
   timer555: { 1: 'GND', 2: 'TRIG', 3: 'OUT', 4: 'RESET', 5: 'CTRL', 6: 'THRES', 7: 'DISCH', 8: 'VCC' },
   l293d: { 1: '1,2EN', 2: '1A', 3: '1Y', 4: 'GND', 5: 'GND', 6: '2Y', 7: '2A', 8: 'VCC2', 9: '3,4EN', 10: '3A', 11: '3Y', 12: 'GND', 13: 'GND', 14: '4Y', 15: '4A', 16: 'VCC1' },
   lm358: { 1: 'OUT1', 2: 'IN1−', 3: 'IN1+', 4: 'V−', 5: 'IN2+', 6: 'IN2−', 7: 'OUT2', 8: 'V+' },
@@ -21,6 +22,7 @@ const PIN_NAMES = {
 /** three-legged symbols, turned so one pin points left (side), one up and one down: [side, up, down, quarter turns, x of side, x of the others] */
 const THREE = {
   pot: ['wiper', 'end2', 'end1', 3, -3, 0], npn: ['b', 'c', 'e', 0, -3, 1.2], pnp: ['b', 'c', 'e', 0, -3, 1.2], mosfet: ['g', 'd', 's', 0, -3, 1.2],
+  trimpot: ['wiper', 'end2', 'end1', 3, -3, 0], slidepot: ['wiper', 'end2', 'end1', 3, -3, 0], tip120: ['b', 'c', 'e', 0, -3, 1.2],
   switch: ['common', 'left', 'right', 1, -2, 1], toggle: ['common', 'left', 'right', 1, -2, 1],
 };
 const DIP = { dipswitch: 4, dipswitch8: 8 };
@@ -49,7 +51,7 @@ export function findNets(state) {
 /** the pins of a gate chip as a data sheet names them: 1A and 1B go into gate 1, 1Y comes out */
 const gatePin = s => s.replace(/^([A-F])(\d) \(input\).*/, (_, g, n) => `${g.charCodeAt(0) - 64}${'AB'[n - 1]}`).replace(/^([A-F]) out .*/, (_, g) => `${g.charCodeAt(0) - 64}Y`);
 const pinName = (p, pin) => {
-  const chip = p.type.startsWith('ic') && CHIPS[p.props?.chip]?.pinNames?.[pin], named = PIN_NAMES[p.type]?.[pin] ?? (chip ? gatePin(chip).split(' ')[0] : null);
+  const chip = p.type.startsWith('ic') && CHIPS[p.props?.chip]?.pinNames?.[pin], named = PIN_NAMES[p.type]?.[pin] ?? MORE[p.type]?.names?.[pin]?.split(' ')[0] ?? (chip ? gatePin(chip).split(' ')[0] : null);
   return named ? `${pin} ${named}` : pin === 'com2' ? 'COM' : pin.toUpperCase();
 };
 
@@ -103,7 +105,7 @@ function build(state, named) {
   const power = new Map(), grounds = new Map(), called = new Set();
   const call = (net, s, by) => { if (power.has(net)) return; if (called.has(s)) s += ` ${by}`; called.add(s); power.set(net, s); };
   const each = (test, fn) => { for (const u of units) for (const t of u.pins) if (test(u, t)) fn(u, t); };
-  each((u, t) => u.kind === 'source' && t.pin === 'pos', (u, t) => call(t.net, { battery: '+9 V', aabattery: '+3 V', usbpower: '+5 V' }[u.p.type] ?? (u.p.type === 'supply' ? `+${u.p.props?.volts ?? 5} V` : 'I+'), u.name));
+  each((u, t) => u.kind === 'source' && t.pin === 'pos', (u, t) => call(t.net, { battery: '+9 V', aabattery: '+3 V', usbpower: '+5 V' }[u.p.type] ?? (MORE[u.p.type]?.source ? `+${MORE[u.p.type].source.volts} V` : u.p.type === 'supply' ? `+${u.p.props?.volts ?? 5} V` : 'I+'), u.name));
   each((u, t) => BOARDS[u.p.type] && size.get(t.net) > 1 && ['5v', '3v3'].includes(t.pin), (u, t) => call(t.net, t.pin === '5v' ? '+5 V' : '+3.3 V', u.name));
   each((u, t) => ['regulator', 'lm317'].includes(u.p.type) && t.pin === 'out' && size.get(t.net) > 2, (u, t) => call(t.net, `+${u.p.type === 'lm317' ? u.p.props?.volts ?? 5 : 5} V`, u.name));
   each((u, t) => (u.kind === 'source' && t.pin === 'neg') || t.pin === 'gnd' || t.pin === 'sleeve', (u, t) => { if (!power.has(t.net) && size.get(t.net) > 1) grounds.set(t.net, ''); });

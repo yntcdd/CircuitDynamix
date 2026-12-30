@@ -407,6 +407,44 @@ export const PINOUT = {
     pin('cs', 'CS', 'Chip select. The board pulls it LOW to talk to this module.'),
     pin('mosi', 'MOSI', MOSI), pin('clk', 'CLK', SCK), pin('miso', 'MISO', MISO),
   ],
+  // ---- everyday parts (more-parts.js)
+  coincell: [pin('neg', '−', 'The black lead, the 0 V of your circuit. Current comes back here.'), pin('pos', '+', 'The red lead, about 3 V above the black one. Current comes out here.')],
+  lipo: [pin('neg', '−', 'The black lead, the 0 V of your circuit. Current comes back here.'), pin('pos', '+', 'The red lead, about 3.7 V above the black one. Current comes out here.')],
+  aa4: [pin('neg', '−', 'The black lead, the 0 V of your circuit. Current comes back here.'), pin('pos', '+', 'The red lead, about 6 V above the black one. Current comes out here.')],
+  buck: [pin('inp', 'IN+', 'The + of your battery or supply. It must be about 1.2 V higher than the output.'), pin('inn', 'IN−', 'The − of your battery or supply.'), pin('outn', 'OUT−', 'Ground, 0 V, for your circuit. It is joined to IN− inside.'), pin('outp', 'OUT+', 'The lower voltage that you set comes out here.')],
+  trimpot: [pin('end1', '1', 'One end of the resistor inside. Wire it to +.'), pin('wiper', 'Wiper', 'The middle leg. Its voltage moves between those of the two ends as you turn the screw.'), pin('end2', '3', 'The other end of the resistor inside. Wire it to −.')],
+  slidepot: [pin('end1', '1', 'One end of the resistor inside. Wire it to +.'), pin('wiper', 'Wiper', 'The middle leg. Its voltage moves between those of the two ends as you move the slider.'), pin('end2', '3', 'The other end of the resistor inside. Wire it to −.')],
+  bulb: twoEnds(),
+  tilt: twoEnds(),
+  reed: twoEnds(),
+  flex: twoEnds(),
+  fsr: twoEnds(),
+  bargraph: range(20, i => pin(String(i), i <= 10 ? `A${i}` : `K${21 - i}`, i <= 10 ? `The + side of bar ${i}. Current goes in here.` : `The − side of bar ${21 - i}. Current comes out here.`)),
+  bridge: [pin('pos', '+', 'The + of the output, whichever way round the input is.'), pin('ac1', '~', 'One side of the input. The two ~ legs can be swapped.'), pin('ac2', '~', 'The other side of the input.'), pin('neg', '−', 'The − of the output.')],
+  tmp36: [pin('vcc', '+V', V35), pin('out', 'OUT', 'Its voltage follows the temperature: 0.5 V at 0 °C, and 0.01 V more for each degree. Wire it to an analog pin.'), pin('gnd', 'GND', GND)],
+  dht22: [pin('vcc', 'VCC', V35), pin('gnd', 'GND', GND), pin('out', 'DATA', 'Sends the temperature and the humidity to a board pin. Read it with the DHT library.')],
+  flame: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('do', 'DO', 'Goes LOW when a flame is found, and is HIGH the rest of the time.'), pin('ao', 'AO', 'Its voltage falls as the flame comes closer. Wire it to an analog pin.')],
+  water: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('out', 'SIG', 'Its voltage rises with the water. Wire it to an analog pin.')],
+  limit: [pin('com', 'COM', 'The common leg. It is joined to NC at rest, and to NO while the lever is pressed.'), pin('no', 'NO', 'Normally open. Joined to COM only while the lever is pressed.'), pin('nc', 'NC', 'Normally closed. Joined to COM until the lever is pressed.')],
+  tip120: [pin('b', 'Base', 'The control leg. A small current in here turns it on. Give it a 1 kΩ resistor.'), pin('c', 'Collector', 'The current you switch goes in here. Wire it to the − side of the load.'), pin('e', 'Emitter', 'The current comes out here. Wire it to −.')],
+  optocoupler: [pin('1', 'Anode', 'The + side of the LED inside. Give it a 330 Ω resistor.'), pin('2', 'Cathode', 'The − side of the LED inside.'), pin('3', 'Emitter', 'The output switch: current comes out here.'), pin('4', 'Collector', 'The output switch: current goes in here while the LED inside is lit.')],
+  uln2003: range(16, i => (i <= 7 ? pin(String(i), `IN${i}`, `Input ${i}. Make it HIGH to turn on output ${i}, across from it on pin ${17 - i}.`) : i === 8 ? pin('8', 'GND', GND) : i === 9 ? pin('9', 'COM', 'Wire it to the + of the motor or relay. It catches the voltage kick when a coil is switched off.') : pin(String(i), `OUT${17 - i}`, `Output ${17 - i}. Pulls to GND while input ${17 - i} is HIGH. Wire it to the − side of the load.`))),
+  shift595: [
+    ...[...'BCDEFGH'].map((c, i) => pin(String(i + 1), `Q${c}`, `Output ${i + 1}. It shows bit ${i + 1} of what you sent, once the latch goes HIGH.`)),
+    pin('8', 'GND', GND), pin('9', 'QH′', 'Passes the bits on. Wire it to SER of the next 595 to chain them.'),
+    pin('10', 'SRCLR', 'Clear. LOW forgets everything, so wire it to 5 V.'), pin('11', 'SRCLK', 'Shift clock. Each time it goes HIGH, one bit is taken in from SER.'),
+    pin('12', 'RCLK', 'Latch. When it goes HIGH, the 8 bits you sent appear on the outputs.'), pin('13', 'OE', 'Output enable. LOW turns the outputs on, so wire it to GND.'),
+    pin('14', 'SER', 'Data in. Put the next bit here before the clock goes HIGH.'), pin('15', 'QA', 'Output 0. It shows bit 0 of what you sent, once the latch goes HIGH.'), pin('16', 'VCC', V5),
+  ],
+  counter4017: [[1, 5], [2, 1], [3, 0], [4, 2], [5, 6], [6, 7], [7, 3], [8], [9, 8], [10, 4], [11, 9], [12], [13], [14], [15], [16]].map(([i, q]) => (q !== undefined ? pin(String(i), `Q${q}`, `Goes HIGH when the count is ${q}.`) : {
+    8: pin('8', 'GND', GND), 12: pin('12', 'CO', 'Carry out. HIGH for counts 0 to 4. Wire it to CLK of the next 4017 to count tens.'), 13: pin('13', 'EN', 'Stops the counting while it is HIGH. Wire it to GND to count.'),
+    14: pin('14', 'CLK', 'Clock. Each time it goes HIGH, the next output turns on.'), 15: pin('15', 'RESET', 'HIGH goes back to Q0. Wire it to GND, or to an output to count to a smaller number.'), 16: pin('16', 'VDD', 'Power in, 3 to 15 V.'),
+  }[i])),
+  speaker: coil('The + side. Wire it through a 100 Ω resistor to a board pin.', 'The − side. Wire it to GND.'),
+  fan: coil('The red lead. Wire it to +.', 'The black lead. Wire it to −, or to the transistor that switches the fan.'),
+  pump: coil('The red lead. Wire it to +.', 'The black lead. Wire it to −, or to the transistor that switches the pump.'),
+  voltmeter: coil('The red lead. Put it on the + side of what you measure.', 'The black lead. Put it on the − side of what you measure.'),
+  ammeter: coil('The red lead. The current goes in here.', 'The black lead. The current comes out here.'),
 };
 PINOUT.halfboard = PINOUT.breadboard;
 PINOUT.miniboard = PINOUT.breadboard.slice(2);
@@ -431,15 +469,15 @@ export const PIN_NOTE = {
   nano: 'Seen from above. Digital pins run down one side, and power and analog pins down the other.',
   m2560: 'These are the pins the editor gives this board. A real Mega has many more, and its I²C and SPI pins are among those.',
   esp32: SIMPLE, esp8266: SIMPLE, pico: SIMPLE,
-  npn: FLAT, pnp: FLAT, mosfet: FLAT, ds18b20: FLAT, regulator: WRITING, lm317: WRITING,
+  npn: FLAT, pnp: FLAT, mosfet: FLAT, ds18b20: FLAT, regulator: WRITING, lm317: WRITING, tmp36: FLAT, tip120: WRITING, bridge: WRITING,
   sevenseg: 'Pins 1 to 5 run left to right along the bottom, and 6 to 10 right to left along the top.',
   ic14: 'The gates sit in a different order on some of these chips. The drawing shows the 7400. Pin 1 is at the top left, next to the notch.',
   dipswitch: 'Two pins for each lever, one in front and one straight behind it.', dipswitch8: 'Two pins for each lever, one in front and one straight behind it.',
   pushbutton: 'Four legs, but only two sides.', led: 'Look at the length of the legs, or feel for the flat side of the rim.',
 };
-for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p']) PIN_NOTE[t] = CHIP;
+for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'optocoupler', 'uln2003', 'shift595', 'counter4017']) PIN_NOTE[t] = CHIP;
 for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'mq2', 'hcsr04', 'bmp280', 'rotaryencoder', 'joystick', 'rfid', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35',
-  'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'captouch', 'keypad44', 'relay', 'neopixel', 'l298n', 'hc05', 'nrf24', 'ds3231', 'microsd', 'bbps', 'rotary', 'rgbled', 'servo', 'stepper']) PIN_NOTE[t] = FRONT;
+  'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'captouch', 'keypad44', 'relay', 'neopixel', 'l298n', 'hc05', 'nrf24', 'ds3231', 'microsd', 'bbps', 'rotary', 'rgbled', 'servo', 'stepper', 'dht22', 'flame', 'water', 'buck']) PIN_NOTE[t] = FRONT;
 
 /** parts whose pins have numbers; on the others the number is left out */
-export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8']);
+export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8', 'optocoupler', 'uln2003', 'shift595', 'counter4017', 'bargraph']);

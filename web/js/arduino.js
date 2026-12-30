@@ -14,8 +14,8 @@ export class ArduinoRuntime {
    * attached(pin, types) → [{ part, pin }] parts of those types on that board pin; onPixels(part, colors) shows colors on a NeoPixel;
    * onSync() solves the circuit now if pins have changed
    */
-  constructor({ boardId, boardType, pins, getPinVoltage, onModeChange, onSerial, onStatus, onScreen, onSync, attached, onPixels }) {
-    Object.assign(this, { boardId, boardType, pins, getPinVoltage, onModeChange, onSerial, onStatus, onScreen, onPixels });
+  constructor({ boardId, boardType, pins, getPinVoltage, onModeChange, onSerial, onStatus, onScreen, onSync, attached, onPixels, onTone }) {
+    Object.assign(this, { onTone, boardId, boardType, pins, getPinVoltage, onModeChange, onSerial, onStatus, onScreen, onPixels });
     this.onSync = onSync ?? (() => { }); this.attached = attached ?? (() => []);
     this.modes = {}; this.pwm = {}; this.out = new Set(); this.warned = new Set();
     this.running = false; this.serial = []; this.text = ''; this.inbox = ''; this.isrs = new Map(); this.wake = 0; this.burst = 0; this.seed = 1;
@@ -179,8 +179,8 @@ function makeHost(rt) {
     analogRead: pin => { const p = rt.pinName(pin, true); return Math.round(clamp(rt.volts(p) / 5, 0, 1) * (2 ** bits - 1)); },
     analogReadResolution: b => { bits = clamp(num(b, 10), 1, 16); }, analogReference() { },
     analogWrite: (pin, v) => rt.drive(pin, 'H', Math.round(clamp(num(v), 0, 255))),
-    tone(pin, f, ms) { const id = (H.tones = (H.tones ?? 0) + 1); rt.drive(pin, 'H'); if (ms) setTimeout(() => { if (rt.running && H.tones === id) rt.drive(pin, 'L'); }, ms); },
-    noTone: pin => { H.tones = (H.tones ?? 0) + 1; rt.drive(pin, 'L'); },
+    tone(pin, f, ms) { const id = (H.tones = (H.tones ?? 0) + 1); rt.onTone?.(P(pin), num(f)); rt.drive(pin, 'H'); if (ms) setTimeout(() => { if (rt.running && H.tones === id) { rt.onTone?.(P(pin), null); rt.drive(pin, 'L'); } }, ms); },
+    noTone: pin => { H.tones = (H.tones ?? 0) + 1; rt.onTone?.(P(pin), null); rt.drive(pin, 'L'); },
     shiftOut(data, clk, order, v) { for (let i = 0; i < 8; i++) { H.digitalWrite(data, (v >> (order ? 7 - i : i)) & 1); H.digitalWrite(clk, 1); H.digitalWrite(clk, 0); } },
     shiftIn(data, clk, order) { let v = 0; for (let i = 0; i < 8; i++) { H.digitalWrite(clk, 1); v |= H.digitalRead(data) << (order ? 7 - i : i); H.digitalWrite(clk, 0); } return v; },
     /** the echo of an ultrasonic sensor on this pin is worked out from its distance; any other pulse is timed as it happens */
@@ -260,7 +260,7 @@ function makeHost(rt) {
       return s;
     },
     DHT(pin, type) {
-      const find = () => near(pin, ['dht11']), temp = f => { const p = find(); return p ? (f ? F(num(p.props.temp, 24)) : num(p.props.temp, 24)) : NaN; };
+      const find = () => near(pin, ['dht11', 'dht22']), temp = f => { const p = find(); return p ? (f ? F(num(p.props.temp, 24)) : num(p.props.temp, 24)) : NaN; };
       const miss = () => { if (!find()) rt.note(`No powered DHT sensor is wired to pin ${pin}.`, `dht ${pin}`); };
       return { begin() { }, readTemperature(f) { miss(); return temp(f); }, readHumidity() { miss(); return num(find()?.props.humidity ?? NaN, NaN); }, read: () => (find() ? 1 : 0), convertCtoF: F, convertFtoC: f => (f - 32) * 5 / 9, computeHeatIndex: (t, h, f = 1) => { const x = f ? t : F(t), i = 0.5 * (x + 61 + (x - 68) * 1.2 + h * 0.094), r = i < 80 ? i : -42.379 + 2.04901523 * x + 10.14333127 * h - .22475541 * x * h - .00683783 * x * x - .05481717 * h * h + .00122874 * x * x * h + .00085282 * x * h * h - .00000199 * x * x * h * h; return f ? r : (r - 32) * 5 / 9; } };
     },

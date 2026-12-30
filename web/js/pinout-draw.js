@@ -53,7 +53,7 @@ function sevenseg() {
 /** the part turned so that pin 1 is at the top left */
 function sides(type) {
   const all = Object.entries(PINS[type]);
-  if (new Set(all.map(([, p]) => p[0])).size === 2 && type !== 'pushbutton') return [-1, 1].map(s => all.filter(([, p]) => Math.sign(p[0]) === s).sort((a, b) => a[1][1] - b[1][1]).map(e => e[0]));
+  if (new Set(all.map(([, p]) => p[0])).size === 2 && type !== 'pushbutton' && type !== 'optocoupler') return [-1, 1].map(s => all.filter(([, p]) => Math.sign(p[0]) === s).sort((a, b) => a[1][1] - b[1][1]).map(e => e[0]));
   return [1, -1].map(s => all.filter(([, p]) => Math.sign(p[1]) === s).sort((a, b) => a[1][0] - b[1][0]).map(e => e[0]));
 }
 function dual(type, title, names) {
@@ -106,9 +106,11 @@ function row(type, title, names) {
 
 // ---------------------------------------------------------------- the schematic symbol, with the name of each leg
 const COIL = { ...SYMBOLS.inductor, pins: { pos: SYMBOLS.inductor.pins.p1, neg: SYMBOLS.inductor.pins.p2 } };      // a solenoid is a coil
+const LETTER = { fan: 'M', pump: 'M', voltmeter: 'V', ammeter: 'A' };
 function symbol(type, names) {
   const sym = type === 'solenoid' ? COIL : SYMBOLS[type], k = 21, [x1, y1, x2, y2] = sym.box;
   let s = `<g transform="scale(${k})">${sym.body({ th: { ...LIGHT, ink: INK, fill: '#fff' }, part: { type, props: {} } })}</g>`;
+  if (LETTER[type]) s += word(0, 0, LETTER[type], { size: 24 });
   let [l, t, r, b] = [x1 * k - 4, y1 * k - 4, x2 * k + 4, y2 * k + 4];
   for (const [id, p] of Object.entries(sym.pins)) {
     const d = outward(p), x = p.x * k, y = p.y * k, w = wide(names[id], 13);
@@ -147,8 +149,8 @@ const wire = () => svg(0, 0, 200, 84, `<path d="M24 60C30 4 170 4 176 60" fill="
 // ---------------------------------------------------------------- which drawing suits which part
 const BOARDS = new Set(['arduino', 'm2560', 'nano', 'leonardo', 'esp32', 'esp8266', 'pico']);
 /** the legs as you see them, and the symbol beside them */
-const BOTH = new Set(['led', 'irled', 'photodiode', 'rgbled', 'capacitor', 'buzzer', 'abuzzer', 'npn', 'pnp', 'mosfet', 'pot', 'switch', 'toggle', 'rotary']);
-const SYMBOL = new Set(['resistor', 'ceramic', 'inductor', 'fuse', 'ldr', 'thermistor', 'crystal', 'diode', 'zener', 'schottky', 'transformer', 'motor', 'vibmotor', 'solenoid', 'battery', 'aabattery', 'usbpower', 'supply', 'isource']);
+const BOTH = new Set(['led', 'irled', 'photodiode', 'rgbled', 'capacitor', 'buzzer', 'abuzzer', 'npn', 'pnp', 'mosfet', 'pot', 'switch', 'toggle', 'rotary', 'trimpot', 'slidepot', 'tip120', 'limit']);
+const SYMBOL = new Set(['resistor', 'ceramic', 'inductor', 'fuse', 'ldr', 'thermistor', 'crystal', 'diode', 'zener', 'schottky', 'transformer', 'motor', 'vibmotor', 'solenoid', 'battery', 'aabattery', 'usbpower', 'supply', 'isource', 'coincell', 'lipo', 'aa4', 'bulb', 'tilt', 'reed', 'flex', 'fsr', 'speaker', 'fan', 'pump', 'voltmeter', 'ammeter']);
 
 /** the drawings of one part as SVG text, or none for a part without pins. `t` translates a name, `title` goes inside the box */
 export function drawPinout(type, title, t = s => s) {

@@ -1,6 +1,8 @@
 // Debug: looks at how everything is joined and lists loose wires and parts that cannot work, each with the reason and what to do.
 // A part is judged by its connections, not by its current, so an open switch never makes a good circuit look broken.
 
+import { MORE } from './more-parts.js';
+
 // legs a part cannot do without; every inner list needs at least one of its legs joined
 const NEEDS = {
   pot: [['wiper'], ['end1', 'end2']], switch: [['common'], ['left', 'right']], toggle: [['common'], ['left', 'right']], rotary: [['common'], ['1', '2', '3', '4']],
@@ -14,6 +16,7 @@ const NEEDS = {
 // legs that take the supply, for parts that say whether they have power
 const POWER = { servo: ['vcc', 'gnd'], timer555: ['8', '1'], lm358: ['8', '4'], dff7474: ['14', '7'], adder7483: ['16', '8'], l293d: ['16', '4'], l298n: ['vcc', 'gnd'], atmega328p: ['7', '8'], neopixel: ['vcc', 'gnd'] };
 const SHOWS = new Set(['led', 'irled', 'rgbled', 'sevenseg', 'motor', 'vibmotor', 'buzzer', 'abuzzer', 'solenoid', 'stepper', 'bldc']);      // parts you can see or hear working
+for (const [type, m] of Object.entries(MORE)) { if (m.needs) NEEDS[type] = m.needs; if (m.power) POWER[type] = m.power; if (m.shows) SHOWS.add(type); }
 
 export function findProblems(d) {
   const live = d.live(), real = live.filter(p => !d.isBreadboard(p) && p.type !== 'jumpers'), wires = [...d.wires.values()];
@@ -71,7 +74,7 @@ export function findProblems(d) {
 
     const groups = need.length > 1 && !power ? need : null;
     if (groups && new Set(groups.flat().filter(x => p.pins[x] && joined(x)).map(x => at(p, x))).size === 1) { add('bad', item, 'All its legs are joined together, so the current goes around it.', 'Put its legs in different strips, or remove the wire across it.'); continue; }
-    if (r.reversed) { add('bad', item, 'In backwards.', 'Turn it around: the longer leg goes towards +.'); continue; }
+    if (r.reversed) { add('bad', item, 'In backwards.', p.type === 'fan' || p.type === 'pump' ? 'Swap its wires: red goes to + and black to −.' : 'Turn it around: the longer leg goes towards +.'); continue; }
 
     // does anything lead from one of its legs, through the rest of the circuit, back to another?
     const rest = join([...ends, ...real.filter(q => q !== p).flatMap(q => { const [first, ...more] = Object.keys(q.pins).map(x => pinKey(q, x)); return more.map(x => [first, x]); })]);

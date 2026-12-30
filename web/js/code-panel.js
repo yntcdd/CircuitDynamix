@@ -253,7 +253,7 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
   function stopBoard(id) {
     const run = runOf(id);
     if (!run) return;
-    run.rt.stop();
+    run.rt.stop(); app.setTone?.(id, null, null);
     if (run.live) { run.live = false; run.status = ['Stopped']; }
     showRun(id);
   }
@@ -371,8 +371,10 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
         board.props.modes = modes;
         if (Object.keys(pwm).length) board.props.pwm = pwm; else delete board.props.pwm;
         dirtyPins = true;
-        if (app.everyEdge?.()) flushPins(); else scheduleFlush();
+        if (app.everyEdge?.()) app.edgeSim();
+        scheduleFlush();
       },
+      onTone: (pin, hz) => { if (mine()) app.setTone?.(id, pin, hz); },
       onSerial: items => { run.items = items; if (mine() && id === targetId && serialOut && !panel.classList.contains('hidden')) { serialOut.textContent = serialLines(items); serialOut.scrollTop = serialOut.scrollHeight; } },
       onStatus: (status, err) => {
         if (!mine()) return;
