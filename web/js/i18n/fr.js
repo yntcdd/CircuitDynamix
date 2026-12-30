@@ -3486,4 +3486,5 @@ export default {
   "Loading comments…": "Chargement des commentaires…",
   "No comments yet. Be the first to write one.": "Pas encore de commentaire. Écrivez le premier.",
   "That comment could not be deleted. Try again.": "Impossible de supprimer ce commentaire. Réessayez.",
+  "What it does": "À quoi il sert",
 };

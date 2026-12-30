@@ -3491,4 +3491,5 @@ export default {
   "Loading comments…": "正在加载评论…",
   "No comments yet. Be the first to write one.": "还没有评论，来写第一条吧。",
   "That comment could not be deleted. Try again.": "无法删除这条评论，请重试。",
+  "What it does": "它的作用",
 };

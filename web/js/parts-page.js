@@ -38,12 +38,17 @@ const groups = PART_GROUPS.map(([name, types]) => {
   box.id = plain(name).replace(/[^a-z0-9]+/g, '-');
   link.href = '#' + box.id;
   const items = types.filter(t => !done.has(t) && done.add(t)).map(type => {      // the breadboard supply is listed under two headings
-    const li = el('li'), pic = el('img'), what = el('div'), how = el('div');
+    // closed at first: a click on the row opens the rest
+    const li = el('li'), more = el('details'), row = el('summary'), pic = el('img'), name = el('div'), body = el('div', 'pg-more'), what = el('div'), how = el('div');
     li.id = type;
     pic.src = `assets/thumbs/${type}.png?v=6`; pic.alt = ''; pic.loading = 'lazy'; pic.width = 120; pic.height = 90;
-    what.append(el('h3', '', INFO[type].name), el('p', 'spec', INFO[type].spec), el('p', '', PART_ABOUT[type]));
+    name.append(el('h3', '', INFO[type].name), el('p', 'spec', INFO[type].spec));
+    row.append(pic, name);
+    what.append(el('h4', '', 'What it does'), el('p', '', PART_ABOUT[type]));
     how.append(el('h4', '', 'How to use it'), el('p', '', PART_USE[type]));
-    li.append(pic, what, how, pinout(type));
+    body.append(what, how, pinout(type));
+    more.append(row, body);
+    li.append(more);
     list.append(li);
     return li;
   });
@@ -80,4 +85,12 @@ find.addEventListener('input', () => {
 });
 
 // the list is built after the page opened, so a link to one part has to be followed here
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
+function followLink() {
+  const to = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!to) return;
+  const part = to.matches('.pg > li') && to.querySelector('details');
+  if (part) part.open = true;
+  to.scrollIntoView({ behavior: 'instant' });
+}
+followLink();
+addEventListener('hashchange', followLink);
