@@ -21,3 +21,24 @@ __pycache__/
 
 # The robot animation: rendered pictures (blender/robot_builder.py)
 blender/robot_frames/
+
+# Tools of AI assistants and editors
+.claude/
+.qoder/
+.agents/
+.vscode/
+.idea/
+skills-lock.json
+
+# Backups, logs and other working files that stay on this computer
+backups/
+*.blend1
+*.log
+*.tmp
+Thumbs.db
+
+# The robot video: its Blender scene and what is made from it
+blender/robot_builder.*
+blender/robot_program.txt
+build_robot_video.bat
+docs/screenshots/demo.mp4
