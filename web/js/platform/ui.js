@@ -130,3 +130,6 @@ export function errorBox() {
   el.show = msg => { el.textContent = msg ?? ''; el.hidden = !msg; };
   return el;
 }
+
+/** links to your own profile are only there while you are signed in */
+export const showMyLinks = on => { for (const a of document.querySelectorAll('[data-me]')) a.hidden = !on; };

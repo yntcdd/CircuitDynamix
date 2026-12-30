@@ -140,6 +140,122 @@ void loop() {
     check: P => P.mx.lit >= 4,
   },
   {
+    id: 'mini-voltmeter', title: 'Mini digital voltmeter', category: 'Intermediate',
+    brief: 'Measures up to 20 volts and shows the number on a tiny screen.',
+    about: 'An Arduino Nano measures a voltage and shows it on a tiny OLED screen. Two resistors divide the voltage by four, so it can read up to 20 V on a 5 V pin. Turn the knob to change the voltage it is measuring.',
+    base: 'halfboard',
+    off: [['bat', 'battery', -6, -20, 0]],
+    on: [['nano', 'nano', 'e', 17, 0], ['knob', 'pot', 'h', 32, 0, { ohms: 10000, turn: 0.6 }], ['r1', 'resistor', 'd', 30, 0, { ohms: 30000 }], ['r2', 'resistor', 'b', 34, 0, { ohms: 10000 }], ['oled', 'oled130', 'c', 41, 0, { text: 'VOLTMETER\n5.06 V' }]],
+    feed: ['bat.pos', 'bat.neg'],
+    wires: ['nano.vin +', 'nano.gnd -', 'oled.vcc nano.5v', 'oled.gnd -', 'oled.sda nano.a4', 'oled.scl nano.a5', 'knob.end1 -', 'knob.end2 +', 'knob.wiper r1.p1', 'r1.p2 nano.a0', 'r2.p2 -'],
+    sketch: `// A small voltmeter for 0 to 20 volts.
+// To measure something else, take the wire off the knob and use it as the probe.
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+const int PROBE = A0;
+const float R1 = 30000;      // from the probe to A0
+const float R2 = 10000;      // from A0 to ground
+
+void setup() {
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  display.setTextColor(SSD1306_WHITE);
+}
+
+// The average of 16 readings, as the voltage on the pin.
+float pinVolts() {
+  long sum = 0;
+  for (int i = 0; i < 16; i++) {
+    sum += analogRead(PROBE);
+    delay(2);
+  }
+  return sum / 16.0 * 5.0 / 1023;
+}
+
+void loop() {
+  // R1 and R2 let only a quarter of the voltage through, so work back to the whole.
+  float volts = pinVolts() * (R1 + R2) / R2;
+
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print("VOLTMETER");
+  display.setTextSize(3);
+  display.setCursor(0, 24);
+  display.print(volts, 2);
+  display.print(" V");
+  // a bar that is full at 10 volts
+  display.drawRect(0, 54, 128, 10, SSD1306_WHITE);
+  display.fillRect(0, 54, constrain(volts / 10 * 128, 0, 128), 10, SSD1306_WHITE);
+  display.display();
+  delay(150);
+}
+`,
+    // within two of its steps of the real voltage across both resistors
+    check: P => P.oled.powered && Math.abs(parseFloat(/([\d.]+) V/.exec(P.oled.shown)[1]) - P.r1.voltage - P.r2.voltage) < 0.05,
+  },
+  {
+    id: 'mini-ammeter', title: 'Mini digital ammeter', category: 'Intermediate',
+    brief: 'Measures the current through an LED and shows it in milliamps.',
+    about: 'An Arduino Nano measures the current through an LED and shows it in milliamps on a tiny OLED screen. The current runs through a small 10 Ω resistor, and the voltage across it tells how much flows. Turn the knob to make the LED brighter and watch the number rise.',
+    base: 'halfboard',
+    off: [['bat', 'battery', -6, -20, 0]],
+    on: [['nano', 'nano', 'e', 17, 0], ['knob', 'pot', 'h', 32, 0, { ohms: 1000, turn: 0.7 }], ['r', 'resistor', 'd', 30, 0, { ohms: 390 }], ['led', 'led', 'b', 34, 2, { color: 'red' }], ['shunt', 'resistor', 'd', 35, 0, { ohms: 10 }], ['oled', 'oled130', 'c', 41, 0, { text: 'AMMETER\n10.3 mA' }]],
+    feed: ['bat.pos', 'bat.neg'],
+    wires: ['nano.vin +', 'nano.gnd -', 'oled.vcc nano.5v', 'oled.gnd -', 'oled.sda nano.a4', 'oled.scl nano.a5', 'knob.end2 +', 'knob.wiper r.p1', 'led.cathode nano.a0', 'shunt.p2 -'],
+    sketch: `// A small ammeter for 0 to 500 milliamps, in steps of about half a milliamp.
+// The current to measure has to run through the 10 ohm resistor on its way to ground.
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+const int PROBE = A0;
+const float SHUNT = 10;      // ohms, between A0 and ground
+
+void setup() {
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  display.setTextColor(SSD1306_WHITE);
+}
+
+// The average of 16 readings, as the voltage on the pin.
+float pinVolts() {
+  long sum = 0;
+  for (int i = 0; i < 16; i++) {
+    sum += analogRead(PROBE);
+    delay(2);
+  }
+  return sum / 16.0 * 5.0 / 1023;
+}
+
+void loop() {
+  // Ohm's law: current is voltage divided by resistance. Times 1000 makes milliamps.
+  float milliamps = pinVolts() / SHUNT * 1000;
+
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print("AMMETER");
+  display.setTextSize(3);
+  display.setCursor(0, 24);
+  display.print(milliamps, 1);
+  if (milliamps < 100) display.print(" ");
+  display.print("mA");
+  // a bar that is full at 20 milliamps
+  display.drawRect(0, 54, 128, 10, SSD1306_WHITE);
+  display.fillRect(0, 54, constrain(milliamps / 20 * 128, 0, 128), 10, SSD1306_WHITE);
+  display.display();
+  delay(150);
+}
+`,
+    // within about one step of the real current through the LED
+    check: P => P.oled.powered && P.led.on && Math.abs(parseFloat(/([\d.]+) mA/.exec(P.oled.shown)[1]) - P.led.current * 1000) < 0.6,
+  },
+  {
     id: 'touch-lamp', title: 'NeoPixel touch lamp', category: 'Beginner',
     about: 'No code needed. Touch the sensor and the light strip comes on, powered from a USB adapter. Select the touch sensor to press it, or the strip to pick another colour.',
     base: 'halfboard',

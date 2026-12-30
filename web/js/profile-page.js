@@ -1,6 +1,6 @@
 // Someone's profile: who they are and the circuits they made.
 // profile.html is your own, with everything you have; profile.html?u=<id> is what others see.
-import { h, avatar, thumbEl, timeAgo, spinner, confirmDialog } from './platform/ui.js';
+import { h, avatar, thumbEl, timeAgo, spinner, confirmDialog, showMyLinks } from './platform/ui.js';
 import { pictureOf, picturePicker } from './platform/pictures.js';
 import { watchAuth, ensureProfile, getProfile, savePicture, signOutNow } from './platform/account.js';
 import { nameFor } from './platform/names.js';
@@ -184,6 +184,7 @@ if (cloudEnabled()) {
   watchAuth(async u => {
     const p = u ? await ensureProfile(u).catch(() => null) : null;
     user = u; profile = p;
+    showMyLinks(!!u);
     show();
   }, g => { guest = g; }).catch(show);
 } else show();

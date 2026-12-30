@@ -18,3 +18,6 @@ __pycache__/
 
 # Firebase deploy cache
 .firebase/
+
+# The robot animation: rendered pictures (blender/robot_builder.py)
+blender/robot_frames/

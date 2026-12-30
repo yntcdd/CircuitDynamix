@@ -1,12 +1,35 @@
 // Parts page: a picture of every part, what it does and how to use it, with a search box and a list of the kinds.
 import { INFO, PART_GROUPS } from './parts-catalog.js';
 import { PART_ABOUT, PART_USE } from './parts-guide.js';
+import { PINOUT, PIN_NOTE, NUMBERED } from './pinouts.js';
+import { drawPinout } from './pinout-draw.js';
+import { t } from './i18n.js';
 
 const text = document.getElementById('text'), toc = document.getElementById('toc'), find = document.getElementById('find'), none = document.getElementById('none');
 const fold = toc.querySelector('details'), small = matchMedia('(max-width: 900px)');
 const el = (tag, cls, words) => { const e = document.createElement(tag); if (cls) e.className = cls; if (words) e.textContent = words; return e; };
-// the descriptions are only in English, so the translator has to leave them whole
-const english = words => { const p = el('p', 'notranslate', words); p.lang = 'en'; return p; };
+
+/** the drawing of the pins, and under it what each one is for */
+function pinout(type) {
+  const box = el('div', 'pinout'), list = PINOUT[type];
+  box.append(el('h4', '', 'Pinout'));
+  if (PIN_NOTE[type]) box.append(el('p', '', PIN_NOTE[type]));
+  if (!list) return box;
+  const pic = el('div', 'pin-pic'), pins = el('ul', 'pins');
+  pic.dataset.type = type;
+  list.forEach(([id, name, text], i) => {
+    const li = el('li'), head = el('b'), num = NUMBERED.has(type) ? (type === 'sevenseg' ? i + 1 : id) : '';
+    if (num) head.append(el('i', '', num));
+    // a name that is only the number of the pin is not said twice
+    if (String(num) !== name) head.append(el('span', '', name));
+    li.append(head, el('span', '', text));
+    pins.append(li);
+  });
+  box.append(pic, pins);
+  return box;
+}
+/** the names inside a drawing are not on the page as text, so it is drawn again in a new language */
+const draw = () => { for (const pic of document.querySelectorAll('.pin-pic')) pic.innerHTML = drawPinout(pic.dataset.type, t(INFO[pic.dataset.type].name), t).map(d => d.html).join(''); };
 const plain = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 
 const done = new Set();
@@ -18,9 +41,9 @@ const groups = PART_GROUPS.map(([name, types]) => {
     const li = el('li'), pic = el('img'), what = el('div'), how = el('div');
     li.id = type;
     pic.src = `assets/thumbs/${type}.png?v=6`; pic.alt = ''; pic.loading = 'lazy'; pic.width = 120; pic.height = 90;
-    what.append(el('h3', '', INFO[type].name), el('p', 'spec', INFO[type].spec), english(PART_ABOUT[type]));
-    how.append(el('h4', '', 'How to use it'), english(PART_USE[type]));
-    li.append(pic, what, how);
+    what.append(el('h3', '', INFO[type].name), el('p', 'spec', INFO[type].spec), el('p', '', PART_ABOUT[type]));
+    how.append(el('h4', '', 'How to use it'), el('p', '', PART_USE[type]));
+    li.append(pic, what, how, pinout(type));
     list.append(li);
     return li;
   });
@@ -29,6 +52,9 @@ const groups = PART_GROUPS.map(([name, types]) => {
   toc.querySelector('.grp').append(link);
   return { box, link, items, name };
 });
+
+draw();
+addEventListener('circuitforge:lang', draw);
 
 const fit = () => { fold.open = !small.matches; };
 small.addEventListener('change', fit); fit();

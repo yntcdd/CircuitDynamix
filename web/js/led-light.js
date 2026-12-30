@@ -6,6 +6,8 @@
 export const LED_GLOW = {
   red: ['#e00400', '#ff4000', '#ffe614'], yellow: ['#e87800', '#ffb300', '#fffbb4'], orange: ['#e23c00', '#ff7a00', '#fff27a'],
   green: ['#009422', '#1fe03a', '#e2ff8c'], blue: ['#0a1fe0', '#2b6cff', '#c9f4ff'], white: ['#9dbcff', '#e6eeff', '#ffffff'],
+  amber: ['#e85a00', '#ff9500', '#fff39a'], cyan: ['#0089b8', '#12e0f0', '#dcffff'], violet: ['#4a00d8', '#9040ff', '#ecd2ff'], pink: ['#e0106e', '#ff5cae', '#ffe3f1'],
+  warmwhite: ['#ff9d3c', '#ffdca4', '#fffaf0'], coolwhite: ['#6fa0ff', '#cfe2ff', '#ffffff'], ir: ['#1a0008', '#2a0010', '#3a0010'], uv: ['#3a00b8', '#6a28ff', '#c9a8ff'],
 };
 
 const VERT_HEAD = 'varying vec3 vLedAt;\nvarying vec3 vLedRay;\n';
@@ -76,5 +78,20 @@ export function ledHalo(T, size) {
   const map = new T.CanvasTexture(halo); map.colorSpace = T.SRGBColorSpace;
   const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
   s.scale.setScalar(size); s.raycast = () => { }; s.visible = false;
+  s.boundingBox = new T.Box3();                       // light has no size: the box around a picked LED fits the LED itself
   return s;
+}
+
+let pool = null;
+/** the light an LED throws on what lies under it: it colours that, strongest right under the LED, and leaves dark holes dark. Lies flat; set its material's colour and opacity */
+export function ledPool(T, size) {
+  if (!pool) {
+    const c = document.createElement('canvas'), n = c.width = c.height = 256, g = c.getContext('2d'), q = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    for (const [k, a] of [[0, 1], [.12, .86], [.25, .52], [.42, .24], [.65, .08], [1, 0]]) q.addColorStop(k, `rgba(255,255,255,${a})`);
+    g.fillStyle = q; g.fillRect(0, 0, n, n); pool = c;
+  }
+  const map = new T.CanvasTexture(pool); map.colorSpace = T.SRGBColorSpace;
+  const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }));
+  m.rotation.x = -Math.PI / 2; m.raycast = () => { };
+  return m;
 }

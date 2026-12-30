@@ -127,12 +127,24 @@ export const CHIP_TITLES = {
 };
 
 export const LED_COLORS = {
-  red: { label: 'Red', hex: '#e8231c', glow: '#ff2a12', vf: 1.8 },
-  yellow: { label: 'Yellow', hex: '#f2c200', glow: '#ffcc00', vf: 2.0 },
-  green: { label: 'Green', hex: '#1fbf3a', glow: '#22ff44', vf: 2.2 },
-  blue: { label: 'Blue', hex: '#1f5cff', glow: '#3a6bff', vf: 3.0 },
-  white: { label: 'White', hex: '#f4f6ff', glow: '#ffffff', vf: 3.0 },
+  red: { label: 'Red', hex: '#e8341f', glow: '#ff2a12', vf: 1.8 },
+  orange: { label: 'Orange', hex: '#f0701a', glow: '#ff7a00', vf: 2.0 },
+  amber: { label: 'Amber', hex: '#f59a0c', glow: '#ffa200', vf: 2.1 },
+  yellow: { label: 'Yellow', hex: '#f2b705', glow: '#ffcc00', vf: 2.0 },
+  green: { label: 'Green', hex: '#1fa84f', glow: '#22ff44', vf: 2.2 },
+  cyan: { label: 'Cyan', hex: '#12b5c4', glow: '#19e6f5', vf: 3.2 },
+  blue: { label: 'Blue', hex: '#2467e8', glow: '#3a6bff', vf: 3.0 },
+  violet: { label: 'Violet', hex: '#7d3fe0', glow: '#8f3dff', vf: 3.3 },
+  pink: { label: 'Pink', hex: '#f0579f', glow: '#ff4fa3', vf: 3.2 },
+  warmwhite: { label: 'Warm white', hex: '#f5e2bd', glow: '#ffd08a', vf: 3.0 },
+  white: { label: 'White', hex: '#dfe8f2', glow: '#ffffff', vf: 3.0 },
+  coolwhite: { label: 'Cool white', hex: '#c4dcfa', glow: '#cfe4ff', vf: 3.1 },
+  // seen: how much of its light an eye can see
+  ir: { label: 'Infrared (IR)', hex: '#2f2645', glow: '#3a0010', vf: 1.2, seen: 0, note: 'Infrared light is invisible, so this LED stays dark even while it is on. Watch the readings instead. TV remotes use it.' },
+  uv: { label: 'Ultraviolet (UV)', hex: '#b9a9e6', glow: '#6a1fff', vf: 3.4, seen: 0.4, note: 'Ultraviolet light is mostly invisible, so you only see a faint violet glow. Never look into a real one: it can harm your eyes.' },
 };
+/** the colours that displays and light strips come in */
+export const DISPLAY_COLORS = ['red', 'yellow', 'green', 'blue', 'white'];
 
 const GMIN = 1e-9; // tiny leak to ground so floating pieces still solve
 

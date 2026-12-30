@@ -16,7 +16,7 @@ if (main) {
 
   /** everything a wire has to stay clear of, in coordinates of <main> */
   function taken() {
-    const o = main.getBoundingClientRect(), wide = o.width, out = [];
+    const o = main.getBoundingClientRect(), wide = o.width, out = []; let left = Infinity, right = -Infinity;
     const add = (r, pad) => { if (r.width > 1 && r.height > 1) out.push([r.left - o.left - pad, r.top - o.top - pad, r.right - o.left + pad, r.bottom - o.top + pad]); };
     for (const e of main.querySelectorAll('*')) {
       if (layer.contains(e) || e.matches('.bench-sheet') || e.closest('svg') !== (e.matches('svg') ? e : null)) continue;
@@ -26,8 +26,10 @@ if (main) {
       else if (r.width < wide * .94 && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) > 0)) add(r, 12);
     }
     const walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT), range = document.createRange();
-    while (walk.nextNode()) { const n = walk.currentNode; if (!n.data.trim() || layer.contains(n)) continue; range.selectNodeContents(n); for (const r of range.getClientRects()) add(r, 16); }
-    return out;
+    while (walk.nextNode()) { const n = walk.currentNode; if (!n.data.trim() || layer.contains(n)) continue; range.selectNodeContents(n); for (const r of range.getClientRects()) { add(r, 16); if (r.width > 1) { left = Math.min(left, r.left - o.left); right = Math.max(right, r.right - o.left); } } }
+    // the column that everything on the page is in: the widest of its text and its boxes
+    for (const b of out) if (b[2] - b[0] > wide * .15 && b[2] - b[0] < wide * .94) { left = Math.min(left, b[0] + 14); right = Math.max(right, b[2] - 14); }
+    return { boxes: out, left: Math.max(0, left), right: Math.min(wide, right) };
   }
   const hits = (points, boxes) => points.some(([x, y]) => boxes.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]));
 
@@ -55,7 +57,7 @@ if (main) {
 
   let height = 0, width = 0;
   function tidy() {
-    const o = main.getBoundingClientRect(), W = o.width, H = o.height, boxes = taken(), step = W < 760 ? 1500 : 1250, size = W < 760 ? .72 : W < 1200 ? .9 : 1;
+    const o = main.getBoundingClientRect(), W = o.width, H = o.height, { boxes, left, right } = taken(), step = W < 760 ? 1500 : 1250, size = W < 760 ? .72 : W < 1200 ? .9 : 1, lane = 250 * size;      // lane: how far from the content a wire may lie
     if (W !== width) { lying.forEach(l => l.el.remove()); lying = []; }
     width = W; height = H;
     // keep the ones that are still out of the way, so nothing jumps
@@ -66,11 +68,11 @@ if (main) {
       let first = null;
       for (let tries = 0, want = 1; tries < 260 && want; tries++) {
         const shape = bend(rnd, size * (tries > 130 ? .72 : 1)), side = rnd();
-        // mostly along the sides of the page, where a wire may run out of sight
-        const cx = first ? first[0] + (rnd() - .5) * 90 : side < .4 ? rnd() * W * .16 : side < .8 ? W - rnd() * W * .16 : rnd() * W, cy = first ? first[1] + (rnd() - .5) * 90 : top + rnd() * step;
+        // right beside the content, on its left or its right; where there is little room a wire may run out of sight
+        const cx = first ? first[0] + (rnd() - .5) * 90 : side < .5 ? left - rnd() * Math.min(left, lane) : right + rnd() * Math.min(W - right, lane), cy = first ? first[1] + (rnd() - .5) * 90 : top + rnd() * step;
         const points = shape.map(([x, y]) => [x + cx, y + cy]), tip = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [20, 40].map(k => [a[0] + (a[0] - b[0]) / l * k * size, a[1] + (a[1] - b[1]) / l * k * size]); };
         const reach = [...points, ...tip(points[0], points[2]), ...tip(points.at(-1), points.at(-3))], seen = reach.filter(([x]) => x > 0 && x < W).length;
-        if (seen < reach.length * .55 || reach.some(([, y]) => y < 8 || y > H - 12) || hits(reach, near)) continue;
+        if (seen < reach.length * .55 || reach.some(([, y]) => y < 8 || y > H - 12) || reach.some(([x]) => x < left - lane || x > right + lane) || hits(reach, near)) continue;
         if (!first && lying.some(l => Math.hypot(l.x - cx, l.y - cy) < 260 * size)) continue;
         const el = draw(points, COLORS[(band * 2 + (first ? 1 : 0)) % COLORS.length], size);
         layer.append(el); lying.push({ el, band, reach, x: cx, y: cy, bottom: Math.max(...reach.map(p => p[1])) });

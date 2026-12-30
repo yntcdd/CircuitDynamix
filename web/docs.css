@@ -79,18 +79,26 @@ td:first-child { width: 34%; font-weight: 600; }
 .guide section:first-of-type { padding-top: 0; }
 .guide section + section { padding-top: 56px; }
 .guide .pg { margin: 14px 0 0; padding: 0 !important; list-style: none; }
-.guide .pg li { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; margin: 0; padding: 22px 0; border-top: 1px solid var(--line); scroll-margin-top: 88px; }
+.guide .pg > li { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; margin: 0; padding: 22px 0; border-top: 1px solid var(--line); scroll-margin-top: 88px; }
 .guide .pg img { width: 120px; height: 90px; object-fit: contain; }
 .guide .pg h3 { margin: 0; font-size: 1.3rem; }
 .guide .pg h4 { margin: 0; font: 600 16px/1.43 var(--body); }
 .guide .pg p { margin-top: 6px; font-size: 16px; line-height: 1.55; }
 .guide .pg .spec { margin-top: 3px; font-size: 15px; color: var(--ink-2); }
+.guide .pg > li > .pinout { grid-column: 2 / -1; margin-top: 10px; }
+.pin-pic { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 48px; margin: 16px 0 8px; }
+.pin-pic svg { display: block; max-width: 100%; height: auto; }
+.pin-pic text { font-family: var(--body); }
+.guide .pins { columns: 2 19rem; column-gap: 40px; margin: 8px 0 0; padding: 0; list-style: none; }
+.guide .pins li { display: grid; grid-template-columns: minmax(5.2rem, max-content) minmax(0, 1fr); gap: 0 14px; margin: 0; padding: 7px 0; border: 0; font-size: 15.5px; line-height: 1.45; break-inside: avoid; }
+.pins b { display: flex; gap: 8px; font-weight: 600; }
+.pins i { min-width: 1.3em; font-style: normal; font-weight: 500; color: var(--ink-2); }
 @media (max-width: 1180px) {
-  .guide .pg li { grid-template-columns: 120px minmax(0, 1fr); }
-  .guide .pg li > :last-child { grid-column: 2; }
+  .guide .pg > li { grid-template-columns: 120px minmax(0, 1fr); }
+  .guide .pg > li > :nth-child(3) { grid-column: 2; }
 }
 @media (max-width: 560px) {
-  .guide .pg li { grid-template-columns: 84px minmax(0, 1fr); gap: 8px 16px; }
+  .guide .pg > li { grid-template-columns: 84px minmax(0, 1fr); gap: 8px 16px; }
   .guide .pg img { width: 84px; height: 63px; }
-  .guide .pg li > :last-child { grid-column: 1 / -1; }
+  .guide .pg > li > :nth-child(n + 3) { grid-column: 1 / -1; }
 }

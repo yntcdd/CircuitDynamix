@@ -1,6 +1,6 @@
 // The home and course pages: turns their "Sign in" links into your picture and name while you are signed in.
 // What was shown last time is kept in this browser, so the right thing is there at once and is then checked.
-import { h, avatar } from './platform/ui.js';
+import { h, avatar, showMyLinks } from './platform/ui.js';
 import { pictureOf } from './platform/pictures.js';
 import { nameFor } from './platform/names.js';
 import { presenceColor } from './platform/collab.js';
@@ -10,6 +10,7 @@ const links = [...document.querySelectorAll('a[href="app.html?signin=1"]')];
 const remembered = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 
 function show(me) {
+  showMyLinks(!!me);
   for (const a of links) {
     a.href = me ? 'profile.html' : 'app.html?signin=1';
     a.classList.toggle('me', !!me);

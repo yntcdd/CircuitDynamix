@@ -60,7 +60,7 @@ NETLIST_SCHEMA = {
                     "part": {"type": "string", "enum": [""] + CHIP_PARTS,
                              "description": "Chip part number for kind=ic (use 74LS47 for 7447/74LS47), otherwise empty"},
                     "value": {"type": "number", "description": "Ohms for resistors, volts for batteries / supplies, 0 if not given"},
-                    "color": {"type": "string", "enum": ["red", "yellow", "green", "blue", "white", "none"]},
+                    "color": {"type": "string", "enum": ["red", "orange", "amber", "yellow", "green", "cyan", "blue", "violet", "pink", "warmwhite", "white", "coolwhite", "ir", "uv", "none"]},
                     "common": {"type": "string", "enum": ["anode", "cathode", "none"],
                                "description": "For seven_segment: common anode or common cathode"},
                 },

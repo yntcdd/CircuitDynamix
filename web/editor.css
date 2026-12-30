@@ -92,6 +92,16 @@ body.palette-closed #palette-tab { padding: 11px 14px; border-radius: 5px; font-
 .part-card img { width: 62px; height: 48px; }
 .part-card .name { font-size: 14.5px; font-weight: 600; letter-spacing: 0; line-height: 1.25; }
 .part-card .spec { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.mine-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; margin-bottom: 1px; border: 0; border-radius: 5px; background: none; color: var(--text); text-align: left; white-space: normal; }
+.mine-row:hover, .mine-row:focus-visible { background: var(--blue-soft); }
+.mine-row.active { background: #ffc928; color: #17191b; }
+.mine-row img { flex: none; width: 40px; height: 31px; object-fit: contain; }
+.mine-row i { flex: none; width: 24px; height: 5px; margin: 0 8px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(128, 128, 128, .45); }
+.mine-row span { min-width: 0; }
+.mine-row b, .mine-row small { display: block; overflow-wrap: anywhere; }
+.mine-row b { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.mine-row small { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.mine-row.active small { color: #17191b; }
 .pal-empty { font-size: 13.5px; }
 #palette .pal-empty button { font-size: 13px; padding: 9px; color: var(--text); }
 
@@ -326,6 +336,16 @@ body.wiring:not(.sim):not(.readonly) #wire-bar { display: flex; }
 body.wiring:not(.sim):not(.readonly) #toasts { bottom: 96px; }
 @media (max-width: 700px) { #wire-bar { left: 16px; right: 16px; width: auto; max-width: none; transform: none; } }
 
+/* a circuit from the gallery is only looked at, until you make a copy */
+#copy-bar { display: flex; position: fixed; z-index: 6; left: calc(var(--l) + (100vw - var(--l) - var(--r)) / 2); bottom: 20px; transform: translateX(-50%); align-items: center; gap: 14px; width: max-content; max-width: min(560px, calc(100vw - var(--l) - var(--r) - 32px)); padding: 8px 8px 8px 16px; border-radius: 5px; background: #17191b; color: #fff; font-size: 14px; }
+#copy-bar[hidden], .sim #copy-bar { display: none; }
+#copy-make { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 5px; background: #ffc928; color: #17191b; font: inherit; font-weight: 600; cursor: pointer; }
+#copy-make:hover { background: #f2b90f; }
+#copy-make:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+body.from-gallery:not(.sim) #toasts { bottom: 96px; }
+body.readonly #debug-fix { display: none; }
+@media (max-width: 700px) { #copy-bar { left: 16px; right: 16px; width: auto; max-width: none; transform: none; justify-content: space-between; } body.from-gallery:not(.sim) #copy-bar { bottom: 76px; } body.from-gallery:not(.sim) #toasts { bottom: 146px; } }
+
 /* photographing a diagram: frame it, then it is squared up before it is read */
 #diagram-scan { display: none; justify-content: center; padding: 14px; background: #17191b; border-radius: 5px; }
 #diagram-dialog.scanning #diagram-scan { display: flex; }
@@ -416,6 +436,7 @@ button:disabled { cursor: not-allowed; }
   --turn-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg transform='rotate(90 16 16)'%3E%3Cg fill='%23fff' stroke='%23fff' stroke-width='3'%3E%3Cpath fill='none' d='M4.5 13.6A12 8.6 0 0 1 22.7 8.9M27.5 18.4A12 8.6 0 0 1 9.3 23.1' stroke-width='5'/%3E%3Cpath d='M26.6 11.4L19.9 11.1L23.5 5.4zM5.4 20.6L12.1 20.9L8.5 26.6z'/%3E%3Ccircle cx='16' cy='16' r='1.7'/%3E%3C/g%3E%3Cg fill='%2317191b' stroke='%2317191b' stroke-width='0.6'%3E%3Cpath fill='none' d='M4.5 13.6A12 8.6 0 0 1 22.7 8.9M27.5 18.4A12 8.6 0 0 1 9.3 23.1' stroke-width='2.6'/%3E%3Cpath d='M26.6 11.4L19.9 11.1L23.5 5.4zM5.4 20.6L12.1 20.9L8.5 26.6z'/%3E%3Ccircle cx='16' cy='16' r='1.7'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, ns-resize;
   --turn-y-pale: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg transform='rotate(90 16 16)'%3E%3Cg fill='%2317191b' stroke='%2317191b' stroke-width='3'%3E%3Cpath fill='none' d='M4.5 13.6A12 8.6 0 0 1 22.7 8.9M27.5 18.4A12 8.6 0 0 1 9.3 23.1' stroke-width='5'/%3E%3Cpath d='M26.6 11.4L19.9 11.1L23.5 5.4zM5.4 20.6L12.1 20.9L8.5 26.6z'/%3E%3Ccircle cx='16' cy='16' r='1.7'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%23fff' stroke-width='0.6'%3E%3Cpath fill='none' d='M4.5 13.6A12 8.6 0 0 1 22.7 8.9M27.5 18.4A12 8.6 0 0 1 9.3 23.1' stroke-width='2.6'/%3E%3Cpath d='M26.6 11.4L19.9 11.1L23.5 5.4zM5.4 20.6L12.1 20.9L8.5 26.6z'/%3E%3Ccircle cx='16' cy='16' r='1.7'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, ns-resize;
 }
+body button.copy-btn.copy-btn.copy-btn { cursor: pointer; }
 body button.rotate-btn.rotate-btn { cursor: var(--turn-ring); }
 body.dark button.rotate-btn.rotate-btn { cursor: var(--turn-ring-pale); }
 #inspector input[type=range] { cursor: grab; }
@@ -434,6 +455,13 @@ body:has(#guide:not(.hidden)):not(.guide-lost) #wire-bar { display: none; }
 /* the Animate screen: only the circuit and one row of buttons */
 body.animating > *:not(#viewport):not(#animate-bar):not(#toasts):not(script) { display: none !important; }
 body.animating .labels { display: none; }
+/* only what is in the video is in colour; around it the screen is white */
+body.animating, body.animating #viewport { background: #fff; }
+body.animating #viewport canvas { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); }
+#animate-shape { display: inline-flex; }
+#animate-bar #animate-shape button:first-child { border-radius: 5px 0 0 5px; }
+#animate-bar #animate-shape button:last-child { margin-left: -1px; border-radius: 0 5px 5px 0; }
+#animate-bar #animate-shape button[aria-pressed=true] { background: #17191b; border-color: #17191b; color: #fff; }
 /* messages go to the top here, so they never cover the buttons */
 body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); align-items: center; }
 #animate-bar { position: fixed; z-index: 30; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px); padding: 10px; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; box-shadow: 0 8px 24px rgba(23, 25, 27, .16); }
@@ -442,10 +470,10 @@ body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transf
 #animate-bar button:hover { background: #eceeed; }
 #animate-bar #animate-video { background: #ffc928; border-color: #ffc928; }
 #animate-bar #animate-video:hover { background: #f2ba0f; }
-#animate-bar.recording #animate-replay, #animate-bar.recording #animate-picture { display: none; }
+#animate-bar.recording #animate-shape, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-picture { display: none; }
 #animate-note { padding: 0 8px; font-size: 14px; color: #17191b; font-variant-numeric: tabular-nums; }
 #animate-note:empty { display: none; }
-@media (max-width: 560px) { #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
+@media (max-width: 560px) { body.animating #viewport canvas { top: 0; } #animate-shape { flex: 1 1 100%; } #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
 /* the way out of the 2D and schematic views, always in sight */
 #btn-back3d { position: fixed; z-index: 6; top: calc(var(--topbar-h) + 14px); left: calc(var(--l) + 14px); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 12px; border: 0; border-radius: 5px; background: #17191b; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
 #btn-back3d:hover { background: #3a3f43; }
@@ -627,3 +655,5 @@ body.debug-open #inspector { display: none; }
 @media (max-width: 760px) {
   #debug-panel { top: auto; left: 0; width: auto; height: 46%; border-left: 0; border-top: 1px solid var(--border); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 }
+:lang(fr) #palette .pal-seg { gap: 10px; }
+:lang(fr) #palette .pal-seg-btn, body.dark:lang(fr) #palette .pal-seg-btn { font-size: 13px; }

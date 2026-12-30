@@ -1,0 +1,445 @@
+// What every pin of every part is for, shown on the Parts page under "Pinout".
+// Each pin is [id in the simulator, name, what it does], in the order the legs sit on the part.
+// Keep it in step with the pins of the 3D models: tools/check_pinouts.mjs compares the two.
+
+const V5 = 'Power in. Connect it to 5 V.';
+const V33 = 'Power in. Connect it to 3.3 V. A real one can be damaged by 5 V.';
+const V35 = 'Power in. It works from 3.3 V or 5 V.';
+const GND = 'Ground, 0 V. Join it to the − side of your supply and to the GND of your board.';
+const SDA = 'I²C data. Messages travel both ways on it. On an Arduino Uno it goes to A4.';
+const SCL = 'I²C clock. The board ticks it to time each bit of data. On an Arduino Uno it goes to A5.';
+const NODATA = 'Data line. In this editor the screen only needs power, so it can stay empty.';
+const NOCLOCK = 'Clock line. In this editor the screen only needs power, so it can stay empty.';
+const MOSI = 'SPI data from the board to the module.';
+const MISO = 'SPI data from the module back to the board.';
+const SCK = 'SPI clock. The board ticks it to time each bit of data.';
+const EITHER = 'One end. Both legs are the same, so it works either way round.';
+const EITHER2 = 'The other end. Current goes in at one leg and out at the other.';
+
+const pin = (id, name, text) => [id, name, text];
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
+
+const POWER = [
+  pin('3v3', '3V3', 'Gives 3.3 V, for sensors and modules that cannot take 5 V.'),
+  pin('5v', '5V', 'Gives 5 V to the rest of your circuit. Wire it to the + rail.'),
+  pin('gnd', 'GND', 'Ground, 0 V. Every part in the circuit has to share it. Wire it to the − rail.'),
+  pin('vin', 'VIN', 'Power in from a battery, 7 to 12 V on a real board. Here the board runs from USB, so it can stay empty.'),
+];
+const PLAIN_A = i => pin(`a${i}`, `A${i}`, `Analog input ${i}. analogRead turns its voltage into a number from 0 to 1023.`);
+const PLAIN_D = i => pin(`d${i}`, `D${i}`, `Digital pin ${i}. Set it HIGH or LOW, or read a button with it.`);
+const SPECIAL = {
+  a4: 'Analog input 4. Also SDA, the data line for I²C screens and sensors.',
+  a5: 'Analog input 5. Also SCL, the clock line for I²C screens and sensors.',
+  d0: 'Digital pin 0. Also RX, which receives serial data from the computer. Leave it free if you use the Serial monitor.',
+  d1: 'Digital pin 1. Also TX, which sends serial data to the computer. Leave it free if you use the Serial monitor.',
+  d2: 'Digital pin 2. It can also interrupt the sketch the moment its level changes.',
+  d3: 'Digital pin 3. It can fade with analogWrite (PWM), and can interrupt the sketch.',
+  d5: 'Digital pin 5. It can fade with analogWrite (PWM).',
+  d6: 'Digital pin 6. It can fade with analogWrite (PWM).',
+  d9: 'Digital pin 9. It can fade with analogWrite (PWM).',
+  d10: 'Digital pin 10. It can fade with analogWrite (PWM). Also SS, which picks an SPI module.',
+  d11: 'Digital pin 11. It can fade with analogWrite (PWM). Also MOSI, SPI data out.',
+  d12: 'Digital pin 12. Also MISO, SPI data in.',
+  d13: 'Digital pin 13. Also SCK, the SPI clock, and the small LED on the board itself.',
+};
+const board = (special = {}) => {
+  const a = range(6, i => PLAIN_A(i - 1)), d = range(14, i => PLAIN_D(i - 1));
+  return [...POWER, ...a, ...d].map(([id, name, text]) => [id, name, special[id] ?? text]);
+};
+const LEONARDO = {
+  d0: 'Digital pin 0. Also RX, which receives serial data from another device.',
+  d1: 'Digital pin 1. Also TX, which sends serial data to another device.',
+  d2: 'Digital pin 2. On a real Leonardo it is also SDA, the I²C data line.',
+  d3: 'Digital pin 3. It can fade with analogWrite (PWM). On a real Leonardo it is also SCL, the I²C clock.',
+  d5: SPECIAL.d5, d6: SPECIAL.d6, d9: SPECIAL.d9,
+  d10: 'Digital pin 10. It can fade with analogWrite (PWM).',
+  d11: 'Digital pin 11. It can fade with analogWrite (PWM).',
+  d13: 'Digital pin 13. It can fade with analogWrite (PWM). Also the small LED on the board itself.',
+};
+const MEGA = {
+  d0: SPECIAL.d0, d1: SPECIAL.d1, d2: 'Digital pin 2. It can fade with analogWrite (PWM), and can interrupt the sketch.', d3: SPECIAL.d3,
+  ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => [`d${i}`, `Digital pin ${i}. It can fade with analogWrite (PWM).`])),
+  d13: LEONARDO.d13,
+};
+
+const sensor = out => [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('out', 'OUT', out)];
+const screen = (v, sda, scl) => [pin('vcc', 'VCC', v), pin('gnd', 'GND', GND), pin('sda', 'SDA', sda), pin('scl', 'SCL', scl)];
+const twoEnds = () => [pin('p1', '1', EITHER), pin('p2', '2', EITHER2)];
+const coil = (a, b) => [pin('pos', '+', a), pin('neg', '−', b)];
+const diode = [pin('anode', 'Anode +', 'Current goes in here.'), pin('cathode', 'Cathode −', 'Current comes out here. The band on the body marks this end.')];
+const dip = n => range(2 * n, i => {
+  const lever = i <= n ? i : 2 * n + 1 - i;
+  return pin(String(i), `S${lever}`, i <= n ? `Front end of switch ${lever}. With the lever ON it joins pin ${2 * n + 1 - i} behind it.` : `Back end of switch ${lever}. With the lever ON it joins pin ${lever} in front of it.`);
+});
+const segment = (s, where) => pin(s, s.toUpperCase(), `Segment ${s.toUpperCase()}, ${where}. Give it its own resistor.`);
+const SEG_AT = { a: 'the bar at the top', b: 'the upper bar on the right', c: 'the lower bar on the right', d: 'the bar at the bottom', e: 'the lower bar on the left', f: 'the upper bar on the left', g: 'the bar in the middle' };
+const DOT = 'DP, the decimal point. Give it its own resistor.';
+const COM = 'The common pin, shared by all the segments. Join it to − for common cathode, or to + for common anode.';
+const COM2 = 'The same common pin again. It is joined to the other COM inside, so you only need one.';
+
+const GATE_IN = 'Input on the 7400, 7408, 7432 and 7486.';
+const GATE_OUT = 'Output on the 7400, 7408, 7432 and 7486.';
+
+export const PINOUT = {
+  // development boards
+  arduino: board(SPECIAL), nano: board(SPECIAL), leonardo: board(LEONARDO), m2560: board(MEGA),
+  esp32: board(), esp8266: board(), pico: board(),
+  atmega328p: [
+    pin('1', 'RESET', 'Restarts the chip when it is pulled LOW. Hold it HIGH with a 10 kΩ resistor to 5 V.'),
+    pin('2', 'PD0', 'Digital pin 0 of an Uno. Also RX, serial data in.'),
+    pin('3', 'PD1', 'Digital pin 1 of an Uno. Also TX, serial data out.'),
+    pin('4', 'PD2', 'Digital pin 2 of an Uno. It can interrupt the sketch.'),
+    pin('5', 'PD3', 'Digital pin 3 of an Uno. PWM, and it can interrupt the sketch.'),
+    pin('6', 'PD4', 'Digital pin 4 of an Uno.'),
+    pin('7', 'VCC', 'Power in, 5 V.'),
+    pin('8', 'GND', 'Ground, 0 V.'),
+    pin('9', 'XTAL1', 'One leg of the 16 MHz crystal goes here.'),
+    pin('10', 'XTAL2', 'The other leg of the 16 MHz crystal goes here.'),
+    pin('11', 'PD5', 'Digital pin 5 of an Uno, with PWM.'),
+    pin('12', 'PD6', 'Digital pin 6 of an Uno, with PWM.'),
+    pin('13', 'PD7', 'Digital pin 7 of an Uno.'),
+    pin('14', 'PB0', 'Digital pin 8 of an Uno.'),
+    pin('15', 'PB1', 'Digital pin 9 of an Uno, with PWM.'),
+    pin('16', 'PB2', 'Digital pin 10 of an Uno, with PWM. Also SS for SPI.'),
+    pin('17', 'PB3', 'Digital pin 11 of an Uno, with PWM. Also MOSI, SPI data out.'),
+    pin('18', 'PB4', 'Digital pin 12 of an Uno. Also MISO, SPI data in.'),
+    pin('19', 'PB5', 'Digital pin 13 of an Uno. Also SCK, the SPI clock.'),
+    pin('20', 'AVCC', 'Power for the analog inputs. Join it to 5 V, even if you do not use them.'),
+    pin('21', 'AREF', 'The voltage analogRead counts as full scale. Leave it empty to use 5 V.'),
+    pin('22', 'GND', 'Ground, 0 V. Joined to pin 8 inside.'),
+    pin('23', 'PC0', 'Analog input A0 of an Uno.'),
+    pin('24', 'PC1', 'Analog input A1 of an Uno.'),
+    pin('25', 'PC2', 'Analog input A2 of an Uno.'),
+    pin('26', 'PC3', 'Analog input A3 of an Uno.'),
+    pin('27', 'PC4', 'Analog input A4 of an Uno. Also SDA, I²C data.'),
+    pin('28', 'PC5', 'Analog input A5 of an Uno. Also SCL, the I²C clock.'),
+  ],
+
+  // breadboards and wires: these have holes and ends instead of pins
+  breadboard: [
+    pin('+', '+', 'The long red rail. All its holes are joined, so it carries power along the board. There is one on each side, and the two are not joined.'),
+    pin('−', '−', 'The long blue rail. All its holes are joined, and it carries ground along the board. There is one on each side, and the two are not joined.'),
+    pin('a–e', 'a–e', 'The five holes of one column on the near half. They are joined to each other and to nothing else.'),
+    pin('f–j', 'f–j', 'The five holes of one column on the far half. The middle gap keeps them apart from a–e.'),
+  ],
+  bbps: [pin('gnd', 'GND', 'Ground, 0 V, shared by both outputs. Wire it to the − rail.'), pin('3v3', '3V3', 'Gives 3.3 V.'), pin('5v', '5V', 'Gives 5 V, for logic chips.')],
+  wire: [pin('1', '1', 'One end. Push it into any hole, or join it to any pin.'), pin('2', '2', 'The other end. Whatever it touches is now joined to the first end.')],
+
+  // passives
+  resistor: twoEnds(), ceramic: twoEnds(), inductor: twoEnds(), fuse: twoEnds(), ldr: twoEnds(), thermistor: twoEnds(),
+  crystal: [pin('p1', '1', 'Goes to one clock pin of the chip. Both legs are the same.'), pin('p2', '2', 'Goes to the other clock pin of the chip.')],
+  pot: [
+    pin('end1', 'End 1', 'One end of the track inside. Usually goes to +.'),
+    pin('wiper', 'Wiper', 'The middle leg. It slides along the track as you turn the knob, so its voltage moves between the two ends.'),
+    pin('end2', 'End 2', 'The other end of the track. Usually goes to −.'),
+  ],
+  capacitor: [pin('neg', '−', 'The shorter leg, on the side with the stripe. It goes towards −.'), pin('pos', '+', 'The longer leg. It goes towards +. A real one can burst if it is connected backwards.')],
+  transformer: [
+    pin('pri1', 'PRI 1', 'One end of the primary coil, where power goes in.'),
+    pin('pri2', 'PRI 2', 'The other end of the primary coil.'),
+    pin('sec1', 'SEC 1', 'One end of the secondary coil, where power comes out.'),
+    pin('sec2', 'SEC 2', 'The other end of the secondary coil.'),
+  ],
+
+  // diodes, LEDs and fuses
+  led: [pin('cathode', 'Cathode −', 'The shorter leg, on the flat side of the rim. Current comes out here, so it goes to −.'), pin('anode', 'Anode +', 'The longer leg. Current goes in here, through a resistor.')],
+  irled: [pin('cathode', 'Cathode −', 'The shorter leg, on the flat side of the rim. Current comes out here, so it goes to −.'), pin('anode', 'Anode +', 'The longer leg. Current goes in here, through a resistor.')],
+  photodiode: [pin('cathode', 'Cathode −', 'The shorter leg. To measure light it goes to +, because this part is used backwards.'), pin('anode', 'Anode +', 'The longer leg. It goes through a resistor to −. The voltage where they meet rises with the light.')],
+  rgbled: [
+    pin('g', 'G', 'Anode of the green LED. Give it its own resistor.'),
+    pin('k', 'K', 'The common cathode, shared by all three colours. It is the longest leg and goes to −.'),
+    pin('r', 'R', 'Anode of the red LED. Give it its own resistor.'),
+    pin('b', 'B', 'Anode of the blue LED. Give it its own resistor.'),
+  ],
+  diode, schottky: diode,
+  zener: [pin('anode', 'Anode +', 'Goes to − when you use it to hold a voltage steady.'), pin('cathode', 'Cathode −', 'The end with the band. It goes to + through a resistor, and the steady voltage appears here.')],
+
+  // sensors
+  pir: sensor('Goes HIGH while something warm is moving, and LOW when all is still.'),
+  hcsr501: sensor('Goes HIGH, to 3.3 V, while it sees someone move.'),
+  ir: sensor('Goes LOW when something is close, and stays HIGH when nothing is there.'),
+  sound: sensor('A voltage that rises as the sound gets louder. Read it on an analog pin.'),
+  soil: sensor('A voltage that rises as the soil gets wetter. Read it on an analog pin.'),
+  hall: sensor('Goes LOW when a magnet is near, and stays HIGH when there is none.'),
+  dht11: sensor('Sends the temperature and humidity on one wire. A real one needs a 10 kΩ resistor from here to VCC.'),
+  ds18b20: [pin('gnd', 'GND', GND), pin('out', 'DQ', 'Sends the temperature on one wire. A real one needs a 4.7 kΩ resistor from here to VDD.'), pin('vcc', 'VDD', V5)],
+  mq2: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('do', 'DO', 'Digital output. Goes LOW when there is too much gas.'), pin('ao', 'AO', 'Analog output. Its voltage rises with the amount of gas.')],
+  hcsr04: [pin('vcc', 'VCC', V5), pin('trig', 'TRIG', 'Trigger. Make it HIGH for 10 microseconds to send out a click of sound.'), pin('echo', 'ECHO', 'Stays HIGH for as long as the sound takes to come back. Time it with pulseIn.'), pin('gnd', 'GND', GND)],
+  bmp280: screen(V33, SDA, SCL),
+  rotaryencoder: [
+    pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
+    pin('clk', 'CLK', 'The first of two pulse outputs. It changes at every click of the knob.'),
+    pin('dt', 'DT', 'The second pulse output. If it changes after CLK the knob turned one way, and if before, the other.'),
+    pin('sw', 'SW', 'The push button in the knob. LOW while it is pressed.'),
+  ],
+  joystick: [
+    pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
+    pin('vrx', 'VRX', 'Left and right, as a voltage. Read it on an analog pin. It rests in the middle.'),
+    pin('vry', 'VRY', 'Up and down, as a voltage. Read it on an analog pin. It rests in the middle.'),
+    pin('sw', 'SW', 'The button under the stick. LOW while it is pressed.'),
+  ],
+  rfid: [
+    pin('vcc', '3.3V', V33), pin('gnd', 'GND', GND),
+    pin('sda', 'SDA', 'Chip select. The board pulls it LOW to talk to this module.'),
+    pin('sck', 'SCK', SCK), pin('mosi', 'MOSI', MOSI), pin('miso', 'MISO', MISO),
+    pin('irq', 'IRQ', 'Goes LOW when a card is close. In this editor, read this pin.'),
+    pin('rst', 'RST', 'Reset. HIGH to run, LOW to switch the reader off.'),
+  ],
+
+  // transistors
+  npn: [
+    pin('e', 'Emitter', 'Current leaves here. It usually goes to −.'),
+    pin('b', 'Base', 'The control leg. A small current in here, through about 1 kΩ, turns the transistor on.'),
+    pin('c', 'Collector', 'The big current comes in here, from the − side of the motor or lamp.'),
+  ],
+  pnp: [
+    pin('e', 'Emitter', 'Current comes in here. It usually goes to +.'),
+    pin('b', 'Base', 'The control leg. Pull it towards − through about 1 kΩ to turn the transistor on.'),
+    pin('c', 'Collector', 'The big current leaves here, to the + side of the motor or lamp.'),
+  ],
+  mosfet: [
+    pin('s', 'Source', 'Current leaves here. It goes to −.'),
+    pin('g', 'Gate', 'The control leg. More than about 2 V above the source turns it on. It takes almost no current.'),
+    pin('d', 'Drain', 'The big current comes in here, from the − side of the motor or lamp.'),
+  ],
+
+  // chips
+  timer555: [
+    pin('1', 'GND', 'Ground, 0 V.'),
+    pin('2', 'TRIG', 'Trigger. When it falls below a third of the supply, the output goes HIGH.'),
+    pin('3', 'OUT', 'The output. It drives an LED through a resistor.'),
+    pin('4', 'RESET', 'Forces the output LOW when it is LOW. Join it to + when you do not need it.'),
+    pin('5', 'CTRL', 'Control voltage, which shifts the switching levels. Usually left empty, or given a 10 nF capacitor to −.'),
+    pin('6', 'THRES', 'Threshold. When it rises above two thirds of the supply, the output goes LOW.'),
+    pin('7', 'DISCH', 'Discharge. It empties the timing capacitor to − while the output is LOW.'),
+    pin('8', 'VCC', 'Power in, 5 V.'),
+  ],
+  ic14: [
+    pin('1', '1', `${GATE_IN} Output on the 7402. Input on the 7404.`),
+    pin('2', '2', `${GATE_IN} Input on the 7402. Output on the 7404.`),
+    pin('3', '3', `${GATE_OUT} Input on the 7402. Input on the 7404.`),
+    pin('4', '4', `${GATE_IN} Output on the 7402. Output on the 7404.`),
+    pin('5', '5', `${GATE_IN} Input on the 7402. Input on the 7404.`),
+    pin('6', '6', `${GATE_OUT} Input on the 7402. Output on the 7404.`),
+    pin('7', 'GND', 'Ground, 0 V. The same on every one of these chips.'),
+    pin('8', '8', `${GATE_OUT} Input on the 7402. Output on the 7404.`),
+    pin('9', '9', `${GATE_IN} Input on the 7402. Input on the 7404.`),
+    pin('10', '10', `${GATE_IN} Output on the 7402. Output on the 7404.`),
+    pin('11', '11', `${GATE_OUT} Input on the 7402. Input on the 7404.`),
+    pin('12', '12', `${GATE_IN} Input on the 7402. Output on the 7404.`),
+    pin('13', '13', `${GATE_IN} Output on the 7402. Input on the 7404.`),
+    pin('14', 'VCC', 'Power in, 5 V. The same on every one of these chips.'),
+  ],
+  ic16: [
+    pin('1', 'B', 'Number input worth 2.'),
+    pin('2', 'C', 'Number input worth 4.'),
+    pin('3', 'LT', 'Lamp test. LOW lights every segment. Leave it HIGH.'),
+    pin('4', 'BI/RBO', 'Blanking. LOW turns every segment off. Leave it HIGH.'),
+    pin('5', 'RBI', 'LOW hides a zero, for the empty places in front of a number. Leave it HIGH.'),
+    pin('6', 'D', 'Number input worth 8.'),
+    pin('7', 'A', 'Number input worth 1.'),
+    pin('8', 'GND', 'Ground, 0 V.'),
+    ...['e', 'd', 'c', 'b', 'a', 'g', 'f'].map((s, i) => pin(String(9 + i), s, `Output for segment ${s.toUpperCase()}. It goes LOW to light it. Use a resistor.`)),
+    pin('16', 'VCC', 'Power in, 5 V.'),
+  ],
+  dff7474: [
+    pin('1', '1CLR', 'Clear for bit 1. LOW sets Q to 0. Leave it HIGH.'),
+    pin('2', '1D', 'Data for bit 1: the value to remember.'),
+    pin('3', '1CLK', 'Clock for bit 1. HIGH stores what is on D.'),
+    pin('4', '1PRE', 'Preset for bit 1. LOW sets Q to 1. Leave it HIGH.'),
+    pin('5', '1Q', 'Bit 1, as it was stored.'),
+    pin('6', '1Q̄', 'Bit 1 turned round: LOW when Q is HIGH.'),
+    pin('7', 'GND', 'Ground, 0 V.'),
+    pin('8', '2Q̄', 'Bit 2 turned round: LOW when Q is HIGH.'),
+    pin('9', '2Q', 'Bit 2, as it was stored.'),
+    pin('10', '2PRE', 'Preset for bit 2. LOW sets Q to 1. Leave it HIGH.'),
+    pin('11', '2CLK', 'Clock for bit 2. HIGH stores what is on D.'),
+    pin('12', '2D', 'Data for bit 2: the value to remember.'),
+    pin('13', '2CLR', 'Clear for bit 2. LOW sets Q to 0. Leave it HIGH.'),
+    pin('14', 'VCC', 'Power in, 5 V.'),
+  ],
+  adder7483: [
+    pin('1', 'S2', 'Answer bit worth 2.'), pin('2', 'B2', 'Second number, bit worth 2.'), pin('3', 'A2', 'First number, bit worth 2.'),
+    pin('4', 'S1', 'Answer bit worth 1.'), pin('5', 'A1', 'First number, bit worth 1.'), pin('6', 'B1', 'Second number, bit worth 1.'),
+    pin('7', 'C0', 'Carry in from another adder. Join it to GND if there is none.'), pin('8', 'GND', 'Ground, 0 V.'),
+    pin('9', 'C4', 'Carry out, worth 16. HIGH when the answer is over 15.'), pin('10', 'S4', 'Answer bit worth 8.'),
+    pin('11', 'B4', 'Second number, bit worth 8.'), pin('12', 'A4', 'First number, bit worth 8.'), pin('13', 'S3', 'Answer bit worth 4.'),
+    pin('14', 'A3', 'First number, bit worth 4.'), pin('15', 'B3', 'Second number, bit worth 4.'), pin('16', 'VCC', 'Power in, 5 V.'),
+  ],
+  l293d: [
+    pin('1', '1,2EN', 'Turns outputs 1 and 2 on when HIGH. Use PWM here to set the speed of motor 1.'),
+    pin('2', '1A', 'Input 1. Output 1 copies it.'), pin('3', '1Y', 'Output 1, to one lead of motor 1.'),
+    pin('4', 'GND', 'Ground, 0 V. The four GND pins also carry heat away.'), pin('5', 'GND', 'Ground, 0 V. The four GND pins also carry heat away.'),
+    pin('6', '2Y', 'Output 2, to the other lead of motor 1.'), pin('7', '2A', 'Input 2. Output 2 copies it.'),
+    pin('8', 'VCC2', 'Power for the motors. It can be higher than 5 V.'),
+    pin('9', '3,4EN', 'Turns outputs 3 and 4 on when HIGH. Use PWM here to set the speed of motor 2.'),
+    pin('10', '3A', 'Input 3. Output 3 copies it.'), pin('11', '3Y', 'Output 3, to one lead of motor 2.'),
+    pin('12', 'GND', 'Ground, 0 V. The four GND pins also carry heat away.'), pin('13', 'GND', 'Ground, 0 V. The four GND pins also carry heat away.'),
+    pin('14', '4Y', 'Output 4, to the other lead of motor 2.'), pin('15', '4A', 'Input 4. Output 4 copies it.'),
+    pin('16', 'VCC1', 'Power for the chip itself, 5 V.'),
+  ],
+  lm358: [
+    pin('1', 'OUT1', 'Output of amplifier 1.'),
+    pin('2', 'IN1−', 'Inverting input of amplifier 1. When it is the higher one, the output falls.'),
+    pin('3', 'IN1+', 'Non-inverting input of amplifier 1. When it is the higher one, the output rises.'),
+    pin('4', 'V−', 'Ground, 0 V.'),
+    pin('5', 'IN2+', 'Non-inverting input of amplifier 2. When it is the higher one, the output rises.'),
+    pin('6', 'IN2−', 'Inverting input of amplifier 2. When it is the higher one, the output falls.'),
+    pin('7', 'OUT2', 'Output of amplifier 2.'),
+    pin('8', 'V+', 'Power in, for both amplifiers.'),
+  ],
+
+  // displays
+  sevenseg: [
+    segment('e', SEG_AT.e), segment('d', SEG_AT.d), pin('com', 'COM', COM), segment('c', SEG_AT.c), pin('dp', 'DP', DOT),
+    segment('b', SEG_AT.b), segment('a', SEG_AT.a), pin('com2', 'COM', COM2), segment('f', SEG_AT.f), segment('g', SEG_AT.g),
+  ],
+  seg4: [
+    ...range(4, i => pin(`d${i}`, `D${i}`, `Turns on digit ${i}, counting from the left. Pull it LOW to light that digit.`)),
+    ...Object.keys(SEG_AT).map(s => segment(s, SEG_AT[s])), pin('dp', 'DP', DOT),
+  ],
+  matrix8x8: [
+    ...range(8, i => pin(`r${i}`, `R${i}`, `Row ${i}. Drive it HIGH, through a resistor, to choose this row.`)),
+    ...range(8, i => pin(`c${i}`, `C${i}`, `Column ${i}. Pull it LOW to light the dot where it meets a HIGH row.`)),
+  ],
+  lcd1602: screen(V5, SDA, SCL), lcd2004: screen(V5, SDA, SCL), oled096: screen(V35, SDA, SCL), oled130: screen(V35, SDA, SCL),
+  tft24: screen(V35, NODATA, NOCLOCK), tft35: screen(V35, NODATA, NOCLOCK), nokia5110: screen(V33, NODATA, NOCLOCK), epaper: screen(V33, NODATA, NOCLOCK),
+
+  // switches and inputs
+  switch: [
+    pin('left', 'Left', 'Joined to the middle leg when the switch is slid to the left.'),
+    pin('common', 'Common', 'The middle leg. It is always joined to one of the two outer legs.'),
+    pin('right', 'Right', 'Joined to the middle leg when the switch is slid to the right.'),
+  ],
+  toggle: [
+    pin('left', 'Left', 'Joined to the middle leg when the lever is on the left contact.'),
+    pin('common', 'Common', 'The middle leg. It is always joined to one of the two outer legs.'),
+    pin('right', 'Right', 'Joined to the middle leg when the lever is on the right contact.'),
+  ],
+  rotary: [
+    pin('1', '1', 'Joined to COM in position 1.'), pin('2', '2', 'Joined to COM in position 2.'),
+    pin('common', 'COM', 'The common pin. The knob joins it to one of the four others.'),
+    pin('3', '3', 'Joined to COM in position 3.'), pin('4', '4', 'Joined to COM in position 4.'),
+  ],
+  dipswitch: dip(4), dipswitch8: dip(8),
+  pushbutton: [
+    pin('1a', '1A', 'Side 1. Always joined to 1B.'), pin('1b', '1B', 'Side 1 again. Always joined to 1A.'),
+    pin('2a', '2A', 'Side 2. Joined to side 1 only while you press.'), pin('2b', '2B', 'Side 2 again. Always joined to 2A.'),
+  ],
+  captouch: sensor('Goes HIGH while a finger touches the pad.'),
+  keypad44: [
+    ...range(4, i => pin(`r${i}`, `R${i}`, `Row ${i} of the keys, counting from the top.`)),
+    ...range(4, i => pin(`c${i}`, `C${i}`, `Column ${i} of the keys, counting from the left.`)),
+  ],
+
+  // motors and outputs
+  motor: coil('Current in here makes it turn anticlockwise, seen from above.', 'Current in here makes it turn the other way.'),
+  servo: [pin('gnd', 'GND', 'The brown lead. Ground, 0 V.'), pin('vcc', 'VCC', 'The red lead. Power in, 5 V.'), pin('sig', 'SIG', 'The orange lead. Pulses from a board pin tell it which angle to turn to.')],
+  stepper: [
+    pin('common', 'COM', 'The red lead, shared by the four coils. It goes to +.'),
+    ...['A', 'B', 'C', 'D'].map(c => pin(c.toLowerCase(), c, `Coil ${c}. Pull it LOW through the driver to power this coil.`)),
+  ],
+  bldc: ['A', 'B', 'C'].map(c => pin(c.toLowerCase(), c, `Phase ${c}. A speed controller powers the three phases in turn. Swapping any two leads reverses the motor.`)),
+  vibmotor: coil('Goes to +.', 'Goes to −, through a transistor if a board controls it.'),
+  solenoid: coil('Goes to +. Put the banded end of a protection diode here too.', 'Goes to −, through a transistor if a board controls it.'),
+  buzzer: [pin('neg', '−', 'The shorter leg. It goes to GND.'), pin('pos', '+', 'The longer leg. It goes to a board pin, or to +.')],
+  abuzzer: [pin('neg', '−', 'The shorter leg. It goes to GND.'), pin('pos', '+', 'The longer leg. It beeps as soon as this leg gets power.')],
+  relay: [
+    pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
+    pin('in', 'IN', 'The control pin. HIGH switches the relay over.'),
+    pin('com', 'COM', 'The moving contact of the switch.'),
+    pin('no', 'NO', 'Normally open. Joined to COM only while IN is HIGH.'),
+    pin('nc', 'NC', 'Normally closed. Joined to COM while the relay is at rest.'),
+  ],
+  neopixel: [pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND), pin('din', 'DIN', 'Data in. The colours for all the lights come in on this one wire.')],
+  l298n: [
+    pin('vcc', 'VCC', 'Power for the motors, often 9 to 12 V.'), pin('gnd', 'GND', GND),
+    pin('ena', 'ENA', 'Turns motor A on when HIGH. Use PWM here to set its speed.'),
+    pin('in1', 'IN1', 'Sets the direction of motor A, together with IN2. OUT1 copies it.'),
+    pin('in2', 'IN2', 'Sets the direction of motor A, together with IN1. OUT2 copies it.'),
+    pin('enb', 'ENB', 'Turns motor B on when HIGH. Use PWM here to set its speed.'),
+    pin('in3', 'IN3', 'Sets the direction of motor B, together with IN4. OUT3 copies it.'),
+    pin('in4', 'IN4', 'Sets the direction of motor B, together with IN3. OUT4 copies it.'),
+    pin('out1', 'OUT1', 'To one lead of motor A.'), pin('out2', 'OUT2', 'To the other lead of motor A.'),
+    pin('out3', 'OUT3', 'To one lead of motor B.'), pin('out4', 'OUT4', 'To the other lead of motor B.'),
+  ],
+
+  // power
+  battery: coil('The red lead, 9 V above the black one. Current comes out here.', 'The black lead, the 0 V of your circuit. Current comes back here.'),
+  aabattery: [pin('neg', '−', 'The black lead, the 0 V of your circuit. Current comes back here.'), pin('pos', '+', 'The red lead, about 3 V above the black one. Current comes out here.')],
+  usbpower: [pin('neg', '−', 'Ground, 0 V. Current comes back here.'), pin('pos', '+', 'Gives a steady 5 V. Current comes out here.')],
+  supply: coil('The red post. Gives the voltage you set.', 'The black post, 0 V. Current comes back here.'),
+  isource: coil('The current you set comes out here.', 'The current comes back here.'),
+  barreljack: [pin('sleeve', 'Sleeve', 'The outer ring of the plug. It is −.'), pin('center', 'Centre', 'The pin in the middle of the plug. It is +.')],
+  regulator: [
+    pin('in', 'IN', 'The higher voltage goes in here, for example 9 V.'),
+    pin('gnd', 'GND', 'Ground, shared by the input and the output.'),
+    pin('out', 'OUT', 'Gives a steady 5 V.'),
+  ],
+  lm317: [
+    pin('in', 'IN', 'The higher voltage goes in here, for example 9 V.'),
+    pin('adj', 'ADJ', 'Adjust. On a real one, two resistors here set the output voltage. In this editor, join it to −.'),
+    pin('out', 'OUT', 'Gives the voltage you chose.'),
+  ],
+
+  // communication and storage
+  hc05: [
+    pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
+    pin('txd', 'TXD', 'Data out. It goes to the RX pin of the board.'),
+    pin('rxd', 'RXD', 'Data in. It comes from the TX pin of the board. A real one takes only 3.3 V here.'),
+    pin('state', 'STATE', 'Goes HIGH while a phone is paired.'),
+    pin('en', 'EN', 'Hold it HIGH while it gets power to change its settings. Otherwise leave it empty.'),
+  ],
+  nrf24: [
+    pin('gnd', 'GND', GND), pin('vcc', 'VCC', V33),
+    pin('ce', 'CE', 'HIGH makes the radio send or listen.'),
+    pin('csn', 'CSN', 'Chip select. The board pulls it LOW to talk to this module.'),
+    pin('sck', 'SCK', SCK), pin('mosi', 'MOSI', MOSI), pin('miso', 'MISO', MISO),
+    pin('irq', 'IRQ', 'Tells the board that something arrived. In this editor it goes HIGH while the radio is linked.'),
+  ],
+  ds3231: [
+    pin('32k', '32K', 'A steady 32,768 pulses a second, for other chips. Usually left empty.'),
+    pin('sqw', 'SQW', 'A pulse every second, or an alarm signal. Usually left empty.'),
+    pin('scl', 'SCL', SCL), pin('sda', 'SDA', SDA), pin('vcc', 'VCC', V35), pin('gnd', 'GND', GND),
+  ],
+  microsd: [
+    pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
+    pin('cs', 'CS', 'Chip select. The board pulls it LOW to talk to this module.'),
+    pin('mosi', 'MOSI', MOSI), pin('clk', 'CLK', SCK), pin('miso', 'MISO', MISO),
+  ],
+};
+PINOUT.halfboard = PINOUT.breadboard;
+PINOUT.miniboard = PINOUT.breadboard.slice(2);
+PINOUT.cable = PINOUT.wire;
+
+const NO_HOLES = 'It has no pins. The pads are not joined to each other, and nothing conducts here in this editor.';
+const FLAT = 'Left to right, with the flat face towards you.';
+const WRITING = 'Left to right, with the writing towards you.';
+const FRONT = 'Left to right, seen from the front.';
+const CHIP = 'Seen from above, with the notch at the top. Pin 1 is at the top left, and the numbers run down the left side and back up the right.';
+const SIMPLE = 'These are the pins the editor gives this board. A real one has other pin names, so look up its own pinout before you build it.';
+
+/** a line above the drawing: which way to hold the part, or why it has no pins */
+export const PIN_NOTE = {
+  solderboard: 'It has no pins. On a real one the strips are joined as on a breadboard. In this editor nothing conducts here.',
+  perfboard: NO_HOLES, protoboard: NO_HOLES,
+  breadboard: 'It has holes instead of pins. These are the holes that are joined inside.',
+  halfboard: 'It has holes instead of pins. These are the holes that are joined inside.',
+  miniboard: 'It has holes instead of pins. These are the holes that are joined inside.',
+  arduino: 'Digital pins on one long side, power and analog pins on the other.',
+  leonardo: 'Digital pins on one long side, power and analog pins on the other.',
+  nano: 'Seen from above. Digital pins run down one side, and power and analog pins down the other.',
+  m2560: 'These are the pins the editor gives this board. A real Mega has many more, and its I²C and SPI pins are among those.',
+  esp32: SIMPLE, esp8266: SIMPLE, pico: SIMPLE,
+  npn: FLAT, pnp: FLAT, mosfet: FLAT, ds18b20: FLAT, regulator: WRITING, lm317: WRITING,
+  sevenseg: 'Pins 1 to 5 run left to right along the bottom, and 6 to 10 right to left along the top.',
+  ic14: 'The gates sit in a different order on some of these chips. The drawing shows the 7400. Pin 1 is at the top left, next to the notch.',
+  dipswitch: 'Two pins for each lever, one in front and one straight behind it.', dipswitch8: 'Two pins for each lever, one in front and one straight behind it.',
+  pushbutton: 'Four legs, but only two sides.', led: 'Look at the length of the legs, or feel for the flat side of the rim.',
+};
+for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p']) PIN_NOTE[t] = CHIP;
+for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'mq2', 'hcsr04', 'bmp280', 'rotaryencoder', 'joystick', 'rfid', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35',
+  'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'captouch', 'keypad44', 'relay', 'neopixel', 'l298n', 'hc05', 'nrf24', 'ds3231', 'microsd', 'bbps', 'rotary', 'rgbled', 'servo', 'stepper']) PIN_NOTE[t] = FRONT;
+
+/** parts whose pins have numbers; on the others the number is left out */
+export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8']);

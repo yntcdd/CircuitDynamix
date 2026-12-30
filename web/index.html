@@ -1,188 +1,384 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<script>
-  // The page is never laid out narrower than 450px (see min-width in style.css): a smaller phone shows all of it, scaled down to fit.
-  (function () {
-    var meta = document.querySelector('meta[name=viewport]'), wide = matchMedia('(orientation:landscape)');
-    function fit() {
-      var w = Math[wide.matches ? 'max' : 'min'](screen.width, screen.height);
-      meta.content = w < 450 ? 'width=450' : 'width=device-width,initial-scale=1';
-    }
-    fit(); if (wide.addEventListener) wide.addEventListener('change', fit);
-  })();
-</script>
-<title>CircuitForge 3D — build and simulate circuits on a 3D breadboard</title>
-<meta name="description" content="Build and simulate electronics on an interactive 3D breadboard. Get live readings, learn with short lessons, or turn a circuit diagram into a wired breadboard.">
-<meta name="theme-color" content="#ffc928">
-<meta property="og:title" content="CircuitForge 3D — build circuits in 3D. Switch them on.">
-<meta property="og:description" content="An interactive 3D breadboard with live readings, guided builds, a beginner course and diagram import.">
-<meta property="og:image" content="https://circuitforge-3d.web.app/landing/images/og.png">
-<link rel="icon" href="landing/images/logo.svg" type="image/svg+xml">
-<script>
-  // Shared and gallery links (?c=..., ?k=...) go straight to the editor.
-  (function () {
-    var q = new URLSearchParams(location.search);
-    if (q.has('c') || q.has('k')) location.replace('app.html' + location.search);
-  })();
-</script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Outfit:wght@700&display=swap">
-<link rel="stylesheet" href="landing/css/style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script>
+    // The page is never laid out narrower than 450px (see min-width in style.css): a smaller phone shows all of it, scaled down to fit.
+    (function () {
+      var meta = document.querySelector('meta[name=viewport]'), wide = matchMedia('(orientation:landscape)');
+      function fit() {
+        var w = Math[wide.matches ? 'max' : 'min'](screen.width, screen.height);
+        meta.content = w < 450 ? 'width=450' : 'width=device-width,initial-scale=1';
+      }
+      fit(); if (wide.addEventListener) wide.addEventListener('change', fit);
+    })();
+  </script>
+  <title>CircuitForge 3D — build and simulate circuits on a 3D breadboard</title>
+  <meta name="description"
+    content="Build and simulate electronics on an interactive 3D breadboard. Get live readings, learn with short lessons, or turn a circuit diagram into a wired breadboard.">
+  <meta name="theme-color" content="#ffc928">
+  <meta property="og:title" content="CircuitForge 3D — build circuits in 3D. Switch them on.">
+  <meta property="og:description"
+    content="An interactive 3D breadboard with live readings, guided builds, a beginner course and diagram import.">
+  <meta property="og:image" content="https://circuitforge-3d.web.app/landing/images/og.png">
+  <link rel="icon" href="landing/images/logo.svg" type="image/svg+xml">
+  <script>
+    // Shared and gallery links (?c=..., ?k=...) go straight to the editor.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (q.has('c') || q.has('k')) location.replace('app.html' + location.search);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Outfit:wght@700&display=swap">
+  <link rel="stylesheet" href="landing/css/style.css?v=29">
+  <script
+    type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
+
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<filter id="bulb" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3.6" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".2 .1 .03 0 0"/></feComponentTransfer><feSpecularLighting in="round" surfaceScale="7" specularConstant=".62" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
-<filter id="bulb-small" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.16" result="round"/><feComponentTransfer in="round" result="out"><feFuncA type="table" tableValues=".2 .1 .03 0 0"/></feComponentTransfer><feSpecularLighting in="round" surfaceScale="4.2" specularConstant=".62" specularExponent="34" lighting-color="#fff" result="shine"><feDistantLight azimuth="238" elevation="52"/></feSpecularLighting><feMerge result="all"><feMergeNode in="SourceGraphic"/><feMergeNode in="out"/><feMergeNode in="shine"/></feMerge><feComposite in="all" in2="SourceAlpha" operator="in"/></filter>
-<symbol id="logo" viewBox="0 0 36 30"><path d="M8 22V13a10 10 0 0 1 20 0v9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 20h12v9H2zM22 20h12v9H22z" fill="currentColor"/></symbol>
-<symbol id="talk" viewBox="0 0 24 24"><path d="M4 4.500h16v11.500h-9L6.500 20v-4H4z"/></symbol>
-<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
-<symbol id="bars" viewBox="0 0 24 24"><path d="M3.500 7h17M3.500 12h17M3.500 17h17"/></symbol>
-<symbol id="tick" viewBox="0 0 24 24"><path d="m4.500 12.500 5 5 10-11"/></symbol>
-</svg>
-<a class="skip" href="#main">Skip to content</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="bulb" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="round" />
+      <feComponentTransfer in="round" result="inside">
+        <feFuncA type="table" tableValues="0 0 0 0 0 0 .3 .65 .9 1 1" />
+      </feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="inside" operator="in" result="lit" />
+      <feSpecularLighting in="round" surfaceScale="6" specularConstant=".7" specularExponent="50" lighting-color="#fff"
+        result="shine">
+        <feDistantLight azimuth="238" elevation="48" />
+      </feSpecularLighting>
+      <feMerge result="all">
+        <feMergeNode in="lit" />
+        <feMergeNode in="shine" />
+      </feMerge>
+      <feComposite in="all" in2="SourceAlpha" operator="in" />
+    </filter>
+    <filter id="bulb-small" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.56" result="round" />
+      <feComponentTransfer in="round" result="inside">
+        <feFuncA type="table" tableValues="0 0 0 0 0 0 .3 .65 .9 1 1" />
+      </feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="inside" operator="in" result="lit" />
+      <feSpecularLighting in="round" surfaceScale="3.6" specularConstant=".7" specularExponent="50"
+        lighting-color="#fff" result="shine">
+        <feDistantLight azimuth="238" elevation="48" />
+      </feSpecularLighting>
+      <feMerge result="all">
+        <feMergeNode in="lit" />
+        <feMergeNode in="shine" />
+      </feMerge>
+      <feComposite in="all" in2="SourceAlpha" operator="in" />
+    </filter>
+    <symbol id="logo" viewBox="0 0 36 30">
+      <path d="M8 22V13a10 10 0 0 1 20 0v9" fill="none" stroke="currentColor" stroke-width="5" />
+      <path d="M2 20h12v9H2zM22 20h12v9H22z" fill="currentColor" />
+    </symbol>
+    <symbol id="talk" viewBox="0 0 24 24">
+      <path d="M4 4.500h16v11.500h-9L6.500 20v-4H4z" />
+    </symbol>
+    <symbol id="close" viewBox="0 0 24 24">
+      <path d="m5 5 14 14M19 5 5 19" />
+    </symbol>
+    <symbol id="bars" viewBox="0 0 24 24">
+      <path d="M3.500 7h17M3.500 12h17M3.500 17h17" />
+    </symbol>
+    <symbol id="picture" viewBox="0 0 24 24">
+      <path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01" />
+    </symbol>
+    <symbol id="camera" viewBox="0 0 24 24">
+      <path d="M4 8h4l1.500-2.500h5L16 8h4v11H4zM12 16.500a3.250 3.250 0 1 0 0-6.500 3.250 3.250 0 0 0 0 6.500z" />
+    </symbol>
+    <symbol id="wand" viewBox="0 0 24 24">
+      <path d="M4 20 15 9M17 3v4M15 5h4M20 11v3M18.500 12.500h3M9 4v3M7.500 5.500h3" />
+    </symbol>
+    <symbol id="place" viewBox="0 0 24 24">
+      <path d="M4 4h5v5H4zM15 15h5v5h-5zM9 6.500h8.500V15M6.500 9v8.500H15" />
+    </symbol>
+    <symbol id="pen" viewBox="0 0 24 24">
+      <path d="m4 20 1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500l3.500 3.500" />
+    </symbol>
+    <symbol id="both" viewBox="0 0 24 24">
+      <path d="M4 8.500h15M15.500 5 19 8.500 15.500 12M20 15.500H5M8.500 12 5 15.500 8.500 19" />
+    </symbol>
+    <symbol id="mic" viewBox="0 0 24 24">
+      <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" />
+    </symbol>
+    <symbol id="tick" viewBox="0 0 24 24">
+      <path d="m4.500 12.500 5 5 10-11" />
+    </symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
 
-<header class="top" id="top">
-  <div class="wrap">
-    <a class="brand" href="#home"><svg aria-hidden="true"><use href="#logo"/></svg>CircuitForge 3D</a>
-    <nav class="links" id="links" aria-label="Main">
-      <a href="#home" aria-current="true">Home</a><a href="#explore">Explore</a><a href="#learn">Learn</a><a href="docs.html">Documentation</a><a class="only" href="app.html?signin=1">Sign in</a><a class="only star" href="https://github.com/yntcdd/CircuitForge3D" target="_blank" rel="noopener">Star us on GitHub</a><select class="lang lang-pick only" translate="no" aria-label="Language" title="Language"></select>
-    </nav>
-    <div class="acts">
-      <a class="text star" href="https://github.com/yntcdd/CircuitForge3D" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Star us on GitHub</span></a>
-      <select class="lang lang-pick" translate="no" aria-label="Language" title="Language"></select>
-      <a class="text" href="app.html?signin=1">Sign in</a>
-      <a class="btn main small" href="app.html?new=1">Launch Editor</a>
-      <button class="menu" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="ico open"><use href="#bars"/></svg><svg class="ico shut"><use href="#close"/></svg></button>
-    </div>
-  </div>
-</header>
-
-<main id="main">
-<section class="hero" id="home" data-nav>
-  <div class="stage" id="stage">
+  <header class="top" id="top">
     <div class="wrap">
-      <!-- the word joiner (&#8288;) keeps the title's Breadboard apart from the part's name in the translations, where the word order can differ -->
-      <h1 id="title"><span class="w"><span class="vh">Breadboard&#8288;</span></span><br> <span class="w"><span class="vh">Simulator</span></span> <span class="w"><span class="vh">3D</span></span></h1>
-      <script>
-        // The words above stay whole for screen readers and the translations; what is seen is drawn from them:
-        // the word for breadboard in white with a row of breadboard holes along its edges, the word for simulator plain, 3D like two lit LEDs, red and blue.
-        (function () {
-          var title = document.getElementById('title'), words = title.querySelectorAll('.w'), NS = 'http://www.w3.org/2000/svg', DEPTH = 5;
-          function board(seen, text) {
-            var svg = document.createElementNS(NS, 'svg');
-            var copy = function (cls, k) { var t = document.createElementNS(NS, 'text'); t.setAttribute('class', cls); t.textContent = text; if (k) t.style.setProperty('--k', k); svg.append(t); };
-            copy('cast', DEPTH); for (var k = DEPTH; k > 0; k--) copy('side', k);
-            copy('rim'); copy('face'); copy('holes');
-            var hold = document.createElement('span'); hold.className = 'hold'; hold.textContent = text;
-            var base = document.createElement('i'); seen.append(hold, base, svg);
-          }
-          // the drawing sits on the same baseline as the plain words
-          function line() {
-            var base = title.querySelector('.board i'), em = parseFloat(getComputedStyle(title).fontSize);
-            var seen = base.parentNode, words = title.querySelectorAll('.w'), last = words[2], first = words[1], n = Array.from(seen.querySelector('.hold').textContent).length;
-            // where the board word has a line of its own, its letters are spaced to end exactly where the line below ends
-            seen.style.letterSpacing = '';
-            if (first.offsetTop === last.offsetTop && seen.parentNode.offsetTop < last.offsetTop && n > 4) {
-              var gap = last.getBoundingClientRect().right - seen.getBoundingClientRect().right + .035 * em;  // the space after the last letter does not count
-              if (Math.abs(gap) < em) seen.style.letterSpacing = parseFloat(getComputedStyle(seen).letterSpacing) / em + gap / em / (n - 1) + 'em';
-            }
-            seen.style.setProperty('--y', base.offsetTop / em + 'em');
-          }
-          function draw() {
-            var n = 0, plain = title.matches(':lang(fr)') ? 0 : 1;  // the word for simulator comes first in French
-            words.forEach(function (w, i) {
-              var text = w.firstElementChild.textContent.replace(/\u2060/g, '').trim(), kind = i === 2 ? 'leds' : i === plain ? 'plain' : 'board';
-              var seen = document.createElement('span'); seen.className = 'seen notranslate ' + kind; seen.dir = 'ltr'; seen.setAttribute('aria-hidden', 'true');
-              if (w.children[1]) w.children[1].remove();
-              w.append(seen);
-              if (kind === 'board') board(seen, text);
-              else if (kind === 'plain') seen.textContent = text;
-              else Array.from(text).forEach(function (c) { var l = document.createElement('span'); l.textContent = l.dataset.c = c; l.style.setProperty('--n', n++); seen.append(l); });
-            });
-            line();
-          }
-          draw(); document.fonts.ready.then(line);
-          new MutationObserver(function (rs) { if (rs.some(function (r) { var e = r.target.nodeType === 3 ? r.target.parentNode : r.target; return e && e.className === 'vh'; })) draw(); }).observe(title, { subtree: true, childList: true, characterData: true });
-          new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['lang'] });
-        })();
-      </script>
-      <p class="lead">Place real parts on a breadboard, wire them up, and see what the current does before you touch a battery.</p>
-      <div class="cta"><a class="btn main" href="app.html?new=1">Launch Editor</a><a class="btn bare" href="#explore">Explore Gallery</a></div>
+      <a class="brand" href="#home"><svg aria-hidden="true">
+          <use href="#logo" />
+        </svg>CircuitForge 3D</a>
+      <nav class="links" id="links" aria-label="Main">
+        <a href="#home" aria-current="true">Home</a><a href="#explore">Gallery</a><a href="#learn">Learn</a><a
+          href="docs.html">Documentation</a><a class="only" href="app.html?signin=1">Sign in</a><a class="only star"
+          href="https://github.com/yntcdd/CircuitForge3D" target="_blank" rel="noopener">Star us on GitHub</a><select
+          class="lang lang-pick only" translate="no" aria-label="Language" title="Language"></select>
+      </nav>
+      <div class="acts">
+        <a class="text star" href="https://github.com/yntcdd/CircuitForge3D" target="_blank" rel="noopener"><svg
+            class="gh" viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+          </svg><span>Star us on GitHub</span></a>
+        <select class="lang lang-pick" translate="no" aria-label="Language" title="Language"></select>
+        <a class="text" href="app.html?signin=1">Sign in</a>
+        <!-- <a class="btn main small" href="app.html?new=1">Launch Editor</a> -->
+        <button class="menu" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="ico open">
+            <use href="#bars" />
+          </svg><svg class="ico shut">
+            <use href="#close" />
+          </svg></button>
+      </div>
     </div>
-    <canvas id="heroCanvas" role="img" aria-label="A working 3D breadboard: a 555 timer flashing a red and a blue LED in turn, powered by a 9 volt battery."></canvas>
-    <img src="landing/images/circuit-wigwag.webp" alt="" loading="lazy">
-  </div>
-  <div class="panel"><div class="wrap">
-    <div class="pw"><button class="tog" role="switch" aria-checked="true" id="power"><i></i>ON/OFF</button><button class="tog" role="switch" aria-checked="true" id="current"><i></i>Show current</button></div>
-    <div class="slide"><label class="lab" for="tempo"><span>Timing resistor</span><span class="num" id="tempoOut">68 kΩ</span></label><input type="range" id="tempo" min="33000" max="220000" step="1000" value="68000"></div>
-    <div class="read"><span>1 flash every</span><b class="num" id="rate">1.0</b><span>seconds</span></div>
-    <div class="read"><b class="num" id="draw">0 mA</b><span>from the battery</span></div>
-    <div class="edit"><a class="btn line small" href="app.html?tutorial=course-555">Build with a 555</a></div>
-  </div></div>
-</section>
+  </header>
 
-<section class="band" id="diagram">
-  <div class="wrap">
-    <div class="head"><h2>Schematic to breadboard</h2><div class="take"><button class="btn line" id="takeFile" type="button">Import image</button><button class="btn main" id="takePhoto" type="button">Open camera</button><input id="takeFileIn" type="file" accept="image/*,.brd,.xml" hidden><input id="takePhotoIn" type="file" accept="image/*" capture="environment" hidden></div></div>
-    <div class="turn">
-      <figure class="snap"><div class="phone"><div class="shot"><img src="landing/images/schematic.svg" width="680" height="500" loading="lazy" alt="A schematic: a 9 V battery feeding three branches, each with a 470 ohm resistor. The first branch has two LEDs in a row, the other two have one each."></div><i class="shutter" aria-hidden="true"></i></div></figure>
-      <figure class="found"><div class="bill"><ul><li><img src="assets/thumbs/battery.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">B1</div><div>9 V battery</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R1</div><div>470 Ω</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R2</div><div>470 Ω</div></li><li><img src="assets/thumbs/resistor.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">R3</div><div>470 Ω</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D1</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D2</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D3</div><div>red LED</div></li><li><img src="assets/thumbs/led.png?v=6" width="40" height="34" loading="lazy" alt=""><div class="id">D4</div><div>red LED</div></li></ul><p>8 parts, 6 connections</p></div></figure>
-      <figure class="made"><div class="view3"><canvas id="diagramCanvas" role="img" aria-label="The same circuit built on a 3D breadboard, with its four LEDs lit"></canvas><p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p></div></figure>
+  <main id="main">
+    <section class="hero" id="home" data-nav>
+      <div class="stage" id="stage">
+        <div class="wrap">
+          <!-- the word joiner (&#8288;) keeps the title's Breadboard apart from the part's name in the translations, where the word order can differ -->
+          <h1 id="title"><span class="w"><span class="vh">Breadboard&#8288;</span></span><br> <span class="w"><span
+                class="vh">Simulator</span></span> <span class="w"><span class="vh">3D</span></span></h1>
+          <script>
+            // The words above stay whole for screen readers and the translations; what is seen is drawn from them:
+            // the word for breadboard in white with a row of breadboard holes along its edges, the word for simulator plain, 3D like two LEDs, red and blue, that flash with the ones on the board (--red and --blue, set in main.js).
+            (function () {
+              var title = document.getElementById('title'), words = title.querySelectorAll('.w'), NS = 'http://www.w3.org/2000/svg', DEPTH = 5;
+              function board(seen, text) {
+                var svg = document.createElementNS(NS, 'svg');
+                var copy = function (cls, k) { var t = document.createElementNS(NS, 'text'); t.setAttribute('class', cls); t.textContent = text; if (k) t.style.setProperty('--k', k); svg.append(t); };
+                copy('cast', DEPTH); for (var k = DEPTH; k > 0; k--) copy('side', k);
+                copy('rim'); copy('face'); copy('holes');
+                var hold = document.createElement('span'); hold.className = 'hold'; hold.textContent = text;
+                var base = document.createElement('i'); seen.append(hold, base, svg);
+              }
+              // the drawing sits on the same baseline as the plain words
+              function line() {
+                var base = title.querySelector('.board i'), em = parseFloat(getComputedStyle(title).fontSize);
+                var seen = base.parentNode, words = title.querySelectorAll('.w'), last = words[2], first = words[1], n = Array.from(seen.querySelector('.hold').textContent).length;
+                // where the board word has a line of its own, its letters are spaced to end exactly where the line below ends
+                seen.style.letterSpacing = '';
+                if (first.offsetTop === last.offsetTop && seen.parentNode.offsetTop < last.offsetTop && n > 4) {
+                  var gap = last.getBoundingClientRect().right - seen.getBoundingClientRect().right + .035 * em;  // the space after the last letter does not count
+                  if (Math.abs(gap) < em) seen.style.letterSpacing = parseFloat(getComputedStyle(seen).letterSpacing) / em + gap / em / (n - 1) + 'em';
+                }
+                seen.style.setProperty('--y', base.offsetTop / em + 'em');
+              }
+              function draw() {
+                var n = 0, plain = title.matches(':lang(fr)') ? 0 : 1;  // the word for simulator comes first in French
+                words.forEach(function (w, i) {
+                  var text = w.firstElementChild.textContent.replace(/\u2060/g, '').trim(), kind = i === 2 ? 'leds' : i === plain ? 'plain' : 'board';
+                  var seen = document.createElement('span'); seen.className = 'seen notranslate ' + kind; seen.dir = 'ltr'; seen.setAttribute('aria-hidden', 'true');
+                  if (w.children[1]) w.children[1].remove();
+                  w.append(seen);
+                  if (kind === 'board') board(seen, text);
+                  else if (kind === 'plain') seen.textContent = text;
+                  else Array.from(text).forEach(function (c) { var l = document.createElement('span'); l.textContent = l.dataset.c = c; l.style.setProperty('--n', n++);['air', 'on'].forEach(function (k) { var e = document.createElement('i'); e.className = k; e.dataset.c = c; l.append(e); }); seen.append(l); });
+                });
+                line();
+              }
+              draw(); document.fonts.ready.then(line);
+              new MutationObserver(function (rs) { if (rs.some(function (r) { var e = r.target.nodeType === 3 ? r.target.parentNode : r.target; return e && e.className === 'vh'; })) draw(); }).observe(title, { subtree: true, childList: true, characterData: true });
+              new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['lang'] });
+            })();
+          </script>
+          <!-- <p class="lead">Place real parts on a breadboard, wire them up, and see what the current does before you touch a battery.</p> -->
+          <div class="cta"><a class="btn main" href="app.html?new=1">Launch Editor</a><a class="btn bare"
+              href="#explore">Gallery</a></div>
+        </div>
+        <canvas id="heroCanvas" role="img"
+          aria-label="A working 3D breadboard: a 555 timer flashing a red and a blue LED in turn, powered by a 9 volt battery."></canvas>
+        <img src="landing/images/circuit-wigwag.webp" alt="" loading="lazy">
+      </div>
+    </section>
+
+    <section class="band" id="diagram">
+      <div class="wrap">
+        <div class="head">
+          <h2>Schematic to Breadboard</h2>
+          <p>Import a circuit diagram, or take a photo of one, and watch it turn into a wired 3D breadboard.</p>
+          <div class="take"><button class="btn main" id="takeFile" type="button"><svg class="ico" aria-hidden="true">
+                <use href="#picture" />
+              </svg><span>Import image</span></button><button class="btn line" id="takePhoto" type="button"><svg class="ico" aria-hidden="true">
+                <use href="#camera" />
+              </svg><span>Open camera</span></button><input id="takeFileIn" type="file" accept="image/*,.brd,.xml"
+              hidden><input id="takePhotoIn" type="file" accept="image/*" capture="environment" hidden></div>
+        </div>
+        <div class="sync" id="sync">
+          <figure class="sheet">
+            <figcaption>2D schematic</figcaption>
+            <div class="paper"><svg class="draw notranslate" viewBox="20 34 640 432" role="img" aria-label="A schematic: a 9 V battery feeding three branches, each with a 470 ohm resistor. The first branch has two LEDs in a row, the other two have one each.">
+              <g class="net"><path d="M90 226V60H240V110"/><path d="M240 190V236"/><path d="M240 268V330"/><path d="M240 362V440H90V274"/><path d="M240 60H400V110"/><path d="M400 190V290"/><path d="M400 322V440H240"/><path d="M400 60H560V110"/><path d="M560 190V290"/><path d="M560 322V440H400"/></g>
+              <g class="flow" aria-hidden="true"><path d="M90 226V60H240V110"/><path d="M240 190V236"/><path d="M240 268V330"/><path d="M240 362V440H90V274"/><path d="M240 60H400V110"/><path d="M400 190V290"/><path d="M400 322V440H240"/><path d="M400 60H560V110"/><path d="M560 190V290"/><path d="M560 322V440H400"/></g>
+              <g class="dot"><circle cx="240" cy="60" r="5"/><circle cx="240" cy="440" r="5"/><circle cx="400" cy="60" r="5"/><circle cx="400" cy="440" r="5"/></g>
+              <g class="pt" data-p="bat" data-name="B1 · 9 V battery"><rect x="32" y="200" width="136" height="98" rx="8"/><path d="M62 226h56M76 242h28M62 258h56M76 274h28"/><text x="126" y="258">9 V</text><text x="40" y="222">+</text></g>
+              <g class="pt" data-p="r1" data-name="R1 · 470 Ω"><rect x="216" y="104" width="100" height="92" rx="8"/><path d="M240 110l10 6.700-20 13.300 20 13.300-20 13.400 20 13.300-20 13.300 10 6.700"/><text x="266" y="146">R1</text><text x="266" y="170">470 Ω</text></g><g class="pt led" data-p="led1" data-name="D1 · red LED"><rect x="212" y="222" width="106" height="60" rx="8"/><circle class="glow" cx="240" cy="252" r="34"/><path class="body" d="M222 236h36l-18 32Z"/><path d="M222 268h36"/><path class="ray" d="M262 244l16-12m-9 1 9-1-2 9M262 256l16-12m-9 1 9-1-2 9"/><text x="286" y="260">D1</text></g><g class="pt led" data-p="led2" data-name="D2 · red LED"><rect x="212" y="316" width="106" height="60" rx="8"/><circle class="glow" cx="240" cy="346" r="34"/><path class="body" d="M222 330h36l-18 32Z"/><path d="M222 362h36"/><path class="ray" d="M262 338l16-12m-9 1 9-1-2 9M262 350l16-12m-9 1 9-1-2 9"/><text x="286" y="354">D2</text></g>
+              <g class="pt" data-p="r2" data-name="R2 · 470 Ω"><rect x="376" y="104" width="100" height="92" rx="8"/><path d="M400 110l10 6.700-20 13.300 20 13.300-20 13.400 20 13.300-20 13.300 10 6.700"/><text x="426" y="146">R2</text><text x="426" y="170">470 Ω</text></g><g class="pt led" data-p="led3" data-name="D3 · red LED"><rect x="372" y="276" width="106" height="60" rx="8"/><circle class="glow" cx="400" cy="306" r="34"/><path class="body" d="M382 290h36l-18 32Z"/><path d="M382 322h36"/><path class="ray" d="M422 298l16-12m-9 1 9-1-2 9M422 310l16-12m-9 1 9-1-2 9"/><text x="446" y="314">D3</text></g>
+              <g class="pt" data-p="r3" data-name="R3 · 470 Ω"><rect x="536" y="104" width="100" height="92" rx="8"/><path d="M560 110l10 6.700-20 13.300 20 13.300-20 13.400 20 13.300-20 13.300 10 6.700"/><text x="586" y="146">R3</text><text x="586" y="170">470 Ω</text></g><g class="pt led" data-p="led4" data-name="D4 · red LED"><rect x="532" y="276" width="106" height="60" rx="8"/><circle class="glow" cx="560" cy="306" r="34"/><path class="body" d="M542 290h36l-18 32Z"/><path d="M542 322h36"/><path class="ray" d="M582 298l16-12m-9 1 9-1-2 9M582 310l16-12m-9 1 9-1-2 9"/><text x="606" y="314">D4</text></g>
+            </svg><span class="chip name" aria-hidden="true" hidden></span></div>
+          </figure>
+          <div class="joint">
+            <svg viewBox="0 0 130 240" aria-hidden="true">
+              <defs>
+                <linearGradient id="there" x1="0" x2="1"><stop offset="0" stop-color="#1c7a45" stop-opacity=".15" /><stop offset="1" stop-color="#1c7a45" /></linearGradient>
+                <linearGradient id="back" x1="1" x2="0"><stop offset="0" stop-color="#1a4fd0" stop-opacity=".15" /><stop offset="1" stop-color="#1a4fd0" /></linearGradient>
+              </defs>
+              <path d="M6 62C36 28 76 24 104 44" fill="none" stroke="url(#there)" stroke-width="9" /><path d="m98 26 26 32-37 3z" fill="#1c7a45" />
+              <path d="M124 178C94 212 54 216 26 196" fill="none" stroke="url(#back)" stroke-width="9" /><path d="m32 214-26-32 37-3z" fill="#1a4fd0" />
+              <g class="bits"><path d="M4 92C40 78 90 78 126 92" /><path d="M4 148C40 162 90 162 126 148" /></g>
+            </svg>
+            <button class="btn main small" id="convert" type="button"><svg class="ico" aria-hidden="true">
+                <use href="#wand" />
+              </svg><span>Convert</span></button>
+          </div>
+          <figure class="made">
+            <figcaption>3D breadboard</figcaption>
+            <div class="view3"><canvas id="diagramCanvas" role="img"
+                aria-label="The same circuit built on a 3D breadboard, with its four LEDs lit"></canvas>
+              <p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p>
+            </div>
+            <p class="chip done"><svg class="ico" aria-hidden="true">
+                <use href="#tick" />
+              </svg><span>8 parts, 6 connections</span></p>
+          </figure>
+        </div>
+        <ul class="can">
+          <li><svg class="ico" aria-hidden="true">
+              <use href="#place" />
+            </svg>
+            <div><b>Automatic placement</b><span>Every part and wire gets its own holes.</span></div>
+          </li>
+          <li><svg class="ico" aria-hidden="true">
+              <use href="#pen" />
+            </svg>
+            <div><b>Guided builds</b><span>Follow the steps and wire it yourself.</span></div>
+          </li>
+          <li><svg class="ico" aria-hidden="true">
+              <use href="#both" />
+            </svg>
+            <div><b>Works both ways</b><span>Edit the schematic in the editor and the 3D board follows.</span></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="together">
+      <div class="wrap">
+        <div class="pals">
+          <h2>Build together</h2>
+          <p>Send a friend the link, then edit, chat and talk on the same board.</p>
+        </div>
+        <div class="split">
+          <div class="views">
+            <div class="mine">
+              <div class="shot"><img src="landing/images/view-leo.webp" width="1000" height="840" loading="lazy"
+                  alt="Leo’s view of an Arduino traffic light: an Arduino Uno wired to a red and a green LED on a breadboard. Maya’s pointer has the label “moving parts”, by the red LED."><span class="ptr m" aria-hidden="true"><svg viewBox="0 0 14 16"><path d="M1.500 1.500 12.500 8 7.500 9.500 5 14.500Z"/></svg><span><b class="notranslate">Maya</b> · <span>moving parts</span></span></span></div>
+            </div>
+            <div class="yours">
+              <div class="shot"><img src="landing/images/view-maya.webp" width="1000" height="840" loading="lazy"
+                  alt="Maya’s view of the same circuit from another angle. Leo’s pointer has the label “adding a wire”."><span class="ptr l" aria-hidden="true"><svg viewBox="0 0 14 16"><path d="M1.500 1.500 12.500 8 7.500 9.500 5 14.500Z"/></svg><span><b class="notranslate">Leo</b> · <span>adding a wire</span></span></span></div>
+            </div>
+          </div>
+          <p class="says leo"><i class="notranslate" aria-hidden="true">L</i><span><b class="notranslate">Leo</b>Adding the green LED</span></p>
+          <p class="says maya"><i class="notranslate" aria-hidden="true">M</i><span><b class="notranslate">Maya</b>Want to talk?</span></p>
+          <p class="voice"><svg class="ico" aria-hidden="true">
+              <use href="#mic" />
+            </svg><span>In voice</span><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="robot">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2>Robot Automation</h2>
+          </div>
+          <div class="take"><button class="btn line" id="robotAgain" type="button" disabled>Build it again</button><a
+              class="btn main" href="app.html?example=timer-555-two-leds&amp;copy=1">Try it in the editor</a></div>
+        </div>
+        <div class="view3"><canvas id="robotCanvas" role="img"
+            aria-label="A small cartoon robot carries parts from a rack to a breadboard, plugs them in, draws the wires and switches the circuit on"></canvas>
+          <p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="explore" data-nav>
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2>Gallery</h2>
+          </div><a class="btn line" href="gallery.html">See more</a>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <section class="band" id="learn" data-nav>
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2>Learn</h2>
+          </div><a class="btn main" href="course.html">Start the course</a>
+        </div>
+        <div class="lesson" id="lesson">
+          <div class="view3"><canvas id="lessonCanvas" role="img"
+              aria-label="Live circuit for the current lesson"></canvas>
+            <p class="fail">The 3D view could not load, so the live circuit is missing. The lesson text still works.</p>
+          </div>
+          <div class="side">
+            <p class="where" id="lWhere"></p>
+            <h3 id="lTitle" tabindex="-1"></h3>
+            <p id="lText"></p>
+            <div class="ctl" id="lCtl"></div>
+            <div class="reads" id="lReads"></div>
+            <div class="prog">
+              <p class="num" id="lProg"></p><button class="btn line small" id="lBack">Back</button><button
+                class="btn main small" id="lNext">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div><a class="brand" href="#home"><svg aria-hidden="true">
+            <use href="#logo" />
+          </svg>CircuitForge 3D</a>
+        <p>A 3D breadboard for people who learn by building.</p>
+        <p>Open source · MIT · built by Michael Zhang</p>
+      </div>
+      <nav aria-label="Build"><a href="app.html?new=1">Launch Editor</a><a href="course.html">Guided builds</a><a
+          href="app.html?tutorial=breadboard-display">Wire a 7-segment decoder</a><a href="#together">Build
+          together</a><a href="#diagram">Build from a diagram</a></nav>
+      <nav aria-label="Discover"><a href="gallery.html">Gallery</a><a href="course.html">Course</a><a
+          href="parts.html">Parts</a><a href="docs.html">Documentation</a></nav>
+      <nav aria-label="Project"><a href="profile.html" data-me hidden>My profile</a><a href="https://github.com/yntcdd/CircuitForge3D"
+          rel="noopener">GitHub</a></nav>
     </div>
-  </div>
-</section>
+  </footer>
 
-<section class="band" id="together">
-  <div class="wrap">
-    <div class="pals">
-      <h2>Build together</h2>
-    </div>
-    <div class="duo">
-      <figure><img src="landing/images/together-1.webp?v=6" width="1680" height="1240" loading="lazy" alt="The editor in one person’s browser, with an Arduino traffic light circuit and a friend’s pointer, labelled Maya. The Group panel beside it shows who is in voice, and the chat."></figure>
-      <figure><img src="landing/images/together-2.webp?v=6" width="1680" height="1240" loading="lazy" alt="The same circuit in Maya’s browser, seen from another angle, with the first person’s pointer, labelled Leo, and the same voice call and chat."></figure>
-    </div>
-  </div>
-</section>
+  <div class="toast" id="toast" role="status"></div>
 
-<section class="band" id="robot">
-  <div class="wrap">
-    <div class="head"><div><h2>Watch a robot build it</h2><p>Press Animate with robot in the editor and it builds your own circuit: it carries in every part, plugs it in and draws the wires. Save it as a video to share.</p></div><div class="take"><button class="btn line" id="robotAgain" type="button" disabled>Build it again</button><a class="btn main" href="app.html?example=timer-555-two-leds">Try it in the editor</a></div></div>
-    <div class="view3"><canvas id="robotCanvas" role="img" aria-label="A small cartoon robot carries parts from a rack to a breadboard, plugs them in, draws the wires and switches the circuit on"></canvas><p class="fail">The 3D view could not load. It needs WebGL and a connection to load the 3D library.</p></div>
-  </div>
-</section>
+  <script src="landing/js/circuit.js?v=11"></script>
+  <script src="landing/js/data.js?v=11"></script>
+  <script src="landing/js/bench.js?v=13"></script>
+  <script src="landing/js/main.js?v=30"></script>
+  <script type="module">import { startI18n } from './js/i18n.js'; startI18n();</script>
+  <script type="module" src="js/account-link.js"></script>
+</body>
 
-<section class="band" id="explore" data-nav>
-  <div class="wrap">
-    <div class="head"><div><h2>Circuits to open up and change</h2></div><a class="btn line" href="gallery.html">Open the full gallery</a></div>
-    <div class="grid" id="grid"></div>
-  </div>
-</section>
-
-<section class="band" id="learn" data-nav>
-  <div class="wrap">
-    <div class="head"><div><h2>Learn it by changing it</h2><p>Eight quick demos, each a live circuit with one idea in it. When you want to build along, the full course has twelve lessons beside the editor.</p></div><a class="btn main" href="course.html">Start the course</a></div>
-    <div class="lesson" id="lesson">
-      <div class="view3"><canvas id="lessonCanvas" role="img" aria-label="Live circuit for the current lesson"></canvas><p class="fail">The 3D view could not load, so the live circuit is missing. The lesson text still works.</p></div>
-      <div class="side"><p class="where" id="lWhere"></p><h3 id="lTitle" tabindex="-1"></h3><p id="lText"></p><div class="ctl" id="lCtl"></div><div class="reads" id="lReads"></div>
-        <div class="prog"><p class="num" id="lProg"></p><button class="btn line small" id="lBack">Back</button><button class="btn main small" id="lNext">Next</button></div></div>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer class="foot"><div class="wrap">
-  <div><a class="brand" href="#home"><svg aria-hidden="true"><use href="#logo"/></svg>CircuitForge 3D</a><p>A 3D breadboard for people who learn by building.</p><p>Open source · MIT · built by Michael Zhang</p></div>
-  <nav aria-label="Build"><a href="app.html?new=1">Launch Editor</a><a href="course.html">Guided builds</a><a href="app.html?tutorial=breadboard-display">Wire a 7-segment decoder</a><a href="#together">Build together</a><a href="#diagram">Build from a diagram</a></nav>
-  <nav aria-label="Discover"><a href="gallery.html">Gallery</a><a href="course.html">Course</a><a href="parts.html">Parts</a><a href="docs.html">Documentation</a></nav>
-  <nav aria-label="Project"><a href="profile.html">My profile</a><a href="https://github.com/yntcdd/CircuitForge3D" rel="noopener">GitHub</a></nav>
-</div></footer>
-
-<div class="toast" id="toast" role="status"></div>
-
-<script src="landing/js/circuit.js"></script><script src="landing/js/data.js"></script><script src="landing/js/bench.js"></script><script src="landing/js/main.js"></script><script type="module">import { startI18n } from './js/i18n.js'; startI18n();</script><script type="module" src="js/account-link.js"></script>
-<script type="module" src="js/loose-wires.js"></script>
-</body></html>
+</html>

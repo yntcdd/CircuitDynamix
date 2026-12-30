@@ -21,20 +21,40 @@ const height = t => {
 const VIDEO_TYPES = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 const videoType = () => (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null);
 
-export function createAnimate({ parts, wires, camera, controls, canvas, render, isBoard, before, after, toast, title, scene, sun, nameOf }) {
+export function createAnimate({ parts, wires, camera, controls, canvas, render, resize, isBoard, powerWire, before, after, toast, title, scene, sun, nameOf }) {
   const bar = document.getElementById('animate-bar'), $ = id => document.getElementById(id);
   let robot = null, shots = null, framed = 0, button = null, sway = 0;
   let on = false, t = 0, end = 0, list = [], touched = false, saved = null, rec = null, wantPicture = false;
   const type = videoType();
   $('animate-video').hidden = !type;
 
-  /** from the bottom up: breadboards, then every component, then the wires, each layer down before the next one starts */
+  // ---- the picture on screen has the shape of the video, and is all that the video shows
+  const SHAPES = { '16:9': 16 / 9, '9:16': 9 / 16 }, KEEP = 'circuitforge.videoShape', shapes = [...$('animate-shape').querySelectorAll('button')];
+  let shape = window.innerHeight > window.innerWidth ? '9:16' : '16:9', sharp = false;
+  try { if (SHAPES[localStorage.getItem(KEEP)]) shape = localStorage.getItem(KEEP); } catch { /* private window */ }
+  const markShape = () => shapes.forEach(b => b.setAttribute('aria-pressed', b.dataset.shape === shape));
+  markShape();
+  /** the largest picture of that shape above the buttons; a recording and a saved picture are always 1920 by 1080, or 1080 by 1920 */
+  function size() {
+    const aspect = SHAPES[shape], small = window.innerWidth <= 560, room = bar.offsetHeight + (small ? 32 : 52);
+    const h = Math.max(120, Math.min(window.innerHeight - room, (window.innerWidth - (small ? 0 : 32)) / aspect)), w = h * aspect;
+    return { w, h, ratio: rec || sharp ? 1080.01 / Math.min(w, h) : Math.min(window.devicePixelRatio, 2) };
+  }
+  function setShape(s) {
+    if (rec || s === shape) return;
+    shape = s; markShape();
+    try { localStorage.setItem(KEEP, s); } catch { /* private window */ }
+    touched = false;
+    resize(); frame(); render();
+  }
+
+  /** from the bottom up: breadboards, then every component, then the wires, those of the battery last, each layer down before the next one starts */
   function line() {
     const low = p => new THREE.Box3().setFromObject(p.model).min.y, x = p => p.group.getWorldPosition(new THREE.Vector3()).x;
     const ps = [...parts.values()].map(p => ({ p, y: Math.round(low(p)), x: x(p) })).sort((a, b) => a.y - b.y || a.x - b.x).map(o => o.p);
     const piece = p => ({ objs: [p.model], y: [p.model.position.y] });
     const wire = w => { const objs = [w.mesh, ...w.ends]; return { objs, y: objs.map(o => o.position.y) }; };
-    const layers = [ps.filter(p => isBoard(p.type)).map(piece), ps.filter(p => !isBoard(p.type)).map(piece), [...wires.values()].map(wire)].filter(l => l.length);
+    const layers = [ps.filter(p => isBoard(p.type)).map(piece), ps.filter(p => !isBoard(p.type)).map(piece), ...[false, true].map(last => [...wires.values()].filter(w => powerWire(w) === last).map(wire))].filter(l => l.length);
     const all = layers.flat(), gap = Math.min(0.2, LONGEST / all.length);
     let at = 0.3;
     for (const layer of layers) {
@@ -61,7 +81,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), back = new THREE.Vector3(-0.3, 0.52, 0.8).normalize();
     const right = new THREE.Vector3().crossVectors(camera.up, back).normalize(), up = new THREE.Vector3().crossVectors(back, right), v = new THREE.Vector3();
     shots = robot.views.map((boxes, i) => {
-      const target = boxes[0].getCenter(new THREE.Vector3()), wide = half * camera.aspect * (i ? 0.82 : 0.93), tall = half * (i ? 0.68 : 0.78), corners = []; let d = 14;
+      const target = boxes[0].getCenter(new THREE.Vector3()), wide = half * camera.aspect * (i ? 0.82 : 0.93), tall = half * (i ? 0.82 : 0.9), corners = []; let d = 14;
       for (const box of boxes) for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
       // stand back far enough for every corner, then move the middle until there is as much room on every side, and again
       for (let k = 0; k < 14; k++) {
@@ -71,7 +91,6 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
         const mid = j => { const l = seen.map(s => s[j] / (d - s[2])); return (Math.min(...l) + Math.max(...l)) / 2 * d; };
         target.addScaledVector(right, mid(0)).addScaledVector(up, mid(1));
       }
-      target.addScaledVector(up, -d * half * 0.13);                      // the buttons take some room at the bottom
       return { target, d: Math.min(d, controls.maxDistance), back };
     });
   }
@@ -83,24 +102,31 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
 
   function frame() {
     if (robot) { robotShots(); robotCamera(); controls.update(); return; }
-    const box = new THREE.Box3();
-    for (const p of parts.values()) box.expandByObject(p.model);
-    for (const w of wires.values()) box.expandByObject(w.mesh);
+    settle();                                // measured with every piece in its place
+    const box = new THREE.Box3(), corners = [];
+    for (const o of [...[...parts.values()].map(p => p.model), ...[...wires.values()].map(w => w.mesh)]) {
+      const b = new THREE.Box3().setFromObject(o);
+      if (b.isEmpty()) continue;
+      box.union(b);
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) corners.push(new THREE.Vector3(x, y, z));
+    }
     const c = box.getCenter(new THREE.Vector3()), half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const target = c.clone().setY(Math.min(c.y, 6)), v = new THREE.Vector3();
-    // step back until every corner stays in the picture all the way round, with room for the buttons below
+    // step back until every corner stays in the picture all the way round; a tall picture looks down more steeply, to fill it better
+    const rise = camera.aspect < 1 ? 0.76 : 0.57, out = Math.sqrt(1 - rise * rise);
     let d = 14;
     for (let a = 0; a < 24; a++) {
-      const back = new THREE.Vector3(Math.sin(a * Math.PI / 12) * 0.82, 0.57, Math.cos(a * Math.PI / 12) * 0.82).normalize();
+      const back = new THREE.Vector3(Math.sin(a * Math.PI / 12) * out, rise, Math.cos(a * Math.PI / 12) * out);
       const right = new THREE.Vector3().crossVectors(camera.up, back).normalize(), up = new THREE.Vector3().crossVectors(back, right);
-      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
-        v.set(x, y, z).sub(target);
-        d = Math.max(d, v.dot(back) + Math.abs(v.dot(right)) / (half * camera.aspect * 0.92), v.dot(back) + Math.abs(v.dot(up)) / (half * 0.74));
+      for (const p of corners) {
+        v.copy(p).sub(target);
+        d = Math.max(d, v.dot(back) + Math.abs(v.dot(right)) / (half * camera.aspect * 0.92), v.dot(back) + Math.abs(v.dot(up)) / (half * 0.9));
       }
     }
     controls.target.copy(target);
-    camera.position.copy(target).add(new THREE.Vector3(-0.39, 0.57, 0.72).normalize().multiplyScalar(Math.min(d, controls.maxDistance)));
+    camera.position.copy(target).add(new THREE.Vector3(-0.476 * out, rise, 0.879 * out).multiplyScalar(Math.min(d, controls.maxDistance)));
     controls.update();
+    pose();
   }
 
   function open(withRobot = false) {
@@ -108,11 +134,12 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     if (!parts.size) { toast('Put some parts on the bench first, then press Animate.'); return; }
     button = $(withRobot ? 'btn-robot' : 'btn-animate');
     before();
-    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, nameOf }); sway = 0; }
+    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, powerWire, nameOf }); sway = 0; }
     saved = { pos: camera.position.clone(), target: controls.target.clone() };
     on = true; touched = false;
     document.body.classList.add('animating');
     bar.hidden = false;
+    resize();
     start();
     frame();
     $('animate-done').focus({ preventScroll: true });
@@ -125,6 +152,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     on = false; list = [];
     document.body.classList.remove('animating');
     bar.hidden = true;
+    resize();
     camera.position.copy(saved.pos); controls.target.copy(saved.target); controls.update();
     after();
     button.focus({ preventScroll: true });
@@ -141,11 +169,11 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   // ---- video: every frame drawn on screen is copied to a second canvas of a steady size, and that one is recorded
   function startVideo() {
     if (rec) { stopVideo(false); return; }
-    const k = Math.min(1, 1920 / Math.max(canvas.width, canvas.height)), copy = document.createElement('canvas');
-    copy.width = Math.round(canvas.width * k / 2) * 2; copy.height = Math.round(canvas.height * k / 2) * 2;
+    const copy = document.createElement('canvas'), wide = SHAPES[shape] > 1;
+    copy.width = wide ? 1920 : 1080; copy.height = wide ? 1080 : 1920;
     const stream = copy.captureStream(FPS), chunks = [];
     let recorder;
-    try { recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 }); }
+    try { recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); }
     catch { toast('This browser could not record a video. Download a picture instead.', 'warn'); return; }
     const mine = rec = { recorder, copy, g: copy.getContext('2d'), keep: false, started: false };
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
@@ -155,7 +183,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
       if (mine.keep && chunks.length) { save(new Blob(chunks, { type: type.split(';')[0] }), type.includes('mp4') ? 'mp4' : 'webm'); toast('Your video is in your downloads.', 'good'); }
     };
     touched = false;
-    replay();
+    resize(); frame(); replay();
     bar.classList.add('recording');
     $('animate-video').textContent = 'Cancel';
   }
@@ -167,6 +195,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     bar.classList.remove('recording');
     $('animate-video').textContent = 'Download video';
     $('animate-note').textContent = '';
+    resize(); render();
   }
 
   $('btn-animate').onclick = () => open();
@@ -174,9 +203,10 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   $('animate-done').onclick = close;
   $('animate-replay').onclick = () => { stopVideo(false); replay(); };
   $('animate-video').onclick = startVideo;
+  for (const b of shapes) b.onclick = () => setShape(b.dataset.shape);
   $('animate-picture').onclick = () => { wantPicture = true; };
   // a phone turned on its side gets the whole circuit back in the picture
-  window.addEventListener('resize', () => { if (on) { if (!robot) settle(); frame(); pose(); } });
+  window.addEventListener('resize', () => { if (on) frame(); });
   // a hidden page draws nothing, so a video would freeze: say so instead of saving a broken one
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && rec) { stopVideo(false); toast('The recording stopped because you left this tab. Keep it open while it records.', 'warn', 8000); }
@@ -187,7 +217,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     /** nothing lights up and no current moves until the last piece is down */
     get falling() { return on && t < end; },
     get robot() { return robot; },
-    open, close,
+    open, close, size,
     touch() { touched = true; },
     /** before the picture is drawn */
     tick(dt) {
@@ -214,8 +244,9 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
       }
       if (wantPicture) {
         wantPicture = false;
-        render();
+        sharp = true; resize(); render();
         canvas.toBlob(b => { if (b) { save(b, 'png'); toast('Your picture is in your downloads.', 'good'); } }, 'image/png');
+        sharp = false; resize(); render();
       }
     },
   };

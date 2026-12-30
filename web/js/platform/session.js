@@ -204,6 +204,7 @@ export function createSession(app) {
   // ---------------------------------------------------------------- opening and closing
   async function leave() {
     token++;
+    if (kind === 'gallery') history.replaceState(null, '', location.pathname);      // a refresh no longer brings it back
     clearTimeout(saveTimer); clearTimeout(retryTimer); clearTimeout(presenceTimer); presenceTimer = 0;
     if (kind === 'cloud' && id && who()?.uid === openedAs && openedAs) collab.clearPresence(id, openedAs).catch(() => {});
     openedAs = null;
@@ -227,7 +228,21 @@ export function createSession(app) {
     notify();
   }
 
-  /** open a built-in gallery example as an editable draft in this browser */
+  /** look at a circuit from the gallery: it can be tried out, but to change it you make a copy. Nothing is stored, so your own draft stays where it is */
+  async function openGallery({ id: gid = null, title: name, state, meta: about = null }) {
+    if (kind !== 'none') await leave();
+    kind = 'gallery'; id = gid; meta = about; role = 'viewer'; title = name || 'Untitled circuit'; error = null;
+    adopt(checked(state));
+    app.setReadOnly(true);
+    notify();
+  }
+  /** a copy of the circuit on the bench that is your own: in your account when you are signed in, or else in this browser */
+  async function makeCopy() {
+    await openExample({ title: `${title} (copy)`.slice(0, 80), state: snapshot() });
+    if (user) await saveToCloud(); else await saveAsLocal();
+  }
+
+  /** open a circuit as an editable draft in this browser */
   async function openExample(example) {
     await leave();
     adopt(checked(example.state));
@@ -243,6 +258,7 @@ export function createSession(app) {
   }
 
   async function saveAsLocal(name) {
+    if (kind === 'gallery') { await makeCopy(); return id; }
     if (kind === 'local' && id) { title = name || title; await flush(); return id; }
     const state = snapshot();
     const rec = { id: newLocalId(), title: name || title, state, thumb: thumbSvg(state), createdAt: Date.now(), updatedAt: Date.now() };
@@ -276,9 +292,9 @@ export function createSession(app) {
     if (myRole === 'removed') { if (!circuit.meta.published) throw new Error('The organizer removed you from this circuit.'); myRole = null; }
     if (!myRole) {
       if (!circuit.meta.published) throw new Error(user ? 'You no longer have access to that circuit.' : 'SIGN_IN_REQUIRED');
-      // published circuits are public: everyone gets a copy of their own to change, the original stays as it is
-      await openExample({ title: circuit.meta.title, state: circuit.state });
-      return 'copy';
+      // published circuits are public: everyone may look, and change a copy of their own
+      await openGallery({ id: cid, title: circuit.meta.title, state: circuit.state, meta: circuit.meta });
+      return 'gallery';
     }
     await leave();
     const start = token;
@@ -320,6 +336,7 @@ export function createSession(app) {
 
   /** a guest who signs in to an account they already had is a different person to the rules: join again through the link */
   async function identityChanged() {
+    if (kind === 'gallery' && user && meta?.ownerId === user.uid) { await openCloud(id); return; }      // it turns out to be your own
     if (kind !== 'cloud' || !openedAs || !who() || who().uid === openedAs) return;
     const cid = id, link = meta?.share;
     try {
@@ -342,6 +359,7 @@ export function createSession(app) {
 
   async function saveToCloud(name) {
     await identify();
+    if (kind === 'gallery') await openExample({ title: `${title} (copy)`.slice(0, 80), state: snapshot() });
     if (kind === 'cloud' && id) { title = name || title; await flush(); return id; }
     const state = snapshot();
     const cid = await createOnline(state, name || title, thumbSvg(state));
@@ -350,6 +368,7 @@ export function createSession(app) {
   }
 
   async function rename(name) {
+    if (kind === 'gallery') throw new Error('Make a copy first. Then you can give it your own name.');
     const next = String(name ?? '').trim().slice(0, 80) || 'Untitled circuit';
     if (kind === 'cloud' && id && role !== 'owner') throw new Error('Only the owner can rename this circuit.');
     title = next;
@@ -406,7 +425,7 @@ export function createSession(app) {
   }
 
   return {
-    info, touch, flush, leave, openLocal, openExample, saveAsLocal, openCloud, saveToCloud, share, editCopy, rename, copyLocalToCloud, removeLocal,
+    info, touch, flush, leave, openLocal, openExample, openGallery, makeCopy, saveAsLocal, openCloud, saveToCloud, share, editCopy, rename, copyLocalToCloud, removeLocal,
     adopt, restore, adoptDraftTitle,
     on(fn) { listeners.add(fn); fn(info()); return () => listeners.delete(fn); },
     setGuest(g) { guest = g; },

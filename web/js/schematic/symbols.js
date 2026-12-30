@@ -1,7 +1,7 @@
 // The symbols the 2D view draws: one per part type, drawn the way a circuit
 // diagram draws them. Coordinates are local to the symbol, which is centred on
 // (0,0) with y pointing down; the caller rotates and moves the whole symbol.
-import { fmtOhms } from '../sim.js';
+import { fmtOhms, LED_COLORS } from '../sim.js?v=10';
 
 export const LIGHT = { ink: '#1f2a37', dim: '#5b6b7d', fill: '#ffffff', accent: '#1e78d6', paper: '#f7f9fc', on: '#e8590c' };
 export const DARK = { ink: '#e6ecf5', dim: '#9fb0c4', fill: '#141b26', accent: '#4c9bf0', paper: '#0c1018', on: '#ffb454' };
@@ -56,7 +56,7 @@ const resistor = twoPin(
 
 const led = twoPin(
   { anode: P(-3, 0), cathode: P(3, 0) }, [-3, -1.9, 3, 1.2], 'LED',
-  p => p.props?.color ?? 'red',
+  p => LED_COLORS[p.props?.color ?? 'red']?.label.toLowerCase().replace(/^(infrared|ultraviolet) .*/, '$1') ?? 'red',
   (c, o) => {
     const lit = !!o.live?.on && !o.part.burnt;
     const tri = pg([P(-0.9, -0.95), P(-0.9, 0.95), P(0.9, 0)], `${line(c.th.ink)} stroke-linejoin="round" fill="${lit ? c.th.on : 'none'}"`);
@@ -311,11 +311,11 @@ const fuse = twoPin(
 );
 
 const ldr = twoPin(
-  { p1: P(-3, 0), p2: P(3, 0) }, [-3, -1.9, 3, 1.3], 'LDR',
+  { p1: P(-3, 0), p2: P(3, 0) }, [-3, -2.4, 3, 1.3], 'LDR',
   p => `${p.props?.light ?? 50}% light`,
   c => ln(P(-3, 0), P(-1.8, 0), c.ink) + rc(-1.8, -0.85, 1.8, 0.85, c.ink) + ln(P(1.8, 0), P(3, 0), c.ink)
-    + ln(P(2.3, -2.1), P(0.9, -0.8), c.ink) + arrowHead(P(2.3, -2.1), P(0.8, -0.7), 0.42, c.solid)
-    + ln(P(3.2, -1.2), P(1.8, 0.1), c.ink) + arrowHead(P(3.2, -1.2), P(1.7, 0.2), 0.42, c.solid),
+    + ln(P(-0.1, -2.3), P(-0.9, -1.25), c.ink) + arrowHead(P(-0.1, -2.3), P(-1, -1.1), 0.42, c.solid)
+    + ln(P(1.3, -2.3), P(0.5, -1.25), c.ink) + arrowHead(P(1.3, -2.3), P(0.4, -1.1), 0.42, c.solid),
 );
 
 const thermistor = twoPin(
@@ -336,7 +336,7 @@ const inductor = twoPin(
   { p1: P(-3, 0), p2: P(3, 0) }, [-3, -1.3, 3, 1.2], 'L',
   p => `${p.props?.mh ?? 10} mH`,
   c => ln(P(-3, 0), P(-1.8, 0), c.ink) + ln(P(1.8, 0), P(3, 0), c.ink)
-    + `<path d="M -1.8 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0" ${c.ink} fill="none"/>`,
+    + `<path d="M -1.8 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0" ${c.ink}/>`,
 );
 
 const mosfet = twoPin(
@@ -517,7 +517,7 @@ const abuzzer = twoPin(
   { pos: P(-3, 0), neg: P(3, 0) }, [-3, -1.5, 3, 1.5], 'BZ',
   () => 'active',
   c => ln(P(-3, 0), P(-1.3, 0), c.ink) + ci(P(0, 0), 1.3, c.ink) + ln(P(1.3, 0), P(3, 0), c.ink),
-  () => [{ x: 0, y: 0.05, text: 'A', size: 1.2 }],
+  () => [{ x: 0, y: 0.05, text: '♪', size: 1.3 }],
 );
 const vibmotor = twoPin(
   { pos: P(-3, 0), neg: P(3, 0) }, [-3, -1.5, 3, 1.5], 'M',
@@ -526,10 +526,12 @@ const vibmotor = twoPin(
   () => [{ x: -0.25, y: 0.05, text: 'M', size: 1.15 }],
 );
 const solenoid = twoPin(
-  { pos: P(-3, 0), neg: P(3, 0) }, [-3, -2, 3, 1.6], 'L',
+  { pos: P(-3, 0), neg: P(3, 0) }, [-3, -1.5, 3, 1.2], 'L',
   () => 'solenoid',
-  c => ln(P(-3, 0), P(-2, 0), c.ink) + pl(zigzag(P(-2, 0), P(2, 0), 0.55, 6), c.ink) + ln(P(2, 0), P(3, 0), c.ink)
-    + ln(P(0, -1.9), P(0, -0.9), c.ink) + arrowHead(P(0, -1.9), P(0, -0.7), 0.5, c.solid),
+  // a coil with the iron rod it pulls in
+  c => ln(P(-3, 0), P(-1.8, 0), c.ink) + ln(P(1.8, 0), P(3, 0), c.ink)
+    + `<path d="M -1.8 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0 a 0.45 0.45 0 0 1 0.9 0" ${c.ink}/>`
+    + ln(P(-1.8, -0.85), P(1.8, -0.85), c.ink) + ln(P(-1.8, -1.2), P(1.8, -1.2), c.ink),
 );
 
 

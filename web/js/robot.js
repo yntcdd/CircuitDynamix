@@ -3,7 +3,7 @@
 // planned first (the plan), and then shown for any moment (pose).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFigure, box, rod, S, R, TALL as HEIGHT } from './robot-figure.js';
+import { createFigure, box, rod, S, R, TALL as HEIGHT } from './robot-figure.js?v=11';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), { clamp, lerp } = THREE.MathUtils;
 const ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));
@@ -27,7 +27,7 @@ class Track {
   }
 }
 
-export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place; then it does a backflip onto the steps
+export function createRobot({ scene, sun, parts, wires, isBoard, powerWire = () => false, nameOf, pace = PACE, longest = LONGEST, flick = null }) {      // flick: { from, to } the lever of a switch, which it pushes over when everything is in place; then it does a backflip onto the steps
   const root = new THREE.Group(), trash = [];
   root.name = 'robot';
   const keep = o => { trash.push(o); return o; };
@@ -208,13 +208,14 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
     return soft.map((y, i) => (i === n - 1 ? raw[i] : lerp(from, y, Math.min(1, i / 3))));
   }
   /** walk until the hands are at tip, looking along a; steady: without turning on the way, for something large in the hands; held: how to take what is there */
-  function walk(tip, a, { open = null, steady = false, end = true, held = null } = {}) {
+  function walk(tip, a, { open = null, steady = false, end = true, held = null, calm = false } = {}) {
     const [x1, z1] = stand(tip, a), x0 = T.x.end, z0 = T.z.end, dist = Math.hypot(x1 - x0, z1 - z0), a0 = T.az.end, n = Math.max(10, Math.ceil(dist));
-    const turn = !steady && dist > 9, a1 = turn ? near(Math.atan2(x1 - x0, z1 - z0), a0) : a0, a2 = near(a, a1);
-    const dur = 0.3 + dist / 70 + 0.14 * (Math.abs(a1 - a0) + Math.abs(a2 - a1)) / Math.PI, us = Array.from({ length: n + 1 }, (_, i) => i / n), k = u => ease(u) * 0.6 + u * 0.4;
+    const turn = !steady && !calm && dist > 9, a1 = turn ? near(Math.atan2(x1 - x0, z1 - z0), a0) : a0, a2 = near(a, a1);
+    const dur = 0.3 + dist / (calm ? 34 : 70) + (flick ? 0.42 : 0.14) * (Math.abs(a1 - a0) + Math.abs(a2 - a1)) / Math.PI, us = Array.from({ length: n + 1 }, (_, i) => i / n), k = u => ease(u) * 0.6 + u * 0.4;
+    const [first, second] = flick ? [0.5, 0.5] : [0.28, 0.32];                       // the share of the way in which it turns; on the home page it takes its time
     const way = us.map(u => [lerp(x0, x1, k(u)), lerp(z0, z1, k(u))]), t0 = now + 0.06, t1 = t0 + dur;
     T.x.path(t0, t1, way.map(w => w[0])); T.z.path(t0, t1, way.map(w => w[1])); T.y.path(t0, t1, climb(way).map((y, i) => (end ? Math.max(y, lerp(y, tip.y - TALL, ease((i / n - 0.6) / 0.4))) : y)));
-    T.az.path(t0, t1, us.map(u => (turn ? (u < 0.5 ? lerp(a0, a1, ease(u / 0.28)) : lerp(a1, a2, ease((u - 0.68) / 0.32))) : lerp(a0, a2, ease(u)))));
+    T.az.path(t0, t1, us.map(u => (turn ? (u < 0.5 ? lerp(a0, a1, ease(u / first)) : lerp(a1, a2, ease((u - 1 + second) / second))) : lerp(a0, a2, ease(u)))));
     const off = Math.min(0.2, dur * 0.4);
     T.work.go(now, now + off, 0);
     if (end) { T.tip.go(now + off + 0.005, now + off + 0.01, tip.y); T.work.go(t1 - 0.12, t1 + 0.1, 1); }
@@ -244,13 +245,15 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
   if (lines.length) focus.push([now, 0.2]);
   const TIP = 3.3;                                                                   // the hand holds a pen this far above its tip
   T.carry.go(now, now + 0.2, HIGH);
-  for (const c of colors) {
+  // one colour after the other, and the wires of the battery at the very end
+  const rounds = [false, true].flatMap(last => colors.map(c => [c, lines.filter(l => l.w.color === c && powerWire(l.w) === last).map(l => l.w)])).filter(r => r[1].length);
+  for (const [c, todo] of rounds) {
     const pen = pens.get(c), ride = { pen, t0: 0, t1: 0 }, home = pen.at.clone().setY(pen.at.y + TIP);
     walk(home, 0, { open: 1.8, held: holdOf.pen() });
     bite(0.8);
     ride.t0 = now;
     // the wire that starts nearest goes next
-    const todo = lines.filter(l => l.w.color === c).map(l => l.w); let here = null;
+    let here = null;
     while (todo.length) {
       const far = w => (here ? w.curve.getPointAt(0).distanceTo(here) : w.curve.getPointAt(0).x);
       const w = todo.splice(todo.reduce((b, x, i) => (far(x) < far(todo[b]) ? i : b), 0), 1)[0];
@@ -286,7 +289,7 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
     now += 0.8;
     const [x, z] = stand(flick.to, 0);
     T.x.go(now, now + 0.55, x); T.z.go(now, now + 0.55, z);
-    flicked = now + 0.2; now += 1.1;
+    flicked = now + 0.2; now += 0.7;
   }
   // done: it stands behind the finished circuit, hops for joy with its arms up, and its visor flashes
   const END = V(CX, 0, bounds.min.z - 3.5 + R);
@@ -296,9 +299,9 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
   const airs = [];                                                                   // its backflips; cheer: how long its arms stay up after it
   /** backwards through the air, onto the lowest step, beside the pens; or, when it is there already, on the spot */
   function backflip(cheer) {
-    const x0 = T.x.end, z0 = T.z.end, y0 = T.y.end, x1 = clamp(x0, X0 + 4, (pensW ? tiers[0].pens - pensW / 2 : X0 + width) - 3.5), z1 = FRONT - 3.2, y1 = tiers[0].y, us = Array.from({ length: 31 }, (_, i) => i / 30), air = { t0: now + 0.35, t1: now + 1.4, cheer };
-    T.reach.go(now, now + 0.25, 0); T.work.go(now, now + 0.25, 0);
-    T.x.path(air.t0, air.t1, us.map(u => lerp(x0, x1, u))); T.z.path(air.t0, air.t1, us.map(u => lerp(z0, z1, u))); T.y.path(air.t0, air.t1, us.map(u => lerp(y0, y1, u) + 32 * u * (1 - u)));
+    const x0 = T.x.end, z0 = T.z.end, y0 = T.y.end, x1 = clamp(x0, X0 + 4, (pensW ? tiers[0].pens - pensW / 2 : X0 + width) - 3.5), z1 = FRONT - 3.2, y1 = tiers[0].y, us = Array.from({ length: 31 }, (_, i) => i / 30), air = { t0: now + 0.2, t1: now + 0.88, cheer };
+    T.reach.go(now, now + 0.18, 0); T.work.go(now, now + 0.18, 0);
+    T.x.path(air.t0, air.t1, us.map(u => lerp(x0, x1, u))); T.z.path(air.t0, air.t1, us.map(u => lerp(z0, z1, u))); T.y.path(air.t0, air.t1, us.map(u => lerp(y0, y1, u) + 28 * u * (1 - u)));
     airs.push(air); now = air.t1;
   }
   if (flick) { backflip(4); at = now + 0.5; }
@@ -309,9 +312,9 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
   const landed = airs[0]?.t1; let encore = null, trick = null;
   if (flick) {
     now = landed + 7; encore = { t0: now };
-    walk(flick.to, 0, { open: 0.5, held: holdOf.pinch() });
+    walk(flick.to, 0, { open: 0.5, held: holdOf.pinch(), calm: true });                // without turning round on the way
     const push = to => { const [x, z] = stand(to, 0); now += 0.35; T.x.go(now, now + 0.45, x); T.z.go(now, now + 0.45, z); now += 0.2; return now; };
-    encore.off = push(flick.from); now += 1.1; encore.on = push(flick.to); now += 0.6;
+    encore.off = push(flick.from); now += 1.1; encore.on = push(flick.to); now += 0.45;
     backflip(1); encore.t1 = now + 1.8;
     now += 4; trick = { t0: now }; backflip(0.8); trick.t1 = now + 1.6; now += 2;
   }
@@ -339,19 +342,20 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
     w.ends[0].visible = u > 0; w.ends[1].visible = u >= 1;
   }
   const go = V(), axis = V(), middleUp = V(), turnOver = new THREE.Quaternion(), step01 = THREE.MathUtils.smoothstep;
+  let twist = 0, shuffle = 0, trod = 0;                                              // turned this much further than the plan says; how much its feet step for that, and how far they have stepped
   let away = false;                                                                  // it is not here now: what it was carrying waits in its place
   function pose(real, clock = real) {                                                 // clock: for what moves by itself, also when it stands still
     const t = Math.min(real, built / rate) * rate + Math.max(0, real - built / rate);     // the dance at the end is always at an easy pace
-    const x = T.x.at(t), z = T.z.at(t), y = T.y.at(t), az = T.az.at(t), open = T.open.at(t);
-    const up = lerp(T.carry.at(t), T.tip.at(t) - y, T.work.at(t)), air = airs.findLast(a => t >= a.t0 - 0.4), fun = air ? clamp((t - air.t0) * 5, 0, 1) * (1 - ease((t - air.t1 - air.cheer) / 0.6)) : airs.length ? 0 : clamp((t - built) * 2, 0, 1);
+    const x = T.x.at(t), z = T.z.at(t), y = T.y.at(t), az = T.az.at(t) + twist, open = T.open.at(t);
+    const up = lerp(T.carry.at(t), T.tip.at(t) - y, T.work.at(t)), air = airs.findLast(a => t >= a.t0 - 0.2), fun = air ? clamp((t - air.t0) * 7, 0, 1) * (1 - ease((t - air.t1 - air.cheer) / 0.6)) : airs.length ? 0 : clamp((t - built) * 2, 0, 1);
     tcp.set(x + R * Math.sin(az), y + up, z + R * Math.cos(az));
     // legs: they step in whatever direction it moves
     const speed = (T.x.at(t + 0.03) - T.x.at(t - 0.03)) ** 2 + (T.z.at(t + 0.03) - T.z.at(t - 0.03)) ** 2, v = Math.sqrt(speed) / 0.06 + 1.2 * Math.abs(T.az.at(t + 0.03) - T.az.at(t - 0.03)) / 0.06;
     const u = air ? (t - air.t0) / (air.t1 - air.t0) : -1, flying = u > 0 && u < 1, dip = (a, b) => Math.sin(clamp((t - a) / (b - a), 0, 1) * Math.PI);
-    const stride = flying ? 0 : clamp(v / 12, 0, 1), run = clamp(v / 70, 0, 1), phase = walked(t) * Math.PI * 2, reach = T.reach.at(t), hands = up / S;
+    const stride = flying ? 0 : lerp(clamp(v / 12, 0, 1), 0.55, shuffle), run = clamp(v / 70, 0, 1) * (1 - shuffle), phase = walked(t) * Math.PI * 2 + trod, reach = T.reach.at(t), hands = up / S;
     go.set(T.x.at(t + 0.03) - T.x.at(t - 0.03), 0, T.z.at(t + 0.03) - T.z.at(t - 0.03)); if (go.lengthSq() > 1e-6) spin(go.normalize(), -az); else go.set(0, 0, 1);
     let past = holds.length - 1; while (past > 0 && holds[past].t > t) past--;
-    const tuck = flying ? step01(u, 0.1, 0.32) * (1 - step01(u, 0.66, 0.92)) : 0, crouch = air ? Math.max(dip(air.t0 - 0.33, air.t0 + 0.04), dip(air.t1, air.t1 + 0.4)) : 0;
+    const tuck = flying ? step01(u, 0.1, 0.32) * (1 - step01(u, 0.66, 0.92)) : 0, crouch = air ? Math.max(dip(air.t0 - 0.2, air.t0 + 0.04), dip(air.t1, air.t1 + 0.32)) : 0;
     duck.rotation.set(0, 0, 0);
     figure.stand({ x, y, z, az, phase, stride, run, go, hands, reach, held: holds[past].held, open, fun, tuck, crouch, real: clock, flash: T.quack.at(t) });
     if (flying) {                                                                    // over backwards, around its middle
@@ -387,6 +391,12 @@ export function createRobot({ scene, sun, parts, wires, isBoard, nameOf, pace = 
     end: flick ? real(landed) + 0.1 : built / rate,
     encore: times(encore), trick: times(trick),
     set away(yes) { away = yes; },
+    /** where it looks at that moment */
+    facing: real => T.az.at(Math.min(real, built / rate) * rate + Math.max(0, real - built / rate)),
+    /** it stands turned by this angle, and steps on the spot (0 to 1) */
+    turned(angle, steps, dt) { trod = steps ? trod + steps * dt * 11 : 0; twist = angle; shuffle = steps; },
+    get twist() { return twist; },
+    leap: flick ? real(airs[0].t0) : Infinity,
     flicked: (flicked ?? built) / rate,
     /** how far the camera has moved in on the circuit: 0 shows the rack too, 1 only the finished circuit */
     closer(real) {

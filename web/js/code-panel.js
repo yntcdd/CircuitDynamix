@@ -283,8 +283,12 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     if (!pinsDrawn && !panel.classList.contains('hidden')) pinsDrawn = setTimeout(() => { pinsDrawn = 0; updatePins(); }, 60);
   }
 
+  /** someone who may only look can read the sketch and run it */
+  function lock(on) { if (editor) editor.readOnly = on; if (exampleSel) exampleSel.disabled = on; }
+
   function open(boardId) {
-    if (app.isReadOnly?.()) { onToast?.('You have view-only access to this circuit.', 'warn'); return; }
+    if (app.isReadOnly?.() && !boards().length) { onToast?.('There is no Arduino board in this circuit.', 'warn'); return; }
+    lock(!!app.isReadOnly?.());
     let b = boardId != null ? app.parts.get(boardId) : null;
     if (!b || !isBoard?.(b.type)) {
       const sel = app.getSelection?.();
@@ -396,7 +400,7 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
   editor?.addEventListener('input', editorChanged);
   editor?.addEventListener('scroll', () => { if (gutter) gutter.scrollTop = editor.scrollTop; });
   editor?.addEventListener('keydown', e => {
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' && !editor.readOnly) {
       e.preventDefault();
       const s = editor.selectionStart, en = editor.selectionEnd;
       editor.setRangeText('  ', s, en, 'end');
@@ -436,7 +440,7 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     box.value = '';
   });
 
-  return { open, close, toggle, runSketch, stopRunning, runAll,
+  return { open, close, toggle, lock, runSketch, stopRunning, runAll,
     /** stop the sketches that Simulate started */
     stopAuto: () => stopAll(r => r.auto), stopAll, isOpen: () => !panel.classList.contains('hidden'), get targetId() { return targetId; }, get running() { return isLive(targetId); },
     /** the boards whose pins a sketch is driving right now */

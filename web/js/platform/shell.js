@@ -20,6 +20,7 @@ export function createShell(app, session) {
   const titleEl = $('doc-title'), saveEl = $('save-state'), presenceEl = $('presence');
   const accountBtn = $('btn-account');
   const viewButtons = [...document.querySelectorAll('#view-switch button')];
+  const copyBar = $('copy-bar'), copyBtn = $('copy-make');
   const people = createPeople(presenceEl, session);
   const group = createGroup(app, session);
   let menu = null, offeredCopy = false;
@@ -86,6 +87,8 @@ export function createShell(app, session) {
     $('btn-share').disabled = false;
     $('btn-publish').hidden = $('menu-publish').hidden = !(info.kind === 'cloud' && info.role === 'owner');
     app.setReadOnlyUI?.(info.readOnly);
+    copyBar.hidden = info.kind !== 'gallery';
+    document.body.classList.toggle('from-gallery', info.kind === 'gallery');
   });
 
   accountBtn.addEventListener('click', openMenu);
@@ -94,7 +97,17 @@ export function createShell(app, session) {
     titleEl.value = shownTitle(session.info());
   }));
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') titleEl.blur(); });
-  $('btn-share').addEventListener('click', () => shareDialog(app, session));
+  $('btn-share').addEventListener('click', async () => {
+    if (session.info().kind !== 'gallery') { shareDialog(app, session); return; }
+    try { await navigator.clipboard.writeText(location.href); app.toast('The link to this gallery circuit was copied.', 'good'); }
+    catch { app.toast('Copy the link from the address bar to share this gallery circuit.'); }
+  });
+  copyBtn.addEventListener('click', async () => {
+    copyBtn.disabled = true;
+    try { await session.makeCopy(); app.toast('This is your own copy. Change anything you like: the original stays as it is.', 'good'); }
+    catch (e) { app.toast(e.message ?? String(e), 'warn'); }
+    copyBtn.disabled = false;
+  });
   $('btn-add-circuit').addEventListener('click', () => importDialog(app, session));
   $('btn-publish').addEventListener('click', () => publishDialog(app, session));
   for (const b of viewButtons) b.addEventListener('click', () => app.setView(b.dataset.view));
@@ -147,18 +160,20 @@ export function createShell(app, session) {
     const eid = new URLSearchParams(location.search).get('example');
     if (!eid) return false;
     const ex = galleryExampleById(eid);
-    history.replaceState(null, '', location.pathname);
+    const own = new URLSearchParams(location.search).has('copy');         // from “Try it in the editor”: straight to a copy
+    if (own || !ex) history.replaceState(null, '', location.pathname);
     if (!ex) { app.toast('That example circuit could not be found.', 'warn'); return true; }
     try {
-      await session.openExample(ex);
+      if (own) await session.openExample(ex); else await session.openGallery(ex);
       app.frameAll?.();
       const board = ex.state.parts.find(p => BOARD_TYPES.has(p.type));
-      if (board) {
+      if (board && !own && window.innerWidth <= 760) app.runAllCode?.();       // on a phone the editor would cover the circuit
+      else if (board) {
         app.openCode?.(board.id);
         app.frameAll?.();      // again, now that the code editor has taken its space
-        setTimeout(() => { if (!app.isReadOnly?.()) app.runCode?.(); }, 140);
+        setTimeout(() => app.runCode?.(), 140);
       }
-      app.toast(!board ? `Opened “${ex.title}”.` : `Opened “${ex.title}” — the Arduino sketch is running. Edit it and press Run sketch.`, 'good', 6500);
+      if (own) app.toast(!board ? `Opened “${ex.title}”.` : `Opened “${ex.title}” — the Arduino sketch is running. Edit it and press Run sketch.`, 'good', 6500);
     } catch (e) { app.toast(e.message ?? String(e), 'warn'); }
     return true;
   }
@@ -172,8 +187,8 @@ export function createShell(app, session) {
     const open = async () => {
       try {
         const got = await session.openCloud(cid, { key, role });
-        app.toast(got === 'copy' ? 'This is your own copy. Change anything you like: the original stays as it is.'
-          : got === 'owner' ? 'Opened your circuit.' : 'You joined the shared circuit.', 'good');
+        if (got === 'gallery') { app.frameAll?.(); return; }                 // the address stays, so a refresh opens it again
+        app.toast(got === 'owner' ? 'Opened your circuit.' : 'You joined the shared circuit.', 'good');
         history.replaceState(null, '', location.pathname);
       } catch (e) {
         if (e.message === 'SIGN_IN_REQUIRED') {

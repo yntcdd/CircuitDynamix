@@ -78,7 +78,7 @@ function buildPatterns() {
       src += i === parts.length - 2 ? '(.*?)' : '(.+?)';
     });
     const to = value.replace(/\{\d+\}/g, p => `{${order.get(p) ?? 0}}`);
-    out.push({ re: new RegExp(`^${src}$`), to, weight: key.replace(/\{\d+\}/g, '').length });
+    out.push({ re: new RegExp(`^${src}$`), to, weight: key.replace(/\{\d+\}/g, '').length, colon: key.includes(': ') });
   }
   return out.sort((a, b) => b.weight - a.weight);          // the most exact sentence first
 }
@@ -88,6 +88,7 @@ function lookup(text, depth = 0) {
   const hit = Object.hasOwn(dict, text) ? dict[text] : null;
   if (hit != null) return hit;
   for (const p of patterns) {
+    if (p.weight < 12 && text.length > 60 && !p.colon) continue;      // "{0} of {1}" is for a label, not for a word inside a sentence
     const m = p.re.exec(text);
     // a value can be a word of its own, such as the part in "Place the {0}"
     if (m) return p.to.replace(/\{(\d+)\}/g, (_, i) => { const v = m[Number(i) + 1] ?? ''; return depth < 2 && v ? inner(v, depth + 1) : v; });

@@ -1,4 +1,4 @@
-// The menu button of the Explore, Learn and Profile pages on small screens.
+// The menu button of the Gallery, Learn and Profile pages on small screens.
 const menu = document.querySelector('.sh-menu'), nav = document.querySelector('.sh-nav');
 const set = open => { nav.classList.toggle('open', open); menu.setAttribute('aria-expanded', open); };
 menu.onclick = () => set(!nav.classList.contains('open'));

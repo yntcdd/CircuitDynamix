@@ -16,7 +16,7 @@
 // Steps: tidy the netlist -> place big chips across the centre channel ->
 // place small parts in free strips -> add jumper wires for every net -> state.
 
-import { CHIPS } from './sim.js';
+import { CHIPS, LED_COLORS } from './sim.js?v=10';
 
 const ROWS_BOT = ['a', 'b', 'c', 'd', 'e'];   // near half (towards the viewer)
 const ROWS_TOP = ['f', 'g', 'h', 'i', 'j'];   // far half
@@ -112,7 +112,7 @@ export function autobuild(netlist, layout, opts = {}) {
     }
     const props = { label: id };
     if (type === 'resistor') props.ohms = c.value > 0 ? Math.round(c.value) : 330;
-    if (type === 'led') props.color = ['red', 'yellow', 'green', 'blue', 'white'].includes(c.color) ? c.color : 'red';
+    if (type === 'led') props.color = Object.hasOwn(LED_COLORS, c.color) ? c.color : 'red';
     if (type === 'switch') props.slide = c.state === 'open' ? 'right' : 'left';   // a picture's switch uses common + left; open = slid away
     if (type === 'ic14' || type === 'ic16') props.chip = c.part;
     if (type === 'sevenseg') { props.common = c.common === 'cathode' ? 'cathode' : 'anode'; props.color = 'red'; }

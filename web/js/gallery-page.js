@@ -2,7 +2,7 @@
 // people published, like them, look inside them, and copy them to your own
 // circuits. Reading needs no account; liking and copying to an account do.
 import { nameFor } from './platform/names.js';
-import { h, modal, confirmDialog, spinner, timeAgo, thumbEl, avatar } from './platform/ui.js';
+import { h, modal, confirmDialog, spinner, timeAgo, thumbEl, thumbSrc, avatar, showMyLinks } from './platform/ui.js';
 import { pictureOf } from './platform/pictures.js';
 import * as gallery from './platform/gallery.js';
 import * as cloud from './platform/cloud.js';
@@ -152,6 +152,7 @@ function details(c) {
   preview.style.width = '100%';
   preview.style.height = 'auto';
   preview.style.maxHeight = '320px';
+  redraw(c, preview);
   const m = modal({
     title: c.title,
     sub: c.builtin
@@ -214,6 +215,14 @@ function circuitState(c) {
   return previewState.get(c.id);
 }
 
+/** a published circuit carries the diagram that was drawn when it was saved: show one drawn from the circuit itself */
+function redraw(c, img) {
+  if (c.builtin || c.redrawn || img.tagName !== 'IMG') return;
+  img.style.visibility = 'hidden';
+  circuitState(c).then(state => { c.thumb = thumbSvg(state); c.redrawn = true; img.src = thumbSrc(c.thumb); })
+    .catch(() => { previewState.delete(c.id); }).finally(() => { img.style.visibility = ''; });
+}
+
 function previewEl(c) {
   const key = previewKey(c);
   const board = h('img', { class: 'gal-board', alt: `3D breadboard view of ${c.title}`, decoding: 'async' });
@@ -243,14 +252,24 @@ function previewEl(c) {
     board.src = cached;
     preview.classList.add('has-board');
   }
-  toggle.addEventListener('click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    const on = preview.classList.toggle('show-diagram');
+  const show = on => {
+    if (on) redraw(c, diagram);
+    preview.classList.toggle('show-diagram', on);
     toggle.setAttribute('aria-pressed', String(on));
     toggle.textContent = on ? '3D view' : 'Diagram';
     toggle.title = on ? 'Show 3D breadboard' : 'Show circuit diagram';
-    toggle.setAttribute('aria-label', `${on ? 'Show 3D breadboard' : 'Show circuit diagram'} for ${c.title}`);
+    toggle.setAttribute('aria-label', `${on ? 'Show 3D breadboard' : 'Show the circuit diagram'} for ${c.title}`);
+  };
+  // the mouse over the picture shows the diagram for a look; the button keeps the one you choose
+  let chosen = false;
+  const mouse = e => e.pointerType === 'mouse' && !chosen;
+  preview.addEventListener('pointerenter', e => { if (mouse(e) && e.target === preview) show(true); });
+  preview.addEventListener('pointerleave', e => { if (mouse(e)) show(false); });
+  toggle.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    chosen = true;
+    show(!preview.classList.contains('show-diagram'));
   });
   return preview;
 }
@@ -345,6 +364,7 @@ load();
 if (cloudEnabled()) {
   watchAuth(async u => {
     user = u;
+    showMyLinks(!!u);
     profile = u ? await ensureProfile(u).catch(() => null) : null;
     likes = u ? await gallery.myLikes(u.uid).catch(() => new Set()) : new Set();
     drawAccount();

@@ -23,7 +23,13 @@
     R('b10', 'b16', 330, 'r1'), L('c16', 'c18', 'yellow', 'led1'), W('a18', '-t17')];
   // the same with a slide switch between the battery and the rail; the robot flicks it when everything is in place
   const switched = [{ ...BAT(), a: 'a29' }, { type: 'switch', a: 'c26', b: 'c29', on: false, id: 'sw' }, W('+t26', 'a26', 'red'), ...parallel.slice(1)];
-  const circuits = [{ id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'switched', parts: switched }, { id: 'dimmer', parts: dimmer }];
+  // the first circuit of the page: the same two flashing LEDs, with a slide switch behind the battery and a knob in the place of the timing resistor
+  const hero = [
+    { ...BAT(), a: 'a29' }, { type: 'switch', a: 'c26', b: 'c29', on: true, id: 'sw' }, W('+t26', 'a26', 'red'),
+    ...wigwag.slice(1).filter(p => p.id !== 'rt' && p.a !== 'd20'),
+    { type: 'pot', at: 'a18', ohms: 250000, pos: .272, id: 'pot' }, W('b14', 'e18', 'orange'), W('d15', 'e19', 'white')
+  ];
+  const circuits = [{ id: 'hero', parts: hero }, { id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'switched', parts: switched }, { id: 'dimmer', parts: dimmer }];
 
   const near = { target: [1, 1, -4], az: .25, el: .75, w: 24, h: 13 };
   const lessons = [

@@ -2,7 +2,8 @@
 // standard symbols laid out on a grid, orthogonal wires, junction dots and
 // ground symbols. The parts and the connections are the same data; only the
 // drawing changes.
-import { holesOf, holeInfo, pinPos, holeNear } from './geom.js';
+import { holesOf, holeInfo, pinPos, holeNear, isBreadboard } from './geom.js';
+import { drawDiagram } from './diagram.js';
 import { SYMBOLS, terminalsOf, rotate, outward, text, LIGHT, LINE_PX } from './symbols.js';
 
 const f = n => +n.toFixed(2);
@@ -853,7 +854,7 @@ function placeLabels(symbols, links, grounds, rails = []) {
 // ---------------------------------------------------------------- layout
 export function buildLayout(state, opts = {}) {
   const parts = state.parts ?? [];
-  const boards = parts.filter(p => p.type === 'breadboard');
+  const boards = parts.filter(p => isBreadboard(p.type));
   const symbols = placeSymbols(parts);
   const { links, grounds, rails } = netsOf(state, symbols, boards, opts.mounts);
   const dots = routeLinks(links, symbols, grounds, rails);
@@ -946,12 +947,10 @@ export function layoutMarkup(layout, opts = {}) {
 
 /** a small standalone picture of a circuit, stored with it in the library and the gallery */
 export function thumbSvg(state, { w = 320, h = 200 } = {}) {
-  const layout = buildLayout(state);
-  const b = layout.bounds;
-  if (!b) return '';
-  const pad = Math.max(1.5, Math.max(b.w, b.h) * 0.06);
-  const vb = `${f(b.x - pad)} ${f(b.y - pad)} ${f(b.w + pad * 2)} ${f(b.h + pad * 2)}`;
+  const d = drawDiagram(state, w / h);
+  if (!d) return '';
+  const pad = Math.max(1, Math.max(d.w, d.h) * 0.03);
+  const vb = `${f(d.x - pad)} ${f(d.y - pad)} ${f(d.w + pad * 2)} ${f(d.h + pad * 2)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" font-family="system-ui, 'Segoe UI', sans-serif">`
-    + `<rect x="${f(b.x - pad)}" y="${f(b.y - pad)}" width="${f(b.w + pad * 2)}" height="${f(b.h + pad * 2)}" fill="${LIGHT.paper}"/>`
-    + layoutMarkup(layout) + '</svg>';
+    + `<rect x="${f(d.x - pad)}" y="${f(d.y - pad)}" width="${f(d.w + pad * 2)}" height="${f(d.h + pad * 2)}" fill="${LIGHT.paper}"/>${d.markup}</svg>`;
 }

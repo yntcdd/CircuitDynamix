@@ -79,9 +79,11 @@ export function createFigure() {
   for (const side of [-1, 1]) { add(head, M.blue, rod(0.98, 0.75, side * 2.85, 2.35, 0, 'x')); add(head, M.yellow, rod(0.5, 0.9, side * 2.87, 2.35, 0, 'x')); }
   add(head, M.ink, rod(0.13, 1.2, 0, 4.95, 0)); add(head, M.yellow, ball(0.46, 0, 5.75, 0));
   add(head, M.cheek, ...[-1, 1].map(k => plate(0.62, 0.34, 0.17, 0.04, k * 1.62, 1.72, 2.4)));
-  const eyes = node(head, 0, 2.62, 0), glad = node(head, 0, 2.5, 0), mouth = node(head);
+  const eyes = node(head, 0, 2.62, 0), shout = node(head), glad = node(head, 0, 2.5, 0), mouth = node(head);
   add(eyes, M.live, ...[-1, 1].map(k => plate(0.62, 1.12, 0.31, 0.04, k * 0.95, 0, 2.4)));
   add(glad, M.live, ...[-1, 1].map(k => new THREE.TorusGeometry(0.4, 0.13, 8, 22, Math.PI).translate(k * 0.95, 0, 2.38)));
+  add(shout, M.live, plate(0.9, 0.95, 0.44, 0.04, 0, 1.5, 2.4));
+  shout.visible = false;
   add(mouth, M.live, new THREE.TorusGeometry(0.42, 0.09, 8, 22, Math.PI).rotateZ(Math.PI).translate(0, 1.78, 2.38));
 
   // arms, each with a mitten of three fingers and a thumb. A hand points along z, its back is up (y), and it grips in front of its palm
@@ -134,13 +136,14 @@ export function createFigure() {
    * x, y, z: where its feet are; az: where it looks; phase, stride (0 to 1), run (0 to 1), go: its steps, and their direction as seen by itself;
    * hands: how high its hands work, reach: 0 swinging along, 1 at work, held: how each hand holds, open: how far they are open;
    * fun: arms up for joy, wave: one hand says hello, tap: the same hand reaches up to press something in front of it,
-   * sit: 1 is sitting on an edge at height y with its legs hanging down, tuck: 1 is rolled up in the air, crouch: 1 is deep in its knees, real: seconds, for what moves by itself, flash: eyes wide open
+   * sit: 1 is sitting on an edge at height y with its legs hanging down, tuck: 1 is rolled up in the air, crouch: 1 is deep in its knees,
+   * flail: 1 is hanging in the air, its arms going round and its legs kicking, plunge: 1 makes that a fall, arms and legs flapping above it, real: seconds, for what moves by itself, flash: eyes wide open
    */
-  function stand({ x = 0, y = 0, z = 0, az = 0, phase = 0, stride = 0, run = 0, go = AHEAD, hands = 6, reach = 0, held = NONE, open = 1, fun = 0, wave = 0, tap = 0, sit = 0, tuck = 0, crouch = 0, real = 0, flash = 0 }) {
+  function stand({ x = 0, y = 0, z = 0, az = 0, phase = 0, stride = 0, run = 0, go = AHEAD, hands = 6, reach = 0, held = NONE, open = 1, fun = 0, wave = 0, tap = 0, sit = 0, tuck = 0, crouch = 0, flail = 0, plunge = 0, real = 0, flash = 0 }) {
     duck.position.set(x, y, z); duck.rotation.y = az;
     // it bends its knees and its back for something low, and its back a little more when its arms do not reach
     const low = clamp((6.4 - hands) / 6, 0, 1.25) * reach, hipY = lerp(HIP - 0.25 - 1.55 * Math.min(1, low) - 1.5 * crouch - 0.3 * stride + 0.28 * stride * Math.abs(Math.sin(phase)), 0.6, sit), sideways = stride * 0.09 * Math.sin(phase);
-    let lean = 0.62 * low + 0.2 * run * go.z + 0.55 * tuck + 0.25 * crouch;
+    let lean = 0.62 * low + 0.2 * run * go.z + 0.55 * tuck + 0.25 * crouch + flail * (0.12 * Math.sin(real * 11) - 0.12 * plunge);
     arms.forEach((arm, i) => {
       const { side, grip, dir, back } = arm, h = held[i], s = Math.sin(phase + (side > 0 ? 0 : Math.PI)) * stride, hello = side > 0 ? wave : 0;
       // empty: the arms hang with bent elbows and swing along, and go up at the end
@@ -152,8 +155,14 @@ export function createFigure() {
       if (hello) { const w = Math.sin(real * 8); rest.lerp(A.set(5.2 + 0.5 * w, hipY + 5.65, 1.2), hello); swingDir.lerp(A.set(0.25 + 0.45 * w, 1, 0.1), hello); swingBack.lerp(A.set(0, 0.1, -1), hello); }
       if (side > 0 && tap) { rest.lerp(A.set(4, 10.5, 3), tap); swingDir.lerp(A.set(0, 0.75, 0.7), tap); swingBack.lerp(A.set(0, 0.7, -0.7), tap); }
       if (tuck) { rest.lerp(A.set(side * 2.1, hipY - 0.5, 3.4), tuck); swingDir.lerp(A.set(-side * 0.5, -0.7, 0.5), tuck); swingBack.lerp(A.set(side * 0.3, 0.5, 1), tuck); }
+      if (flail) {
+        // held up: both arms go round like the sails of a mill, not in step. Falling: they are blown up over its head and flap there
+        const a = real * 15 + (side > 0 ? 0 : 2.2), f = Math.sin(real * 27 + side);
+        A.set(side * (5.6 + 1.9 * Math.cos(a)), hipY + 3.9 + 4 * Math.sin(a), 1.2 + 1.3 * Math.cos(a)).lerp(B.set(side * (5.7 + 0.9 * f), hipY + 7.2 - 0.8 * f, 0.5), plunge);
+        rest.lerp(A, flail); swingDir.lerp(B.set(A.x - side * 2.95, A.y - hipY - 3.45, A.z), flail); swingBack.lerp(B.set(0, 0.15, -1), flail);
+      }
       const k = h ? reach : 0;
-      arm.k = k; arm.flat = h ? h.flat * k : 0; arm.up = Math.max(fun, hello);
+      arm.k = k; arm.flat = h ? h.flat * k : 0; arm.up = Math.max(fun, hello, flail);
       dir.copy(swingDir); back.copy(swingBack); grip.copy(rest);
       if (h) { dir.lerp(h.dir, k); back.lerp(h.back, k); }
       dir.normalize(); back.addScaledVector(dir, -back.dot(dir)).normalize();
@@ -167,7 +176,12 @@ export function createFigure() {
     for (const { side, hip, knee, foot } of legs) {
       const p = phase + (side > 0 ? Math.PI : 0), s = Math.sin(p) * lerp(1.1, 2.1, run) * stride, lift = lerp(Math.max(0, Math.cos(p)) * lerp(0.7, 1.7, run) * stride, -2.95, sit) + 2.7 * tuck;
       foot.position.set(side * 1.3 + go.x * s * 0.6, lift, lerp(go.z * s - 0.1, 2.6 + 0.55 * Math.sin(real * 2.6 + side * 1.2), sit) + 1.7 * tuck); foot.rotation.x = lerp(lift * 0.3 * go.z, 0.12, sit);
-      const hz = body.position.z, dx = foot.position.x - side * 1.3, dy = hipY - (lift + 0.95), dz = foot.position.z - hz, d = Math.min(Math.hypot(dy, dz), LEG * 2 - 0.02), bend = Math.acos(d / (2 * LEG));
+      if (flail) {
+        const q = real * lerp(17, 23, plunge) + (side > 0 ? Math.PI : 0);
+        foot.position.lerp(A.set(side * lerp(1.5, 2.7, plunge), lerp(0.9 + 0.9 * Math.cos(q), 1.5 + 0.5 * Math.cos(q), plunge), lerp(0.2 + 2.3 * Math.sin(q), 1.1 + 1.1 * Math.sin(q), plunge)), flail);
+        foot.rotation.x = lerp(foot.rotation.x, lerp(-0.5 * Math.sin(q), 0.5, plunge), flail);
+      }
+      const hz = body.position.z, dx = foot.position.x - side * 1.3, dy = hipY - (foot.position.y + 0.95), dz = foot.position.z - hz, d = Math.min(Math.hypot(dy, dz), LEG * 2 - 0.02), bend = Math.acos(d / (2 * LEG));
       hip.position.set(side * 1.3 + sideways * 2, hipY, hz);
       hip.rotation.set(-Math.atan2(dz, dy) - bend, 0, dx * 0.15); knee.rotation.x = 2 * bend;
     }
@@ -189,11 +203,12 @@ export function createFigure() {
     // the head sits on the neck and looks at the work
     neckA.set(0, 4.1, 0).applyMatrix4(body.matrix); head.position.copy(neckA); head.position.y += 0.35; head.position.z += 0.2 + 0.5 * lean;
     const down = clamp(Math.atan2(head.position.y + 2 - hands, R / S - head.position.z - 1.5), -0.2, 0.6) * reach;
-    head.rotation.set(down * 0.8 + 0.45 * tuck + 0.06 * run - 0.1 * Math.max(fun, wave * 0.5), 0, fun * 0.12 * Math.sin(real * 5) + wave * 0.1 + sideways * 0.6);
+    head.rotation.set(down * 0.8 + 0.45 * tuck + 0.06 * run - 0.1 * Math.max(fun, wave * 0.5), 0, fun * 0.12 * Math.sin(real * 5) + wave * 0.1 + sideways * 0.6 + flail * 0.16 * Math.sin(real * 13));
     neckB.copy(head.position); neck.position.lerpVectors(neckA, neckB, 0.4); neck.rotation.x = lean * 0.6;
     // it blinks now and then, and its eyes smile when it is glad
-    const beat = (real + 0.7) % 3.4, happy = fun > 0.5;
-    eyes.visible = !happy; glad.visible = happy; eyes.scale.y = beat < 0.16 ? Math.max(0.08, Math.abs(beat / 0.08 - 1)) : 1 + 0.18 * flash;
+    const beat = (real + 0.7) % 3.4, happy = fun > 0.5, scared = flail > 0.4 && !happy;
+    eyes.visible = !happy; glad.visible = happy; shout.visible = scared; mouth.visible = !scared;
+    shout.scale.y = 1 + 0.15 * Math.sin(real * 20); shout.position.y = 1.5 * (1 - shout.scale.y); eyes.scale.x = scared ? 1.25 : 1; eyes.scale.y = scared ? 1.25 : beat < 0.16 ? Math.max(0.08, Math.abs(beat / 0.08 - 1)) : 1 + 0.18 * flash;
   }
   return { duck, arms, stand, spin, dispose() { trash.forEach(o => o.dispose()); } };
 }

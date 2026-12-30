@@ -168,7 +168,7 @@ export const PART_USE = {
   rfid: 'Wire VCC to 3.3 V and GND to GND. Here it does not send card numbers to a sketch: IRQ goes LOW when a card is close, so read that pin. Click it to bring a card.',
   npn: 'With the flat face towards you, the legs are emitter, base, collector. Wire the emitter to −, a board pin through 1 kΩ to the base, and the collector to the − side of the load.',
   pnp: 'With the flat face towards you, the legs are emitter, base, collector. Wire the emitter to + and the collector to the load. Pull the base towards − through 1 kΩ to turn it on.',
-  mosfet: 'With the flat face towards you, the legs are gate, drain, source. Wire the source to −, the drain to the − side of the load and the gate to a board pin.',
+  mosfet: 'With the flat face towards you, the legs are source, gate, drain. Wire the source to −, the drain to the − side of the load and the gate to a board pin.',
   timer555: 'Push it in across the middle gap. Wire pin 8 and pin 4 to +, and pin 1 to −. To make it blink, join pins 2 and 6, put a capacitor from them to −, and add resistors to pin 7 and +. Pin 3 is the output.',
   ic14: 'Push it in across the middle gap, so pin 1 is by the dot. Wire pin 14 to 5 V and pin 7 to GND. Click it to choose the gate. An input left empty counts as HIGH.',
   ic16: 'Push it in across the middle gap. Wire pin 16 to 5 V and pin 8 to GND. Put the number on inputs A to D and wire outputs a to g to the display, each through a resistor.',
