@@ -29,6 +29,8 @@
 
 The top bar has **Arduino code**, **Share**, **Simulate**, **Build from diagram**, **Tidy wires**, **Debug**, undo and redo. **Debug** lists every loose wire and every part that cannot work, with the reason and what to do; click a line to see it on the table, or press **Fix** to remove all loose wires and loose parts in one step that Undo can bring back ([`debug.js`](../web/js/debug.js)). **Tidy wires** lays every wire again in straight runs with square corners, around the parts, while the leads of a battery, a power supply or a motor beside the board hang in one free curve, and so does every jumper cable, over the others where they would touch; an end may move to another hole of the same strip, so the connections stay the same, and Undo brings the old wires back ([`rewire.js`](../web/js/rewire.js)). The gear menu holds the rest: signing in, the 3D, 2D and schematic views, current flow, readings, a grid on the table (off to begin with), dim lights, dark mode, the gallery, **Import a circuit**, **Save file**, **Open**, themes and language.
 
+The gear menu has **Graphics**: Low, Medium or High. Low is the default and runs fastest; High has the sharpest picture and shadows, and lights that glow.
+
 ### Simulation mode
 
 Click **▶ Simulate** to try the circuit the way you would a real one:
@@ -49,6 +51,7 @@ Press **Animate with robot** to watch a robot build it instead. It takes each pa
 - Move around it exactly as in the editor: right-drag to turn, drag to move, scroll to zoom, or use **W A S D** and **Q** / **E**. On a touch screen, drag with one finger to turn and two to move.
 - **Download video** records the pieces falling and one turn around the circuit, usually 12 to 17 seconds. You can turn it yourself while it records. Keep the tab open until it finishes. The file is MP4 or WebM, depending on your browser.
 - **Download picture** saves what you see as a PNG.
+- Downloads are drawn with **High graphics**, whatever the editor is set to. Choose Medium or Low next to the resolution if a video comes out jerky.
 - **Done** or `Esc` goes back to the editor. Animate never changes your circuit.
 
 ## Guided builds

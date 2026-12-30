@@ -68,6 +68,33 @@ export const MORE = {
     burn: m => back(m.V('inp') - m.V('inn')) ?? over('volts', m.V('inp') - m.V('inn'), 40) ?? over('amps', Math.abs(m.I('p')), 3),
     pose: (p, k) => { if (p.knob) p.knob.rotation.y = -(num(p.props.volts, 5) - 5) * 1.2; },
   },
+  boost: {
+    props: { volts: 9 }, needs: [['inp'], ['inn', 'outn'], ['outp']],
+    base: () => [['g', 'inn', 'outn', 0.01, 0], ['d', 'inp', 'outp', 0.5, 0.5, true]],
+    state0: () => ({ on: false, draw: 0, vout: 0 }),
+    live: (p, s) => (s.on ? [['', 'outp', 'outn', 0.05, s.vout], ['in', 'inp', 'inn', 1e5, 0, false, s.draw]] : []),
+    next(p, s, m) {
+      const vin = m.d('inp', 'inn'), set = clamp(num(p.props.volts, 9), 5, 28), on = vin > 1.8;
+      if (!on) return { on, draw: 0, vout: 0 };
+      const vout = Math.max(set, Math.max(0, vin - 0.35));
+      const want = clamp(-m.i('') * Math.max(0, m.d('outp', 'outn')) / (0.88 * Math.max(vin, 0.5)), 0, 4), draw = s.on ? s.draw + (want - s.draw) * 0.7 : want;
+      return { on, draw: Math.abs(draw - s.draw) < 2e-4 ? s.draw : draw, vout: Math.abs(vout - s.vout) < 1e-4 ? s.vout : vout };
+    },
+    read: (p, r, m) => { r.vin = m.d('inp', 'inn'); r.voltage = m.d('outp', 'outn'); r.regulated = p.state.on; r.current = p.state.on ? -r.current : Math.max(0, r.current); r.input = p.state.draw; },
+    panel: (p, r, u) => u.slider('volts', 'Output voltage', ' V', 5, 28, num(p.props.volts, 9), 0.1) + u.row('Input', u.V(r.vin)) + u.row('Output', u.V(r.voltage)) + u.row('Output current', u.I(r.current))
+      + u.row('Current taken from the input', u.I(r.input)) + note('It steps a low voltage <b>up</b> to the set output, so the output has to be higher than the input. The input works from 2 to 24 V. When it is off, the input still reaches the output through the diode, about 0.4 V lower.'),
+    meter: (p, r, u) => (r.regulated ? [`${u.V(r.voltage)} · ${u.I(r.current)}`, 'on'] : r.vin > 1.8 ? [`pass-through · ${u.V(r.voltage)}`, 'bad'] : ['no input']),
+    burn: m => back(m.V('inp') - m.V('inn')) ?? over('volts', m.V('inp') - m.V('inn'), 30) ?? over('amps', Math.abs(m.I('p')), 2.5) ?? over('amps', Math.abs(m.I('z', '_in')), 4),
+    pose: (p, k) => { if (p.knob) p.knob.rotation.y = -(clamp(num(p.props.volts, 9), 5, 28) - 16) * 0.18; },
+  },
+  solar: {
+    source: { volts: 5.5, short: 0.25 }, props: { light: 70 },
+    base: p => [['', 'pos', 'neg', 50, 5.5 * pct(p, 'light', 70) / 100]],
+    panel: (p, r, u) => u.slider('light', 'Light', '%', 0, 100, pct(p, 'light', 70)) + u.row('Output voltage', u.V(r.voltage)) + u.row('Current', u.I(r.current))
+      + note('A small solar panel makes up to <b>5.5 V</b> in bright light. Its voltage falls as it gets darker. It takes light in, so it is a source like a battery.'),
+    meter: (p, r, u) => (pct(p, 'light', 70) < 1 ? ['dark'] : [`${u.V(r.voltage)} · ${u.I(r.current)}`, 'on']),
+    burn: m => back(m.V('pos') - m.V('neg')) ?? over('volts', Math.abs(m.V('pos') - m.V('neg')), 9),
+  },
 
   // ---------------------------------------------------------------- passives and diodes
   trimpot: pot,
@@ -174,6 +201,41 @@ export const MORE = {
     panel: (p, r, u) => u.slider('level', 'Water level', '%', 0, 100, pct(p, 'level', 0)) + u.supply(r) + u.row('Output voltage', u.V(r.voltage))
       + note('The deeper its stripes stand in water, the higher the voltage on <b>SIG</b>. Read it with analogRead.'),
     meter: (p, r, u) => (r.powered ? [`${pct(p, 'level', 0)}% · ${u.V(r.voltage)}`, 'on'] : noPower),
+  },
+  rain: {
+    ...powered('vcc', 'gnd', 6.5), props: { rain: 0 }, needs: [['vcc'], ['gnd'], ['do', 'ao']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 2000, 0]],
+    live: (p, s) => { const w = pct(p, 'rain', 0); return s.on ? [['o', 'ao', 'gnd', 200, s.vcc * (1 - 0.92 * w / 100)], ['d', 'do', 'gnd', 200, w >= 50 ? 0.05 : s.vcc]] : []; },
+    next: (p, s, m) => supplyState(s, m, 3),
+    read: (p, r, m) => { r.powered = p.state.on; r.ao = m.v('ao'); r.do = m.v('do'); r.voltage = m.v('vcc'); },
+    panel: (p, r, u) => u.slider('rain', 'Rain', '%', 0, 100, pct(p, 'rain', 0)) + u.supply(r) + u.row('DO', !r.powered ? '-' : r.do < 1.5 ? 'LOW - raining' : 'HIGH - dry') + u.row('AO', u.V(r.ao))
+      + note('The plate has two interleaved metal combs. Water joining them makes its resistance fall, so <b>AO falls</b> from about VCC when dry to near 0 V in heavy rain. <b>DO</b> goes LOW when the rain passes the level set by the small screw.'),
+    meter: (p, r) => (!r.powered ? noPower : pct(p, 'rain', 0) >= 50 ? ['RAIN - DO LOW', 'on'] : pct(p, 'rain', 0) > 5 ? ['damp'] : ['dry']),
+  },
+  irreceiver: {
+    ...powered('vcc', 'gnd', 6), props: { signal: false }, flip: 'signal', needs: [['vcc'], ['gnd'], ['out']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 1e5, 0]],
+    live: (p, s) => (s.on ? [['o', 'out', 'gnd', 200, p.props.signal ? 0.05 : s.vcc]] : []),
+    next: (p, s, m) => supplyState(s, m, 2.5),
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.v('out'); r.signal = !!p.props.signal; },
+    panel: (p, r, u) => u.toggle('signal', 'Remote signal', 'Receiving', 'Idle') + u.supply(r) + u.row('OUT', !r.powered ? '-' : r.signal ? 'LOW' : 'HIGH') + u.row('Output voltage', u.V(r.voltage))
+      + note('A 38 kHz infrared receiver, like the one in a TV. Its <b>OUT</b> stays HIGH and goes LOW while it hears a remote. Here, click the part or use the button to simulate pressing a remote button.'),
+    meter: (p, r) => (!r.powered ? noPower : r.signal ? ['signal - LOW', 'on'] : ['idle - HIGH']),
+  },
+  adxl335: {
+    ...powered('vcc', 'gnd', 6), props: { ax: 0, ay: 0, az: 1 }, needs: [['vcc'], ['gnd'], ['x', 'y', 'z']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 1e5, 0]],
+    live: (p, s) => {
+      if (!s.on) return [];
+      const g = k => clamp(num(p.props[k], k === 'az' ? 1 : 0), -1, 1), out = gv => clamp(1.65 + 0.33 * gv, 0.05, 3.25);
+      return [['x', 'ax'], ['y', 'ay'], ['z', 'az']].map(([pin, prop]) => [pin, pin, 'gnd', 200, out(g(prop))]);
+    },
+    next: (p, s, m) => supplyState(s, m, 2.8),
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.v('vcc'); r.x = m.v('x'); r.y = m.v('y'); r.z = m.v('z'); },
+    panel: (p, r, u) => u.slider('ax', 'X acceleration', ' g', -1, 1, num(p.props.ax, 0), 0.05) + u.slider('ay', 'Y acceleration', ' g', -1, 1, num(p.props.ay, 0), 0.05) + u.slider('az', 'Z acceleration', ' g', -1, 1, num(p.props.az, 1), 0.05) + u.supply(r)
+      + u.row('X output', u.V(r.x)) + u.row('Y output', u.V(r.y)) + u.row('Z output', u.V(r.z))
+      + note('Three analog outputs, one for each axis. At 0 g each sits at about 1.65 V and moves about 0.33 V for every g. Flat on the table, Z reads +1 g. Put the GY-61 on a 3.3 V Arduino and use analogRead.'),
+    meter: (p, r) => (r.powered ? [`X ${num(p.props.ax, 0).toFixed(1)} Y ${num(p.props.ay, 0).toFixed(1)} Z ${num(p.props.az, 1).toFixed(1)} g`, 'on'] : noPower),
   },
 
   // ---------------------------------------------------------------- switches

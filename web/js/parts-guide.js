@@ -143,6 +143,11 @@ export const PART_ABOUT = {
   pump: 'A small motor that pumps water. Good for watering plants by itself.',
   voltmeter: 'Shows the voltage between its two wires on a screen.',
   ammeter: 'Shows how much current flows through it on a screen.',
+  solar: 'Turns light into electricity. A small panel makes up to 5.5 V when bright, and less in shade. Used for solar projects and charging batteries.',
+  boost: 'Steps a low direct voltage up to a higher one. A 3.7 V battery can give 5 V or 9 V. It cannot lower a voltage; use a buck converter for that.',
+  rain: 'Notices water on its metal comb. Its analog output falls as the plate gets wetter, and its digital output goes LOW when rain passes the level you set.',
+  irreceiver: 'Receives the infrared pulses from a remote control and turns them into a clean signal on its output. The output rests HIGH and pulses LOW.',
+  adxl335: 'Measures acceleration and tilt on three axes and gives an analog voltage for each. Used in robots, tilt alarms and motion projects.',
 };
 
 /** how to wire it and work it in the editor */
@@ -276,4 +281,9 @@ export const PART_USE = {
   pump: 'Wire red to + and black to −. From a board, switch it with a transistor or a relay.',
   voltmeter: 'Wire it across the part you want to measure: red on the + side and black on the − side.',
   ammeter: 'Open the circuit at one place and put it in the gap, so the current goes in at red and out at black. Never put it straight across a battery.',
+  solar: 'Wire red to + and black to - like a battery. Put it in bright light with the cells facing the sun. It gives up to 5.5 V and can light an LED with a resistor. Do not connect it backwards to a battery.',
+  boost: 'Wire the lower supply to IN+ and IN- and your load to OUT+ and OUT-. Click it and set the output voltage higher than the input; the input must be 2 to 24 V. The two - pins are joined on the module.',
+  rain: 'Wire VCC to 5 V, GND to GND, AO to an analog pin and DO to a digital pin. Click it and slide the Rain value, or put the plate where it gets wet. AO falls as rain rises; DO goes LOW at about half.',
+  irreceiver: 'With the dark round lens facing you, the legs are OUT, GND and VCC. Wire VCC to 5 V and GND to GND; connect OUT to a board pin. Click it to simulate a remote button press, which pulls OUT LOW.',
+  adxl335: 'Wire VCC to 5 V, GND to GND, and X, Y and Z to analog pins A0, A1 and A2. Leave ST empty. Click it and move the three sliders, or tilt the board in a real build.',
 };

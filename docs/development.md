@@ -93,6 +93,8 @@ If a pin moved, start the app and run `node tools/gallery/geom.mjs`, then `node 
 
 Do not run the older `build_parts.py`, `build_catalog_upgrade.py` or `build_more_parts*.py` for this: they write their old models over the current ones. `build_parts.py` is kept because it is the script that wrote `web/assets/models/parts.json` (where every breadboard hole is and which holes are connected).
 
+The style, the steps and the facts for every part are in [How to make each part](making-parts.md).
+
 Units: 1 Blender unit = 2.54 mm, the spacing between breadboard holes. That's why the legs always line up with the holes. Every pin is an empty with a `pin` property, and moving parts (switch slider, DIP levers, button plunger, knob, motor rotor, servo horn) are empties with a `role` property — the app finds them by name.
 
 ## Project layout

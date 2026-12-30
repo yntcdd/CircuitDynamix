@@ -129,6 +129,11 @@ export const INFO = {
   pump: { name: 'Water Pump', spec: 'DC 3 to 6 V' },
   voltmeter: { name: 'Digital Voltmeter', spec: 'Shows volts · 2 wires' },
   ammeter: { name: 'Digital Ammeter', spec: 'Shows amps · 2 wires' },
+  adxl335: { name: 'ADXL335 Accelerometer', spec: 'GY-61 3-axis analog · X, Y and Z outputs' },
+  rain: { name: 'Rain Sensor', spec: 'FC-37 raindrop module · analog + digital' },
+  irreceiver: { name: 'IR Receiver', spec: 'VS1838B 38 kHz remote receiver' },
+  boost: { name: 'Boost Converter', spec: 'MT3608 · steps a low voltage up' },
+  solar: { name: 'Solar Panel', spec: '5 V mini panel · light slider' },
 };
 
 // the Components panel, grouped and ordered like a real parts catalogue
@@ -137,12 +142,12 @@ export const PART_GROUPS = [
   ['Breadboards', ['breadboard', 'halfboard', 'miniboard', 'solderboard', 'perfboard', 'protoboard', 'bbps', 'wire', 'cable']],
   ['Passives', ['resistor', 'pot', 'trimpot', 'slidepot', 'capacitor', 'ceramic', 'inductor', 'transformer', 'crystal']],
   ['Diodes, LEDs & fuses', ['led', 'rgbled', 'bargraph', 'bulb', 'irled', 'photodiode', 'diode', 'zener', 'schottky', 'bridge', 'fuse']],
-  ['Sensors', ['ldr', 'thermistor', 'tmp36', 'pir', 'hcsr501', 'ir', 'sound', 'soil', 'water', 'hall', 'mq2', 'flame', 'hcsr04', 'dht11', 'dht22', 'ds18b20', 'flex', 'fsr', 'bmp280', 'rotaryencoder', 'joystick', 'rfid']],
+  ['Sensors', ['ldr', 'thermistor', 'tmp36', 'pir', 'hcsr501', 'ir', 'irreceiver', 'sound', 'soil', 'water', 'rain', 'hall', 'mq2', 'flame', 'hcsr04', 'dht11', 'dht22', 'ds18b20', 'flex', 'fsr', 'bmp280', 'adxl335', 'rotaryencoder', 'joystick', 'rfid']],
   ['Transistors', ['npn', 'pnp', 'tip120', 'mosfet', 'optocoupler']],
   ['Logic & analog ICs', ['timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'shift595', 'counter4017', 'l293d', 'uln2003', 'lm358']],
   ['Displays', ['sevenseg', 'seg4', 'matrix8x8', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'voltmeter', 'ammeter']],
   ['Switches & inputs', ['switch', 'toggle', 'rotary', 'dipswitch', 'dipswitch8', 'pushbutton', 'limit', 'tilt', 'reed', 'captouch', 'keypad44']],
   ['Motors & outputs', ['motor', 'servo', 'stepper', 'bldc', 'vibmotor', 'solenoid', 'fan', 'pump', 'buzzer', 'abuzzer', 'speaker', 'relay', 'neopixel', 'l298n']],
-  ['Power', ['battery', 'aabattery', 'aa4', 'coincell', 'lipo', 'usbpower', 'supply', 'isource', 'bbps', 'barreljack', 'regulator', 'lm317', 'buck']],
+  ['Power', ['battery', 'aabattery', 'aa4', 'coincell', 'lipo', 'solar', 'usbpower', 'supply', 'isource', 'bbps', 'barreljack', 'regulator', 'lm317', 'buck', 'boost']],
   ['Communication & storage', ['hc05', 'nrf24', 'ds3231', 'microsd']],
 ];

@@ -82,6 +82,7 @@ To read diagrams from pictures, also run `pip install opencv-python-headless pil
 
 - [Using CircuitForge 3D](docs/guide.md): controls, wiring, Arduino code, sharing, every common part and how each one is simulated
 - [Running and changing it](docs/development.md): requirements, Firebase and Cloud Run setup, rebuilding the 3D models, project layout, troubleshooting
+- [How to make each part](docs/making-parts.md): modeling style, pinouts, and a reference for every part
 
 Built with [three.js](https://threejs.org), Blender, Python and Firebase.
 

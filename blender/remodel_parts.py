@@ -64,6 +64,7 @@ M = {
     "lens_rgb": material("RGB_Epoxy", (0.86, 0.87, 0.9), 0, 0.08, 0.75), "neo": material("NeoPixel_LED", (0.92, 0.92, 0.88), 0, 0.25),
     "lens_ir": material("IR_Epoxy", (0.16, 0.12, 0.3), 0, 0.08, 0.8), "lens_pd": material("PD_Epoxy", (0.015, 0.02, 0.05), 0, 0.1, 0.94),
     "rbody": material("Resistor_Body", (0.68, 0.5, 0.3), 0, 0.42),
+    "cell": material("Solar_Cell", (0.018, 0.05, 0.17), 0.15, 0.15),
 }
 for i, c in enumerate(((0.7, 0.2, 0.01), (0.7, 0.2, 0.01), (0.14, 0.05, 0.015), (0.7, 0.45, 0.1))):
     M[f"band{i + 1}"] = material(f"Band{i + 1}", c, 0, 0.4)
@@ -1822,6 +1823,102 @@ def panel_meter(k):
     screen(p, 6.4, 4.0, y + 0.3, z1 + 0.012)
     p.add(M["ink"], text("V" if k == "voltmeter" else "A", 0.62, 3.72 - 0.52, y - 2.0, z1 + 0.01), text("DC VOLTMETER" if k == "voltmeter" else "DC AMMETER", 0.42, -0.6, y - 2.0, z1 + 0.01))
     lead_pair(p, y - 2.85, 1.0, "red", "black", 0.8)
+    return p
+
+
+# ------------------------------------------------------------------ newer sensors and power modules
+@builds("adxl335")
+def adxl335(k):
+    return module(k)
+
+
+@builds("boost")
+def boost(k):
+    p = module(k)
+    z = ZT
+    # shielded power inductor marked 4R7
+    ix, iy = -1.5, 1.25
+    p.add(M["epoxy"], box(2.15, 2.1, 1.32, ix, iy, z + 0.68, 0.2, 2))
+    p.add(M["slot"], lathe([(0.82, z + 1.335), (0, z + 1.335)], ix, iy, 0, seg=32))
+    p.add(M["ink"], text("4R7", 0.44, ix, iy, z + 1.342))
+    # SS34 Schottky diode
+    dx, dy = 1.05, 1.9
+    p.add(M["epoxy"], box(1.05, 0.72, 0.5, dx, dy, z + 0.27, 0.05, 1))
+    p.add(M["nickel"], box(0.16, 0.74, 0.52, dx - 0.42, dy, z + 0.27, 0.02, 1))
+    p.add(M["laser"], text("SS34", 0.2, dx + 0.14, dy, z + 0.524, wide=0.52))
+    # MT3608 in a tiny SOT23-6 package
+    cx, cy = 0.25, 0.72
+    p.add(M["epoxy"], box(0.72, 0.62, 0.36, cx, cy, z + 0.2, 0.04, 1))
+    p.add(M["tin"], *[box(0.1, 0.16, 0.05, cx + a, cy + b * 0.39, z + 0.035) for a in off(3, 0.24) for b in (-1, 1)])
+    p.add(M["laser"], text("MT3608", 0.22, cx, cy, z + 0.386, wide=0.64))
+    # multiturn trimmer for the output voltage
+    tx, ty = 3.0, 1.05
+    p.add(M["blue"], box(1.6, 0.66, 0.52, tx, ty, z + 0.27, 0.05, 1))
+    kn = p.node("Boost_Screw", (tx + 0.35, ty, z + 0.72), role="knob")
+    p.add(M["brass"], cyl(0.27, 0.2, tx + 0.35, ty, z + 0.53, seg=24, b=0.03), on=kn)
+    p.add(M["slot"], box(0.38, 0.07, 0.01, tx + 0.35, ty, z + 0.732), box(0.07, 0.2, 0.01, tx + 0.35, ty, z + 0.732), on=kn)
+    p.add(M["ink"], text("W103", 0.2, tx - 0.42, ty, z + 0.532, wide=0.5))
+    return p
+
+
+@builds("rain")
+def rain(k):
+    p = module(k)
+    z = ZT
+    # the separate rain-sensing plate, in front of the comparator board
+    py, pw, pd = -4.75, 4.2, 2.9
+    plate = material("Rain_Plate", (0.11, 0.075, 0.04), 0.15, 0.45)
+    p.add(plate, slab(pw, pd, z - 0.18, z - 0.005, 0, py, 0.05, 1))
+    # interleaved nickel tracks: two combs joined to the two wires
+    tracks = [box(0.16, 2.46, 0.018, s * 1.85, py, z + 0.004) for s in (-1, 1)]
+    for i in range(7):
+        fy = py + (i - 3) * 0.34
+        tracks.append(box(3.3, 0.15, 0.018, -0.2 if i % 2 == 0 else 0.2, fy, z + 0.004, 0.04, 1))
+    p.add(M["nickel"], *tracks)
+    # two leads from the board's front pads to the back corners of the plate
+    for s, mat in ((-1, "black"), (1, "red")):
+        path = curve([(s * 0.9, -1.75, z + 0.05), (s * 1.15, -2.35, z + 0.55), (s * 1.75, -2.9, z + 0.4), (s * 1.85, py + 1.19, z + 0.04)], 7)
+        p.add(M[mat], tube(path, 0.085, 10, 0))
+        p.add(M["solder"], ball(0.12, s * 0.9, -1.75, z + 0.05, (1, 1, 0.5), 10), ball(0.12, s * 1.85, py + 1.19, z + 0.04, (1, 1, 0.5), 10))
+    return p
+
+
+@builds("irreceiver")
+def irreceiver(k):
+    p = part(k)
+    bx, by, zc = 0.0, 0.38, 2.72
+    p.add(M["black"], box(2.42, 1.68, 2.72, bx, by, zc, 0.22, 3), box(2.5, 1.76, 0.2, bx, by, 1.28, 0.08, 2))
+    # dark IR-transparent window: a shallow dome facing forward
+    p.add(M["lens_pd"], move(lathe([(0, 0), (0.74, 0), (0.78, 0.05), (0.78, 0.1), (0.7, 0.17), (0.55, 0.34), (0.34, 0.46), (0, 0.52)], seg=32),
+                            (0, by - 0.82, zc + 0.05), rx=90))
+    p.add(M["black"], move(lathe([(0.88, 0), (0.88, 0.08), (0.78, 0.08), (0.78, 0)], seg=32, close=False), (0, by - 0.83, zc + 0.05), rx=90))
+    p.add(M["laser"], text("1838", 0.3, 0, by - 0.848, 3.83, "front"))
+    p.add(M["tin"], *[tube([(x, 0.72, 1.28), (x, 0.72, 0.85), (x, 0.0, 0.5), (x, 0.0, 0.0)], 0.075, 10, 0.14) for x in (-1, 0, 1)])
+    return p
+
+
+@builds("solar")
+def solar(k):
+    p = part(k)
+    W, H = 9.6, 10.8
+    p.at = Matrix.Translation((0, 2.4, 5.205)) @ Matrix.Rotation(math.radians(64), 4, "X")
+    # black backing and white backsheet
+    p.add(M["black"], box(W + 0.62, H + 0.62, 0.24, 0, 0, -0.15, 0.12, 2))
+    p.add(M["white"], slab(W + 0.2, H + 0.2, -0.03, 0.025, 0, 0, 0.06, 2))
+    # silicon cells: three columns by four rows, each with two silver busbars
+    cols, rows, gap = 3, 4, 0.1
+    cw, ch = (W - 0.56 - gap * (cols - 1)) / cols, (H - 0.56 - gap * (rows - 1)) / rows
+    for c in range(cols):
+        for r in range(rows):
+            x, y = (c - (cols - 1) / 2) * (cw + gap), (r - (rows - 1) / 2) * (ch + gap)
+            p.add(M["cell"], slab(cw, ch, 0.03, 0.1, x, y, 0.06, 2))
+            p.add(M["nickel"], *[box(0.055, ch * 0.94, 0.012, x + s * cw * 0.23, y, 0.105) for s in (-1, 1)])
+    p.at = Matrix.Identity(4)
+    # small foot behind the pins and a rear brace
+    p.add(M["black"], box(3.4, 1.9, 0.16, 0, 1.05, 0.08, 0.07, 2), tube([(0, 1.85, 0.14), (0, 2.52, 4.8)], 0.12, 10, 0, flat=(0.42, 0.16)))
+    for s, mat in ((-1, "black"), (1, "red")):
+        p.add(M[mat], tube([(s * 0.8, 0.12, 0.38), (s * 0.96, 0.03, 0.28), (s * 1.0, 0.0, 0.18)], 0.085, 10, 0.12))
+        p.add(M["tin"], cyl(0.085, 0.18, s * 1.0, 0.0, 0.0, seg=10))
     return p
 
 

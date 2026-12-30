@@ -684,13 +684,26 @@ const darlington = { ...transistor('npn'), value: () => 'TIP120' };
 const named = (n, name) => { const s = chip(n), names = MORE[name].names, title = { optocoupler: 'PC817', uln2003: 'ULN2003', shift595: '74HC595', counter4017: 'CD4017' }[name]; return { ...s, value: () => title, labels: c => [...s.labels({ ...c, part: { props: {} } }).filter(l => l.text), { x: 0, y: 0, text: title, size: n === 4 ? 0.7 : 0.8 }], names }; };
 const barSym = { ...chip(20), value: () => 'BAR GRAPH', labels: c => [...chip(20).labels({ ...c, part: { props: {} } }).filter(l => l.text), { x: 0, y: 0, text: '10 LED', size: 0.8 }] };
 
+const solarSym = twoPin(
+  { neg: P(-3, 0), pos: P(3, 0) }, [-3, -2.4, 3, 1.8], 'SC',
+  p => `${p.props?.light ?? 70}% light`,
+  c => {
+    const k = ctxOf(c), s = ln(P(-3, 0), P(-1.2, 0), k.ink) + rc(-1.2, -0.85, 1.2, 0.85, k.ink)
+      + ln(P(-0.4, -0.85), P(-0.4, 0.85), k.ink) + ln(P(0.4, -0.85), P(0.4, 0.85), k.ink) + ln(P(1.2, 0), P(3, 0), k.ink);
+    const a1 = P(-2.4, -2.1), b1 = P(-1.3, -1.2), a2 = P(-1.4, -2.35), b2 = P(-0.3, -1.4);
+    return s + ln(a1, b1, k.ink) + arrowHead(a1, b1, 0.4, k.solid) + ln(a2, b2, k.ink) + arrowHead(a2, b2, 0.4, k.solid);
+  },
+);
+const irreceiverSym = sensorSym('IR 38k', 'U');
+
 export const SYMBOLS = {
   coincell: cells(1, '3 V'), lipo: cells(1, '3.7 V'), aa4: cells(4, '4xAA 6V'), trimpot: pot, slidepot: pot, bulb: lampSym, speaker: speakerSym,
   fan: round('M', 'M', 'fan'), pump: round('M', 'M', 'pump'), voltmeter: round('PV', 'V', null), ammeter: round('PA', 'A', null),
   flex: variable(() => 'flex', '∠'), fsr: variable(() => 'force', 'F'), tilt: contact(q => !q.tilted, 'tilt'), reed: contact(q => q.magnet, 'reed'), limit: limitSym,
   tip120: darlington, bargraph: barSym, optocoupler: named(4, 'optocoupler'), uln2003: named(16, 'uln2003'), shift595: named(16, 'shift595'), counter4017: named(16, 'counter4017'),
-  ...mod('buck', ['inp', 'inn', 'outp', 'outn'], 'BUCK'), ...mod('bridge', ['ac1', 'ac2', 'pos', 'neg'], 'BRIDGE'), ...mod('tmp36', ['vcc', 'gnd', 'out'], 'TMP36'), ...mod('dht22', ['vcc', 'gnd', 'out'], 'DHT22'),
+  ...mod('buck', ['inp', 'inn', 'outp', 'outn'], 'BUCK'), ...mod('boost', ['inp', 'inn', 'outp', 'outn'], 'BOOST'), ...mod('bridge', ['ac1', 'ac2', 'pos', 'neg'], 'BRIDGE'), ...mod('tmp36', ['vcc', 'gnd', 'out'], 'TMP36'), ...mod('dht22', ['vcc', 'gnd', 'out'], 'DHT22'),
   ...mod('flame', ['vcc', 'gnd', 'do', 'ao'], 'FLAME'), ...mod('water', ['vcc', 'gnd', 'out'], 'WATER'),
+  ...mod('rain', ['vcc', 'gnd', 'do', 'ao'], 'RAIN'), ...mod('adxl335', ['vcc', 'gnd', 'x', 'y', 'z', 'st'], 'ADXL335'), solar: solarSym, irreceiver: irreceiverSym,
   resistor, led, diode, capacitor, battery, supply, isource, buzzer, motor,
   switch: slideSwitch, pushbutton, pot, arduino,
   zener, schottky, fuse, ldr, thermistor, ceramic, inductor, mosfet,

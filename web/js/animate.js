@@ -42,11 +42,17 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   const listSizes = () => { pick.replaceChildren(...Object.entries(SIDES).map(([s, name]) => new Option(`${name} (${pixels(+s).join(' × ')})`, s, false, +s === side))); };
   listSizes();
   pick.onchange = () => { side = +pick.value; try { localStorage.setItem(KEEP_SIDE, side); } catch { /* private window */ } };
-  /** the largest picture of that shape above the buttons; a recording and a saved picture have the size that was chosen */
+  // how carefully a video and a saved picture are drawn, whatever the screen is set to
+  const KEEP_LEVEL = 'circuitforge.videoGraphics', pickLevel = $('animate-graphics');
+  let level = 'high';
+  try { const kept = localStorage.getItem(KEEP_LEVEL); if ([...pickLevel.options].some(o => o.value === kept)) level = kept; } catch { /* private window */ }
+  pickLevel.value = level;
+  pickLevel.onchange = () => { level = pickLevel.value; try { localStorage.setItem(KEEP_LEVEL, level); } catch { /* private window */ } };
+  /** the largest picture of that shape above the buttons; a recording and a saved picture have the size and the graphics that were chosen */
   function size() {
     const aspect = SHAPES[shape], small = window.innerWidth <= 560, room = bar.offsetHeight + (small ? 32 : 52);
     const h = Math.max(120, Math.min(window.innerHeight - room, (window.innerWidth - (small ? 0 : 32)) / aspect)), w = h * aspect;
-    return { w, h, ratio: rec || sharp ? (side + 0.01) / Math.min(w, h) : Math.min(window.devicePixelRatio, 2) };
+    return rec || sharp ? { w, h, ratio: (side + 0.01) / Math.min(w, h), level } : { w, h };
   }
   function setShape(s) {
     if (rec || s === shape) return;

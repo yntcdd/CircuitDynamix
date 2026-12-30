@@ -447,6 +447,31 @@ export const PINOUT = {
   pump: coil('The red lead. Wire it to +.', 'The black lead. Wire it to −, or to the transistor that switches the pump.'),
   voltmeter: coil('The red lead. Put it on the + side of what you measure.', 'The black lead. Put it on the − side of what you measure.'),
   ammeter: coil('The red lead. The current goes in here.', 'The black lead. The current comes out here.'),
+  solar: [pin('neg', '-', 'The black lead. It goes towards the - side of the circuit.'), pin('pos', '+', 'The red lead. It is the + output, making up to 5.5 V in bright light.')],
+  boost: [
+    pin('inp', 'IN+', 'Power in from the lower supply, 2 to 24 V.'),
+    pin('inn', 'IN-', 'The - side of the input supply. Joined to OUT- on the module.'),
+    pin('outn', 'OUT-', 'The - side of the higher output. Joined to IN- on the module.'),
+    pin('outp', 'OUT+', 'The + output. Set it higher than the input with the small screw.'),
+  ],
+  rain: [
+    pin('vcc', 'VCC', V5), pin('gnd', 'GND', GND),
+    pin('do', 'DO', 'Digital output. HIGH when the plate is dry, and LOW when rain passes the level you set.'),
+    pin('ao', 'AO', 'Analog output. About VCC when dry and lower as the plate gets wetter.'),
+  ],
+  irreceiver: [
+    pin('out', 'OUT', 'Signal output. It rests HIGH and goes LOW while a 38 kHz infrared signal is received.'),
+    pin('gnd', 'GND', GND),
+    pin('vcc', 'VCC', 'Power in, 2.7 to 5.5 V. Connect it to 5 V.'),
+  ],
+  adxl335: [
+    pin('vcc', 'VCC', V35),
+    pin('x', 'X', 'Analog output for the X axis. About 1.65 V at 0 g, and about 0.33 V higher for each extra g.'),
+    pin('y', 'Y', 'Analog output for the Y axis. About 1.65 V at 0 g, and about 0.33 V higher for each extra g.'),
+    pin('z', 'Z', 'Analog output for the Z axis. About 1.65 V at 0 g and about 1.98 V when lying flat, facing up.'),
+    pin('gnd', 'GND', GND),
+    pin('st', 'ST', 'Self-test. Leave it empty for normal use.'),
+  ],
 };
 PINOUT.halfboard = PINOUT.breadboard;
 PINOUT.miniboard = PINOUT.breadboard.slice(2);
@@ -481,12 +506,16 @@ export const PIN_NOTE = {
 };
 for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'optocoupler', 'uln2003', 'shift595', 'counter4017']) PIN_NOTE[t] = CHIP;
 for (const t of ['hcsr04', 'lcd1602', 'lcd2004', 'seg4', 'matrix8x8', 'keypad44', 'bbps', 'rotary', 'servo', 'stepper']) PIN_NOTE[t] = FRONT;
-for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'dht22', 'mq2', 'rotaryencoder', 'joystick', 'rfid', 'oled096', 'oled130', 'captouch', 'relay', 'neopixel', 'hc05', 'ds3231', 'microsd', 'flame', 'water', 'buck']) PIN_NOTE[t] = VARIES;
+for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'dht22', 'mq2', 'rotaryencoder', 'joystick', 'rfid', 'oled096', 'oled130', 'captouch', 'relay', 'neopixel', 'hc05', 'ds3231', 'microsd', 'flame', 'water', 'buck', 'rain']) PIN_NOTE[t] = VARIES;
 for (const t of ['tft24', 'tft35', 'nokia5110', 'epaper']) PIN_NOTE[t] = SCREEN;
 PIN_NOTE.bmp280 = 'Left to right, seen from the front. The order differs between modules. Boards with six pins also have CSB and SDO, which choose between I²C and SPI and set the address.';
 PIN_NOTE.nrf24 = 'These pins are in one row here. A real module has two rows of four, so follow the pinout of yours.';
 PIN_NOTE.rgbled = 'Left to right, seen from the front. The longest leg is always the common one. The order of the colours differs between makers, so test each leg with a resistor.';
 PIN_NOTE.l298n = 'Left to right, seen from the front. Real modules are laid out in another way and also have a +5 V terminal for the logic. A jumper on the board decides if it gives 5 V or needs it.';
+PIN_NOTE.solar = 'Two leads at the bottom: the black lead is - and the red lead is +.';
+PIN_NOTE.boost = 'IN+ and IN- are on the input side, and OUT- and OUT+ are on the output side. The two - pads are joined on the board.';
+PIN_NOTE.irreceiver = 'Hold it with the dark round lens facing you and the legs pointing down. Left to right: OUT, GND, VCC. Some other IR receivers use a different order, so check yours.';
+PIN_NOTE.adxl335 = 'Left to right, seen from the front: VCC, X, Y, Z, GND, ST. Other GY-61 boards order the pins differently, so follow the letters printed on yours.';
 
 /** parts whose pins have numbers; on the others the number is left out */
 export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8', 'optocoupler', 'uln2003', 'shift595', 'counter4017', 'bargraph']);

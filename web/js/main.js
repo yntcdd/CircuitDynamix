@@ -145,8 +145,19 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // =================================================================== renderer / scene
 const host = document.getElementById('viewport');
+// how much work goes into the picture: pixels, smooth edges, sharp shadows and the glow around lights
+const GRAPHICS = {
+  low: { ratio: 1, samples: 2, shadow: 1024, glow: false },
+  medium: { ratio: 1.5, samples: 4, shadow: 2048, glow: true },
+  high: { ratio: 2, samples: 4, shadow: 4096, glow: true },
+};
+const GRAPHICS_KEY = 'circuitforge3d.graphics';
+let graphics = 'low';
+try { const kept = localStorage.getItem(GRAPHICS_KEY); if (Object.hasOwn(GRAPHICS, kept)) graphics = kept; } catch { /* private window */ }
+if (EMBED_ANY) graphics = 'high';        // the home page and the gallery pictures have no setting
+const screenRatio = () => (SNAPSHOT_MODE ? 1 : Math.min(window.devicePixelRatio, GRAPHICS[graphics].ratio));
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SNAPSHOT_MODE });
-renderer.setPixelRatio(SNAPSHOT_MODE ? 1 : Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(screenRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
@@ -201,7 +212,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.4);
 sun.position.set(30, 60, 35);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.setScalar(GRAPHICS[graphics].shadow);
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 5, far: 200 });
 sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0.03;
@@ -274,9 +285,10 @@ scene.add(stageFloor);
 // post-processing: gentle bloom so lit LEDs glow
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(
   window.innerWidth * renderer.getPixelRatio(), window.innerHeight * renderer.getPixelRatio(),
-  { type: THREE.HalfFloatType, samples: 4 }));
+  { type: THREE.HalfFloatType, samples: GRAPHICS[graphics].samples }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.0, 0.35, 1.6);
+bloom.enabled = GRAPHICS[graphics].glow;
 composer.addPass(bloom);
 const output = new OutputPass();
 if (WOOD) {      // whiteOut: anything within a shade of white becomes white
@@ -286,10 +298,22 @@ if (WOOD) {      // whiteOut: anything within a shade of white becomes white
 }
 composer.addPass(output);
 
-const PIXELS = renderer.getPixelRatio();
+let drawnWith = graphics;
+/** draw with another level from now on; a video or a saved picture has a level of its own */
+function useGraphics(level) {
+  if (level === drawnWith) return;
+  drawnWith = level;
+  const g = GRAPHICS[level];
+  for (const target of [composer.renderTarget1, composer.renderTarget2]) { target.samples = g.samples; target.dispose(); }
+  sun.shadow.mapSize.setScalar(g.shadow);
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;                 // made again in the new size
+  bloom.enabled = g.glow;
+}
 /** the picture fills the window; on the Animate screen it has the shape of the video */
 function resizeView() {
-  const { w, h, ratio } = stage?.on ? stage.size() : { w: window.innerWidth, h: window.innerHeight, ratio: PIXELS };
+  const { w, h, ratio = screenRatio(), level = graphics } = stage?.on ? stage.size() : { w: window.innerWidth, h: window.innerHeight };
+  useGraphics(level);
   if (stage?.on) fitView(true);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -5837,6 +5861,15 @@ function applyDark() {
 }
 document.getElementById('btn-dark').onclick = () => { dark = !dark; applyDark(); schematic?.render(); };
 applyDark();
+
+// Graphics selector
+const graphicsSelect = document.getElementById('graphics-select');
+graphicsSelect.value = graphics;
+graphicsSelect.addEventListener('change', () => {
+  graphics = graphicsSelect.value;
+  try { localStorage.setItem(GRAPHICS_KEY, graphics); } catch { /* private window */ }
+  resizeView();
+});
 
 // Theme selector
 const THEME_KEY = 'circuitforge3d.theme';

@@ -467,14 +467,14 @@ body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transf
 #animate-bar { position: fixed; z-index: 30; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px); padding: 10px; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; box-shadow: 0 8px 24px rgba(23, 25, 27, .16); }
 #animate-bar[hidden] { display: none; }
 #animate-bar button { height: 42px; padding: 0 16px; font: 600 14px/1 inherit; font-family: inherit; color: #17191b; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; cursor: pointer; }
-#animate-size { height: 42px; padding: 0 10px; font: 600 14px/1 var(--body); color: #17191b; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; cursor: pointer; }
+#animate-size, #animate-graphics { height: 42px; padding: 0 10px; font: 600 14px/1 var(--body); color: #17191b; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; cursor: pointer; }
 #animate-bar button:hover { background: #eceeed; }
 #animate-bar #animate-video { background: #ffc928; border-color: #ffc928; }
 #animate-bar #animate-video:hover { background: #f2ba0f; }
-#animate-bar.recording #animate-shape, #animate-bar.recording #animate-size, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-picture { display: none; }
+#animate-bar.recording #animate-shape, #animate-bar.recording #animate-size, #animate-bar.recording #animate-graphics, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-picture { display: none; }
 #animate-note { padding: 0 8px; font-size: 14px; color: #17191b; font-variant-numeric: tabular-nums; }
 #animate-note:empty { display: none; }
-@media (max-width: 560px) { body.animating #viewport canvas { top: 0; } #animate-shape, #animate-size { flex: 1 1 100%; } #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
+@media (max-width: 560px) { body.animating #viewport canvas { top: 0; } #animate-shape { flex: 1 1 100%; } #animate-size, #animate-graphics { flex: 1 1 40%; min-width: 0; } #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
 /* the way out of the 2D and schematic views, always in sight */
 #btn-back3d { position: fixed; z-index: 6; top: calc(var(--topbar-h) + 14px); left: calc(var(--l) + 14px); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 12px; border: 0; border-radius: 5px; background: #17191b; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
 #btn-back3d:hover { background: #3a3f43; }
