@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECTS } from './projects.mjs';
-import { reordered } from '../../web/js/schematic/geom.js';
+import { reordered, hasHole, HALF_RAILS } from '../../web/js/schematic/geom.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE = process.env.APP ?? 'http://localhost:8000';
@@ -15,9 +15,9 @@ const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application
 const only = process.argv.slice(2);
 const list = PROJECTS.filter(p => !only.length || only.includes(p.id));
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const HOLES = JSON.parse(readFileSync(join(ROOT, 'web/assets/models/parts.json'), 'utf8')).breadboard.holes;
+const HOLES = JSON.parse(readFileSync(join(ROOT, 'web/assets/models/parts.json'), 'utf8')).breadboard.holes.concat(HALF_RAILS);
 const RED = '#e53935', DARK = '#222222', COLORS = ['#1e6fd9', '#2e9e44', '#ff7f00', '#f0b400', '#8e44ad', '#00acc1', '#e91e63', '#7cb342'];
-const COLS = { breadboard: [1, 60], halfboard: [16, 45], miniboard: [22, 39] };
+const COLS = { breadboard: [1, 60], halfboard: [16, 45], miniboard: [22, 38] };
 
 const open = [];
 class Page {
@@ -53,7 +53,7 @@ const turn = ([x, z], rot) => [[x, z], [z, -x], [-x, -z], [-z, x]][((rot % 4) + 
 function layOut(p, PINS) {
   const problems = [], parts = [], where = new Map(), ids = new Map();
   const [c1, c2] = COLS[p.base] ?? [0, 0];
-  const holes = HOLES.filter(h => { const c = +/\d+$/.exec(h.key)[0]; return c >= c1 && c <= c2 && (p.base !== 'miniboard' || Math.abs(h.z) < 6); });
+  const holes = HOLES.filter(h => p.base && hasHole(p.base, h.key, h));
   const at = (x, z) => holes.find(h => Math.abs(h.x - x) < 0.3 && Math.abs(h.z - z) < 0.3);
   const used = new Set();
   if (p.base) parts.push({ id: 1, type: p.base, x: 0, z: 0, rot: 0, props: {} });

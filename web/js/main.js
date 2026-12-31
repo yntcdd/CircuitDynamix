@@ -14,7 +14,7 @@ import { ledLight, ledHalo, ledPool, LED_GLOW } from './led-light.js';
 import { tooMuch, char } from './burn.js';
 import { cleanProps } from './clean-props.js';
 import { loosen, poseLoose, DETENT, ROTARY_AT, DIALS, dialOf } from './moving-parts.js';
-import { boardTexture, boardMeshes as breadboardMeshes, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, wireLegs, legHalf, RAIL_RED, RAIL_BLUE, legFits, legBend, legPoints, legGeometry } from './parts-look.js';
+import { boardTexture, boardMeshes as breadboardMeshes, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, wireLegs, legHalf, RAIL_RED, RAIL_BLUE, legFits, legBend, legPoints, legGeometry, LEADS, leadReach, leadCurve as leadRun, leadGeometry } from './parts-look.js';
 import { autobuild, SAMPLE_7SEG } from './autobuild.js';
 import { tidyWires } from './rewire.js';
 import { createSession } from './platform/session.js';
@@ -22,7 +22,7 @@ import { createShell } from './platform/shell.js';
 import { readCircuitFile, cleanComments } from './platform/circuit.js';
 import { cornerPicker, findPage, looksLikePhoto, scan, toCanvas } from './photo-scan.js';
 import { createSchematicView } from './schematic/view.js';
-import { initGeom, oldSpots, reordered } from './schematic/geom.js';
+import { initGeom, oldSpots, reordered, hasHole, columnOn, HALF_RAILS, fixBoards } from './schematic/geom.js';
 import { startI18n, t } from './i18n.js';
 import { TUTORIALS } from './tutorials.js';
 import { PINOUT } from './pinouts.js';
@@ -33,6 +33,7 @@ import { Frame, WireFrame } from './frame.js';
 import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
 import { createDebug } from './debug.js';
+import { createProjectTutorial } from './project-tutorial.js';
 import { INFO, PART_GROUPS } from './parts-catalog.js';
 import { MORE, MORE_TYPES, MORE_SOURCES, MORE_CHIPS, CLOCKED, isPot, flips, presses, elementsOf, readerOf } from './more-parts.js';
 
@@ -328,10 +329,13 @@ window.addEventListener('resize', resizeView);
 // the parts list and the code editor are docked over the sides, so slide the picture into the space between them
 let viewShift = 0;
 let debug = null;                 // the Debug panel, made once everything it needs exists
+let ownTutorial = null;           // the tutorial people write about their own circuit, made once everything it needs exists
+let guide = null;                 // the guided build that is running, see "guided tutorials" below
 let stage = null;                 // the Animate screen, made once everything it needs exists
 const codeInset = () => (!stage?.on && document.body.classList.contains('code-open') && window.innerWidth > 760
   ? document.getElementById('code-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('debug-open') && window.innerWidth > 760 ? document.getElementById('debug-panel').offsetWidth
+  : !stage?.on && document.body.classList.contains('tutor-open') && window.innerWidth > 760 ? document.getElementById('tutor-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('group-open') && window.innerWidth > 760 ? document.getElementById('group-panel').offsetWidth : 0);
 const partsInset = () => (EMBED_ANY || stage?.on || window.innerWidth <= 760 ? 0
   : (document.body.classList.contains('palette-closed') ? 0 : document.getElementById('palette').offsetWidth) + (document.getElementById('project-panel')?.offsetWidth ?? 0));
@@ -595,9 +599,7 @@ const holesForBoardCache = new Map();
 function holesForBoard(board) {
   const t = board.type ?? 'breadboard';
   if (!holesForBoardCache.has(t)) {
-    const hs = t === 'miniboard' ? layout.holes.filter(h => Math.abs(h.x) <= 8.5 + 1e-6 && Math.abs(h.z) < 6)
-      : t === 'halfboard' ? layout.holes.filter(h => Math.abs(h.x) <= 14.5 + 1e-6)
-      : layout.holes;
+    const hs = [...holeByKey.values()].filter(h => hasHole(t, h.key, h));
     holesForBoardCache.set(t, { list: hs, keys: new Set(hs.map(h => h.key)) });
   }
   return holesForBoardCache.get(t).list;
@@ -789,6 +791,74 @@ function legMiddle(part, pin) {
   return new THREE.Vector3(...legHalf(leg, at.x, at.z));
 }
 
+// ---- the two leads of a 9 V battery: the tip of each can be put anywhere its wire reaches
+/** where the tip of a lead is, in the battery's own space */
+const leadAt = (part, pin) => { const t = part.props.tips?.[pin]; return t ? [t.x, t.y, t.z] : LEADS[pin].tip; };
+/** circuit files come from other people: only keep tips that the wire reaches */
+function cleanLeads(part) {
+  const raw = part.props.tips, tips = {};
+  delete part.props.tips;
+  for (const pin of Object.keys(LEADS)) {
+    const t = raw?.[pin]; if (!t || ![t.x, t.y, t.z].every(Number.isFinite)) continue;
+    const [x, y, z] = leadReach(LEADS[pin], [t.x, t.y, t.z]); tips[pin] = { x, y, z };
+  }
+  if (Object.keys(tips).length) part.props.tips = tips;
+  drawLeads(part);
+}
+/** draw the leads to where their tips are now, and put the pins there */
+function drawLeads(part) {
+  part.leadWay ??= {};
+  for (const [pin, mesh] of Object.entries(part.wiresOut)) {
+    const plugged = !!leadWire(part.id, pin), tip = leadAt(part, pin), look = plugged ? 'plugged in' : JSON.stringify(tip);
+    if (mesh.userData.look === look) continue;
+    mesh.visible = !plugged;                                      // the wire draws the lead as well then, all the way from the cap (see buildWire)
+    mesh.raycast = plugged ? () => {} : THREE.Mesh.prototype.raycast;
+    if (plugged) { mesh.userData.look = look; continue; }
+    const { curve, way } = leadRun(THREE, LEADS[pin], tip);
+    mesh.userData.look = look; part.leadWay[pin] = way;
+    if (mesh.userData.own) mesh.geometry.dispose();
+    mesh.userData.own = true;                                     // the first shape is shared by all batteries
+    mesh.geometry = leadGeometry(THREE, curve);
+    const node = part.pins[pin];
+    part.group.updateMatrixWorld(true);
+    node.position.copy(node.parent.worldToLocal(part.model.localToWorld(new THREE.Vector3(...tip))));
+  }
+  part.group.updateMatrixWorld(true);
+}
+/** the wire that a lead goes on as: the two are one piece, from the cap of the battery to the other end. A jumper cable has a plug, so it stays apart */
+function leadWire(id, pin) {
+  for (const w of wires.values()) if (!w.plugs) for (const ep of [w.a, w.b]) if (ep.kind === 'pin' && ep.part === id && ep.pin === pin) return w;
+  return null;
+}
+/** where a lead comes out of the cap, and the way it goes there */
+const leadRoot = (part, pin) => { part.group.updateMatrixWorld(true); return part.model.localToWorld(new THREE.Vector3(...LEADS[pin].root)); };
+const leadOut = part => new THREE.Vector3(0.22, 1, 0).normalize().applyQuaternion(part.model.quaternion).applyQuaternion(part.group.getWorldQuaternion(new THREE.Quaternion()));
+/** is this end of a wire a lead of the battery? */
+const isLead = (w, ep) => !!leadOfEnd(ep) && leadWire(ep.part, ep.pin) === w;
+/** a spot that stays put on the battery, whatever shape its lead has */
+const anchorOf = ep => (leadOfEnd(ep) ? leadRoot(parts.get(ep.part), ep.pin) : epWorld(ep));
+const startOf = (w, ep) => (isLead(w, ep) ? anchorOf(ep) : epWorld(ep));
+/** the pin of a lead that is plugged in is a spot along the wire, where it is taken hold of: its nearest bend, or else some way from the cap */
+function placeLeadPin(w, end) {
+  const { part: id, pin } = w[end], p = parts.get(id), node = p.pins[pin], first = end === 'a', j = w.joints.at(first ? 0 : -1);
+  const u = Math.min(11, w.length * 0.4) / Math.max(w.length, 1e-3), at = j ? new THREE.Vector3(j.x, j.y, j.z) : w.curve.getPointAt(first ? u : 1 - u);
+  const was = pinWorld(p, pin).clone();
+  p.leadWay[pin] = new THREE.Vector3(0, 1, 0).applyQuaternion(p.group.getWorldQuaternion(new THREE.Quaternion()).multiply(p.model.quaternion).invert());
+  node.position.copy(node.parent.worldToLocal(at.clone()));
+  p.group.updateMatrixWorld(true);
+  if (was.distanceTo(at) > 1e-3) for (const v of wires.values()) if (v !== w && [v.a, v.b].some(ep => ep.kind === 'pin' && ep.part === id && ep.pin === pin)) buildWire(v);
+}
+/** put the tip of a lead at a place in the world, or as close to it as it can get; it does not sink into the table */
+function setLead(part, pin, world) {
+  let low = 0.35;
+  for (const b of boards()) { const l = b.group.worldToLocal(world.clone()), box = templates[b.type].box; if (l.x > box.min.x - 0.3 && l.x < box.max.x + 0.3 && l.z > box.min.z - 0.3 && l.z < box.max.z + 0.3) low = layout.topY + 0.35; }      // nor into a breadboard
+  const at = part.model.worldToLocal(world.clone().setY(Math.max(low, world.y))), [x, y, z] = leadReach(LEADS[pin], at.toArray());
+  part.props.tips = { ...part.props.tips, [pin]: { x, y, z } };
+  drawLeads(part);
+}
+/** the 9 V battery and lead this end of a wire is on, or null */
+const leadOfEnd = ep => (ep?.kind === 'pin' && parts.get(ep.part)?.wiresOut?.[ep.pin] ? { partId: ep.part, pin: ep.pin, handle: 'lead' } : null);
+
 function createPart(type, opts = {}) {
   const id = opts.id ?? nextId++;
   nextId = Math.max(nextId, id + 1);
@@ -834,6 +904,7 @@ function createPart(type, opts = {}) {
     }
     if (o.userData.pin) part.pins[o.userData.pin] = o;
     if (o.userData.leg) (part.legs ??= {})[o.userData.leg] = o;
+    if (o.userData.lead) (part.wiresOut ??= {})[o.userData.lead] = o;
     if (o.userData.role === 'slider') { part.slider = o; part.sliderBaseX = o.position.x; }
     const lv = /^lever(\d+)$/.exec(o.userData.role ?? '');
     if (lv) { (part.levers ??= [])[+lv[1] - 1] = o; (part.leverBaseZ ??= [])[+lv[1] - 1] = o.position.z; }
@@ -864,6 +935,7 @@ function createPart(type, opts = {}) {
   }
 
   if (part.legs) cleanLegs(part);
+  if (part.wiresOut) cleanLeads(part);
   poseLoose(part, 1);
 
   // invisible, generous click targets on every pin / terminal
@@ -1384,7 +1456,10 @@ function epWorld(ep) {
   return pinWorld(parts.get(ep.part), ep.pin);
 }
 function epLabel(ep) {
-  if (ep.kind === 'hole') return holeByKey.get(ep.hole).label;
+  if (ep.kind === 'hole') {
+    const { label } = holeByKey.get(ep.hole), type = parts.get(ep.board)?.type;
+    return /^[a-j]\d/.test(ep.hole) && type !== 'breadboard' ? `${ep.hole[0]}${columnOn(type, ep.hole)}` : label;      // the number printed on the board
+  }
   const p = parts.get(ep.part);
   return `${partTitle(p)}: ${pinLabel(p, ep.pin)}`;
 }
@@ -1471,7 +1546,7 @@ function cableCurve(p0, p3, out0 = UP, out3 = UP, rise = 0) {
 /** which way a cable sets off from an end: straight up, or on along the leads of the 9 V battery */
 function wayOut(ep) {
   const p = ep.kind === 'pin' && parts.get(ep.part);
-  return p?.type === 'battery' ? new THREE.Vector3(0.96, 0.28, 0).applyQuaternion(p.model.quaternion).applyQuaternion(p.group.getWorldQuaternion(new THREE.Quaternion())) : UP;
+  return p?.type === 'battery' ? p.leadWay[ep.pin].clone().applyQuaternion(p.model.quaternion).applyQuaternion(p.group.getWorldQuaternion(new THREE.Quaternion())) : UP;
 }
 /** a jumper between two breadboard holes: down into each hole, then lying flat and straight
  *  just above the board, like a pre-bent jumper wire (not an arch) */
@@ -1540,16 +1615,21 @@ const LEAD_SHAPES = [1, 2.5, 4].flatMap(s => [[1, 1], [1.35, 0.8], [0.8, 1.35], 
 const LEAD_ROOM = 0.8;
 function leadCurve(ep, from, to, side, lean, high) {
   const h = THREE.MathUtils.clamp(1 + Math.hypot(to.x - from.x, to.z - from.z) * 0.16, 1.4, 12) * high;
-  return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(wayOut(ep), h).addScaledVector(side, lean), to.clone().addScaledVector(UP, h), to);
+  return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(leadOut(parts.get(ep.part)), Math.max(h, 4.5)).addScaledVector(side, lean), to.clone().addScaledVector(UP, h), to);
+}
+/** a wire with a battery lead at one end or at both, without bends */
+function flowCurve(p0, p3, out0, out3, lead0, lead3) {
+  const h = THREE.MathUtils.clamp(1 + Math.hypot(p3.x - p0.x, p3.z - p0.z) * 0.16, 1.4, 12), up = on => (on ? Math.max(h, 4.5) : h);
+  return new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(out0, up(lead0)), p3.clone().addScaledVector(out3, up(lead3)), p3);
 }
 /** the curve of a plain wire on a 9 V battery whose other lead is wired as well, or null */
 function batteryLead(w) {
-  const lead = v => (v.joints.length || v.plugs ? null : [[v.a, v.b], [v.b, v.a]].map(([ep, far]) => ({ w: v, ep, far })).find(l => l.ep.kind === 'pin' && parts.get(l.ep.part)?.type === 'battery' && l.far.part !== l.ep.part));
+  const lead = v => (v.joints.length || v.plugs ? null : [[v.a, v.b], [v.b, v.a]].map(([ep, far]) => ({ w: v, ep, far })).find(l => isLead(v, l.ep) && l.far.part !== l.ep.part));
   const mine = lead(w); if (!mine) return null;
   let other = null;
   for (const v of wires.values()) { const l = v !== w && lead(v); if (l && l.ep.part === mine.ep.part && l.ep.pin !== mine.ep.pin) { other = l; break; } }
   if (!other) return null;
-  const [pos, neg] = mine.ep.pin === 'pos' ? [mine, other] : [other, mine], ends = [pos, neg].map(l => [epWorld(l.ep).clone(), epWorld(l.far).clone()]);
+  const [pos, neg] = mine.ep.pin === 'pos' ? [mine, other] : [other, mine], ends = [pos, neg].map(l => [anchorOf(l.ep).clone(), startOf(l.w, l.far).clone()]);
   const p = parts.get(mine.ep.part), key = JSON.stringify([pos.w.id, neg.w.id, ...ends.flat().flatMap(v => [v.x, v.y, v.z].map(n => +n.toFixed(2)))]);
   const side = ends[0][0].clone().sub(ends[1][0]).setY(0).normalize(), draw = ([s, up, low]) => [leadCurve(pos.ep, ...ends[0], side, s, up), leadCurve(neg.ep, ...ends[1], side, -s, low)];
   if (p.leads?.key !== key) {
@@ -1558,7 +1638,8 @@ function batteryLead(w) {
     let best = -1, shape = LEAD_SHAPES[0];
     for (const [lean, up, low] of LEAD_SHAPES) {
       const s = swap ? [lean, low, up] : [lean, up, low];
-      const [a, b] = draw(s).map(c => c.getPoints(40)); let room = Infinity;
+      const [a, b] = draw(s).map(c => c.getPoints(40).slice(5));      // they leave the cap side by side
+      let room = Infinity;
       for (const u of a) for (const v of b) room = Math.min(room, u.distanceToSquared(v));
       if (room > best + 1e-4) { best = room; shape = s; }
       if (room >= LEAD_ROOM ** 2) break;
@@ -1618,7 +1699,7 @@ function smoothCurve(points, out0 = UP, out3 = UP) {
 }
 /** the world points a wire passes through: start, each route joint, end */
 function wireRoutePoints(w) {
-  return [epWorld(w.a), ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), epWorld(w.b)];
+  return [startOf(w, w.a), ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), startOf(w, w.b)];
 }
 /** where the faint "add joint" handles sit: one at the middle of every stretch between route points */
 function wireRouteMidpoints(w) {
@@ -1659,13 +1740,15 @@ function cableTube(a, b, joints) {
   return { tube, outs, q0, q3, rise };
 }
 function buildWire(w) {
-  const p0 = epWorld(w.a), p3 = epWorld(w.b), lead = batteryLead(w);
+  const on = [w.a, w.b].map(ep => isLead(w, ep)), flows = on[0] || on[1];
+  for (const [i, ep] of [w.a, w.b].entries()) if (on[i]) drawLeads(parts.get(ep.part));
+  const p0 = startOf(w, w.a).clone(), p3 = startOf(w, w.b).clone(), lead = batteryLead(w), outs = [w.a, w.b].map((ep, i) => (on[i] ? leadOut(parts.get(ep.part)) : wayOut(ep)));
   carryJoints(w, p0, p3);
   const flat = w.a.kind === 'hole' && w.b.kind === 'hole';
-  const routed = w.joints.length > 0, soft = routed && (w.soft || w.plugs), through = w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z));
-  if (soft) w.curve = smoothCurve([p0, ...through, p3], wayOut(w.a), wayOut(w.b));
+  const routed = w.joints.length > 0, soft = routed && (w.soft || w.plugs || flows), through = w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z));
+  if (soft) w.curve = smoothCurve([p0, ...through, p3], ...outs);
   else if (routed) w.curve = routedCurve([p0, ...w.joints.map(j => new THREE.Vector3(j.x, j.y, j.z)), p3], flat ? 0.5 : 1.2);      // a loose wire turns in a wider bend
-  else w.curve = lead?.curve ?? wireCurve(p0, p3, flat, w.a, w.b);
+  else w.curve = lead?.curve ?? (flows ? flowCurve(p0, p3, ...outs, ...on) : wireCurve(p0, p3, flat, w.a, w.b));
   let tube = w.curve;
   if (w.plugs) {            // the current still runs from hole to hole
     const { outs, q0, q3, ...soft } = cableTube(w.a, w.b, w.joints);
@@ -1679,12 +1762,14 @@ function buildWire(w) {
   w.mesh.geometry.dispose();
   const segs = routed ? Math.max(48, Math.min(360, Math.round(w.length * 4) + 32))
     : flat ? Math.max(32, Math.min(200, Math.round(w.length * 6) + 24)) : Math.max(24, Math.min(96, Math.round(w.length * 2)));
-  w.mesh.geometry = new THREE.TubeGeometry(tube, w.plugs ? Math.max(48, segs) : segs, w.plugs ? 0.25 : flat ? 0.15 : 0.2, w.plugs ? 12 : 8, false);
+  w.mesh.geometry = new THREE.TubeGeometry(tube, w.plugs ? Math.max(48, segs) : segs, w.plugs ? 0.25 : flat ? 0.15 : flows ? 0.24 : 0.2, w.plugs ? 12 : 8, false);
   w.ends[0].position.copy(p0);
   w.ends[1].position.copy(p3);
+  ['a', 'b'].forEach((k, i) => { if (on[i]) placeLeadPin(w, k); });
   if (lead && lead.other.leadKey !== lead.key) buildWire(lead.other);        // the other lead of the battery makes room
 }
 function updateAllWires() {
+  for (const p of parts.values()) if (p.wiresOut) drawLeads(p);
   for (const w of wires.values()) buildWire(w);
   refreshWireHandles();
 }
@@ -1693,6 +1778,10 @@ function removeWire(w) {
   w.mesh.geometry.dispose();
   w.mesh.material.dispose();
   wires.delete(w.id);
+  for (const ep of [w.a, w.b]) if (!w.plugs && leadOfEnd(ep)) {      // the lead hangs loose again, or goes on as another wire
+    drawLeads(parts.get(ep.part));
+    for (const v of wires.values()) if (sameEp(v.a, ep) || sameEp(v.b, ep)) buildWire(v);
+  }
   if (selected?.kind === 'wire' && selected.id === w.id) select(null);
   else if (inGroup('wire', w.id)) selectMany(group.filter(g => g.kind !== 'wire' || g.id !== w.id));
   else refreshWireHandles();
@@ -1735,6 +1824,7 @@ function refreshWireHandles() {
     handleMeshes.push(up);
   });
   for (const end of ['a', 'b']) {
+    if (isLead(w, w[end])) continue;                   // fixed in the cap of the battery
     const m = new THREE.Mesh(jointGeo, endMat);
     m.position.copy(epWorld(w[end]));
     m.renderOrder = 13;
@@ -1753,6 +1843,17 @@ function refreshWireHandles() {
 }
 /** an LED that is picked has a point at the tip of every leg to move it, and one halfway to bend it */
 function addLegHandles(p) {
+  if (p?.wiresOut && p !== placing) {                  // a battery has a point at the tip of each lead, with an arrow to lift it
+    for (const pin of Object.keys(p.wiresOut)) if (!leadWire(p.id, pin)) for (const handle of view === 'flat' ? ['lead'] : ['lead', 'leadlift']) {
+      const m = new THREE.Mesh(handle === 'lead' ? jointGeo : liftGeo, jointMat);
+      m.renderOrder = 13;
+      m.userData = { handle, partId: p.id, pin };
+      wireHandleGroup.add(m);
+      handleMeshes.push(m);
+    }
+    placeLeadHandles();
+    return;
+  }
   if (!p?.legs || p.tip || p === placing) return;
   p.group.updateMatrixWorld(true);
   for (const pin of Object.keys(p.legs)) {
@@ -1767,8 +1868,12 @@ function addLegHandles(p) {
     }
   }
 }
+function placeLeadHandles() {
+  for (const m of handleMeshes) if (m.userData.handle.startsWith('lead')) { m.position.copy(pinWorld(parts.get(m.userData.partId), m.userData.pin)); if (m.userData.handle === 'leadlift') m.position.y += LIFT_GAP * m.scale.x; }
+}
 /** zoomed out, the handles grow so they stay big enough to grab */
 function sizeWireHandles() {
+  placeLeadHandles();
   for (const m of handleMeshes) {
     const { handle, wireId, index } = m.userData;
     if (m.userData.pin) { m.scale.setScalar(0.62 * (view === 'flat' ? 1 : THREE.MathUtils.clamp(camera.position.distanceTo(m.position) / 55, 0.8, 1.25))); continue; }      // legs stand close together
@@ -1781,6 +1886,7 @@ function sizeWireHandles() {
 function handleHit() {
   if (!handleMeshes.length) return null;
   const hits = ray.intersectObjects(handleMeshes, false);
+  const tip = hits.findIndex(h => h.object.userData.handle === 'lead'); if (tip > 0) hits.unshift(hits[tip]);      // the arrow of one battery lead can stand in front of the other one
   return hits[0] ? { ...hits[0].object.userData, point: hits[0].point } : null;
 }
 function wireJointTip(handle, w, index) {
@@ -1821,6 +1927,7 @@ function showHighlight(board, hole) {
   let n = 0;
   for (const h of holesByGroup.get(hole.group)) {
     if (n >= HL_MAX) break;
+    if (!boardHasHole(board, h.key)) continue;
     tmpM.makeTranslation(h.x, layout.topY + 0.02, h.z).premultiply(board.group.matrixWorld);
     hl.setMatrixAt(n, tmpM);
     hl.setColorAt(n, h === hole ? C_HOLE : C_GROUP);
@@ -2076,7 +2183,7 @@ function drawDisplayCanvas(p, powered, r) {
 
 function boardNote(p) {
   const t = p.type;
-  if (t === 'miniboard') return `<p class="note">A <b>mini breadboard</b> has 170 holes: 17 columns of 5-hole strips (a–e and f–j) with a centre channel, and <b>no power rails</b>. Parts plug into it and snap to its holes exactly like the full-size board. Column numbers shown in tips follow the full-board numbering.</p>`;
+  if (t === 'miniboard') return `<p class="note">A <b>mini breadboard</b> has 170 holes: 17 columns of 5-hole strips (a–e and f–j) with a centre channel, and <b>no power rails</b>. Parts plug into it and snap to its holes exactly like the full-size board.</p>`;
   if (t === 'halfboard') return `<p class="note">A <b>half-size breadboard</b> has 400 holes: 30 columns of 5-hole strips plus shorter + and − power rails along the edges. Parts plug into it and snap to its holes exactly like the full-size board.</p>`;
   if (t === 'solderboard') return `<p class="note">A <b>solderable breadboard</b> has the same layout as a breadboard but strips are joined permanently with solder. Electrically it is a blank insulating board until you solder parts and wires to its pads.</p>`;
   if (t === 'perfboard') return `<p class="note">A <b>perfboard</b> is a grid of isolated copper pads. Each hole is independent, so you join them with solder bridges and wires. Shown here as a blank prototyping board.</p>`;
@@ -3504,7 +3611,7 @@ function clipOf(picked) {
     high: home || own.some(p => isBreadboardType(p.type)) ? layout.topY : 0,
     tool: only && !lines.length ? { color: only.color, kind: only.plugs ? 'cable' : 'wire' } : null,      // a wire on a part's own pin cannot shift along: draw one like it
     parts: own.map(p => { const at = worldPos(p); return { id: p.id, type: p.type, root: !ids.has(p.mount), x: at.x, z: at.z, spot: spotOf(p), like: { rot: p.rot, tip: p.tip, props: cloneProps(p.props) } }; }),
-    wires: lines.map(w => ({ a: { ...w.a }, b: { ...w.b }, at: [w.a, w.b].map(ep => epWorld(ep).clone()), color: w.color, plugs: w.plugs, soft: w.soft, joints: w.joints.map(j => ({ ...j })) })),
+    wires: lines.map(w => ({ a: { ...w.a }, b: { ...w.b }, at: [w.a, w.b].map(ep => anchorOf(ep).clone()), color: w.color, plugs: w.plugs, soft: w.soft, joints: w.joints.map(j => ({ ...j })) })),
   };
 }
 function copySelection() {
@@ -3675,7 +3782,7 @@ function copyBeside(picked) {
   };
   for (const w of lines) {
     const a = moved(w.a), b = moved(w.b); if (!a || !b || (sameEp(a, w.a) && sameEp(b, w.b))) continue;
-    const d = [[a, w.a], [b, w.b]].map(([n, o]) => epWorld(n).clone().sub(epWorld(o))), together = d[0].distanceTo(d[1]) < 0.05;
+    const d = [[a, w.a], [b, w.b]].map(([n, o]) => anchorOf(n).clone().sub(anchorOf(o))), together = d[0].distanceTo(d[1]) < 0.05;
     news.push(createWire(a, b, { color: w.color, plugs: w.plugs, soft: w.soft, joints: together ? w.joints.map(j => ({ x: j.x + d[0].x, y: j.y, z: j.z + d[0].z })) : [] }).id);
   }
   refreshPickLists();
@@ -3874,6 +3981,7 @@ function renderInspector() {
     } else if (p.type === 'battery') {
       html += row('Voltage', fmtV(r.voltage ?? 0)) + row('Current', fmtI(r.current ?? 0)) + row('Power', fmtW((r.voltage ?? 0) * (r.current ?? 0)));
       html += `<p class="note">Wire the battery's <b>−</b> and <b>+</b> to the breadboard's power rails.</p>`;
+      if (!readOnly) html += '<p class="note">Drag the red or the black lead to move it, or drop it on a hole to plug it in. Its <b>arrow</b> lifts it.</p>' + (p.props.tips ? '<div class="btns"><button type="button" data-act="resetleads">Put leads back</button></div>' : '');
     } else if (p.type === 'led') {
       html += row('Color', LED_COLORS[p.props.color].label) + `<div class="swatches">${Object.entries(LED_COLORS).map(([k, c]) =>
         `<div class="swatch ${k === p.props.color ? 'sel' : ''}" data-led="${k}" title="${c.label} · turns on at ${c.vf} V" style="background:${c.hex}"></div>`).join('')}</div>`;
@@ -4176,6 +4284,7 @@ inspectorEl.addEventListener('click', e => {
   if (t.dataset.dip !== undefined) toggleDip(p, +t.dataset.dip);
   if (t.dataset.act === 'rotate') { pushUndo(); rotatePart(p); runSim(); }
   if (t.dataset.act === 'resetlegs') resetLegs(p);
+  if (t.dataset.act === 'resetleads') { pushUndo(); delete p.props.tips; drawLeads(p); updateAllWires(); renderInspector(); save(); }
   if (t.dataset.act === 'tip') tipPart(p);
   if (t.dataset.act === 'flip') { pushUndo(); flipPart(p); runSim(); }
   if (t.dataset.act === 'delete') { pushUndo(); removePart(p); runSim(); }
@@ -4383,7 +4492,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     const card = document.createElement('div');
     card.className = 'part-card';
     card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=7" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
+    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=9" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
     const activate = () => pickFromList(type);
     card.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
@@ -4504,7 +4613,7 @@ function listMine(tokens = searchWords()) {
   const cables = [...wires.values()].filter(w => !groupDrag?.lines?.some(l => l.w === w && groupDrag.carried)).map(w => ({ kind: 'wire', id: w.id, color: w.color, name: 'Wire', no: ++k, spec: [epLabel(w.a), epLabel(w.b)] }));
   const match = l => { const hay = plain([l.name, t(l.name), l.no, ...l.spec, ...l.spec.map(s => t(s)), l.type ?? 'jumper'].join(' ')); return tokens.every(tok => hay.includes(tok)); }, show = lines.filter(match), wired = cables.filter(match);
   const html = [[show, 'Parts'], [wired, 'Wires']].filter(([l]) => l.length).map(([l, title]) => `<div class="part-group">${title} (${l.length})</div>` + l.map(i => `<button type="button" class="mine-row" data-kind="${i.kind}" data-id="${i.id}">${
-    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=7" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
+    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=9" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
   if (html !== mineLook) {
     const at = mineEl.contains(document.activeElement) ? document.activeElement.dataset : null, back = at && { ...at };
     mineLook = mineEl.innerHTML = html;
@@ -4615,6 +4724,7 @@ function finishPlacing() {
   runSim();
 }
 function cancelModes() {
+  ownTutorial?.choose(false);
   dropCarry();
   if (placing) {
     const p = placing;
@@ -4651,11 +4761,11 @@ function cursorPoint(exclude) {
   if (bh) return bh.point.clone();
   return ray.ray.intersectPlane(new THREE.Plane(UP, 0), new THREE.Vector3());
 }
-function pick(noWires = false) {
+function pick(noWires = false, skip = null) {              // skip: a part to look through
   const cand = [];
-  const ph = ray.intersectObjects(pinHits, false)[0];
+  const ph = ray.intersectObjects(skip == null ? pinHits : pinHits.filter(o => o.userData.pinRef.part !== skip), false)[0];
   if (ph) cand.push({ kind: 'pin', d: ph.distance - 1.5, ref: ph.object.userData.pinRef, point: ph.point });
-  const mh = ray.intersectObjects(partMeshes, false)[0];
+  const mh = ray.intersectObjects(skip == null ? partMeshes : partMeshes.filter(o => o.userData.partId !== skip), false)[0];
   if (mh) cand.push({ kind: 'part', d: mh.distance, id: mh.object.userData.partId, obj: mh.object, point: mh.point });
   const wh = noWires ? null : ray.intersectObjects(wireMeshes, false)[0];
   if (wh) cand.push({ kind: 'wire', d: wh.distance - 0.3, id: wh.object.userData.wireId, point: wh.point });
@@ -4725,9 +4835,9 @@ function startJointPointer(hh, e) {
   if (!w || !canEdit() || jointDrag) return;
   let index = hh.index;
   let inserted = false;
-  if (hh.handle === 'mid') {
+  if (hh.handle === 'mid' || hh.at) {
     if (w.joints.length >= 48) { toast('That wire has as many joints as it can take.'); return; }
-    const mid = wireRouteMidpoints(w).find(m => m.index === hh.index);
+    const mid = hh.at ? { pos: hh.at } : wireRouteMidpoints(w).find(m => m.index === hh.index);
     if (!mid) return;
     pushUndo();
     const j = cleanJoint({ x: mid.pos.x, y: Math.max(0.35, mid.pos.y), z: mid.pos.z });
@@ -4806,7 +4916,7 @@ function wireEndAt(hit) {
   if (!hit || wiringFrom || wireTool || readOnly || simMode || view === '2d') return null;
   if (hit.kind === 'wire') {
     const w = wires.get(hit.id); if (!w || inGroup('wire', w.id)) return null;
-    const [a, b] = [w.a, w.b].map(ep => epWorld(ep).distanceTo(hit.point)), reach = Math.max(1.2, Math.min(2.6, w.length * 0.3));
+    const [a, b] = [w.a, w.b].map(ep => startOf(w, ep).distanceTo(hit.point)), reach = Math.max(1.2, Math.min(2.6, w.length * 0.3));
     return Math.min(a, b) < reach ? { wire: w, end: a <= b ? 'a' : 'b' } : null;
   }
   if (hit.kind !== 'hole' || inGroup('part', hit.board)) return null;
@@ -4815,6 +4925,8 @@ function wireEndAt(hit) {
 }
 function startEndPointer({ wire, end }, e) {
   if (!canEdit()) return;
+  const lead = leadOfEnd(wire[end]);
+  if (lead) { startLegPointer(lead, e); return; }      // this end is soldered to the battery: its lead moves
   endDrag = { wire, end, was: wire[end], startX: press?.x ?? e.clientX, startY: press?.y ?? e.clientY, moved: false };
   holdCamera(e);
 }
@@ -4849,8 +4961,86 @@ function finishEndPointer() {
   return true;
 }
 
+// ---- moving a lead of a 9 V battery: sideways over the table, up and down with its arrow or Shift, and into a hole
+function startLead(p, { handle, pin }, e) {
+  const w = leadWire(p.id, pin);
+  if (w) {                                             // plugged in: it bends where it is taken hold of, and flows on to its hole
+    const last = leadOfEnd(w.b)?.pin === pin && w.b.part === p.id, i = last ? w.joints.length : 0, bent = w.joints.length > 0;
+    select({ kind: 'wire', id: w.id });
+    startJointPointer({ wireId: w.id, handle: 'joint', index: bent && last ? i - 1 : i, at: bent ? null : pinWorld(p, pin).clone() }, e);
+    return;
+  }
+  const at = pinWorld(p, pin).clone(), hit = ray.ray.intersectPlane(new THREE.Plane(UP, -at.y), new THREE.Vector3());
+  legDrag = {
+    lead: true, part: p, pin, lift: handle === 'leadlift', was: p.props.tips, from: at, at: at.clone(), offset: hit ? at.clone().sub(hit).setY(0) : new THREE.Vector3(),
+    wired: [...wires.values()].some(w => [w.a, w.b].some(ep => ep.kind === 'pin' && ep.part === p.id && ep.pin === pin)),
+    startX: e.clientX, startY: e.clientY, y: e.clientY, vertical: null, moved: false, plug: null,
+  };
+  // taken hold of a little beside the tip is fine, but from the far side of a shallow view the tip comes to the pointer
+  if (legDrag.offset.length() > 3) legDrag.offset.set(0, 0, 0);
+  holdCamera(e);
+}
+/** go on with whichever piece of a wire or a leg was just taken hold of */
+function moveHeld(e) { if (jointDrag) moveJointPointer(e); else if (legDrag) moveLegPointer(e); else if (endDrag) moveEndPointer(e); }
+function moveLead(e) {
+  const d = legDrag, p = d.part;
+  if (!d.moved) {
+    if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) return;
+    d.moved = true;
+    pushUndo();
+    if (!selected) select({ kind: 'part', id: p.id });
+    document.body.classList.add('joint-dragging');
+  }
+  const vertical = view !== 'flat' && (d.lift || e.shiftKey);
+  if (vertical !== d.vertical) {                       // go on from where the tip is now
+    d.vertical = vertical; d.base = d.at.y; d.y = d.lift && !d.begun ? d.startY : e.clientY;
+    if (!vertical && d.begun) { const h = ray.ray.intersectPlane(new THREE.Plane(UP, -d.at.y), new THREE.Vector3()); if (h) d.offset.set(d.at.x - h.x, 0, d.at.z - h.z); }
+    d.begun = true;
+  }
+  // over a hole or a pin the lead goes back and shows the wire it is going to be
+  const ep = d.wired || vertical ? null : endpointOf(pick(true, p.id));
+  d.plug = ep;
+  if (ep) {
+    if (d.was) p.props.tips = d.was; else delete p.props.tips;
+    drawLeads(p);
+    preview.geometry.dispose();
+    preview.geometry = new THREE.TubeGeometry(flowCurve(leadRoot(p, d.pin), epWorld(ep).clone(), leadOut(p), wayOut(ep), true, false), 64, 0.24, 8, false);
+    preview.visible = true; p.wiresOut[d.pin].visible = false;      // the preview shows the whole lead
+    if (ep.kind === 'hole') showHighlight(parts.get(ep.board), holeByKey.get(ep.hole)); else hl.count = 0;
+  } else {
+    preview.visible = false; hl.count = 0; p.wiresOut[d.pin].visible = true;
+    if (vertical) {
+      const upp = 2 * camera.position.distanceTo(d.at) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, el.clientHeight) / Math.max(0.35, viewTilt());
+      setLead(p, d.pin, d.at.clone().setY(d.base - (e.clientY - d.y) * upp));
+    } else {
+      const hit = ray.ray.intersectPlane(new THREE.Plane(UP, -d.at.y), new THREE.Vector3());
+      if (hit) setLead(p, d.pin, hit.add(d.offset));
+    }
+    const now = pinWorld(p, d.pin); if (vertical) d.at.y = now.y; else { d.at.x = now.x; d.at.z = now.z; }
+  }
+  updateAllWires();
+  setJointTip(ep ? epLabel(ep) : legTip({ handle: d.lift ? 'leadlift' : 'lead', partId: p.id, pin: d.pin }), e);
+}
+/** returns whether the lead was really moved, and not only clicked */
+function finishLead(d) {
+  document.body.classList.remove('joint-dragging');
+  preview.visible = false; d.part.wiresOut[d.pin].visible = true;
+  freeCamera();
+  if (!d.moved) return false;
+  tipEl.classList.add('hidden');
+  hl.count = 0;
+  if (d.plug) { undoStack.pop(); addWire({ kind: 'pin', part: d.part.id, pin: d.pin }, d.plug); }
+  else save();
+  blip(d.plug ? 760 : 520, 0.05, 'triangle', 0.04);
+  refreshWireHandles();
+  renderInspector();
+  return true;
+}
+
 // ---- moving and bending the legs of the selected LED
 function legTip({ handle, partId, pin, bent }) {
+  if (handle === 'lead') return [...wires.values()].some(w => [w.a, w.b].some(ep => ep.kind === 'pin' && ep.part === partId && ep.pin === pin)) ? 'Drag to move this lead' : 'Drag to move this lead, or drop it on a hole to plug it in';
+  if (handle === 'leadlift') return 'Drag up or down to lift this lead';
   const p = parts.get(partId), at = legAt(p, pin), leg = legOf(p, pin), name = pinLabel(p, pin).split(' · ')[0], far = Math.hypot(at.x - leg.x, at.z);
   if (handle === 'leg') return `${name}${far ? ` · moved ${+far.toFixed(1)}` : ''} · drag to move this leg`;
   return `${name} · drag to bend this leg${bent ? ' · right-click to straighten' : ''}`;
@@ -4858,12 +5048,14 @@ function legTip({ handle, partId, pin, bent }) {
 function startLegPointer(hh, e) {
   const p = parts.get(hh.partId);
   if (!p || !canEdit()) return;
+  if (p.wiresOut) { startLead(p, hh, e); return; }
   const board = parts.get(p.mount), used = board ? usedHoles(p) : new Set();
   legDrag = { ...hh, part: p, board, used, startX: e.clientX, startY: e.clientY, moved: false };
   for (const pin of Object.keys(p.pins)) if (board && pin !== hh.pin) { const h = holeAtWorld(board, pinWorld(p, pin)); if (h) used.add(`${board.id}|${h.key}`); }
   holdCamera(e);
 }
 function moveLegPointer(e) {
+  if (legDrag.lead) { moveLead(e); return; }
   const d = legDrag, p = d.part, leg = legOf(p, d.pin), at = legAt(p, d.pin);
   if (!d.moved) {
     if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) return;
@@ -4901,6 +5093,7 @@ function moveLegPointer(e) {
 function finishLegPointer() {
   const d = legDrag;
   legDrag = null;
+  if (d?.lead) return finishLead(d);
   document.body.classList.remove('joint-dragging');
   freeCamera();
   if (!d?.moved) return false;
@@ -4947,6 +5140,8 @@ function slideCamera(e) { if (e.pointerType !== 'touch' && !(e.shiftKey || e.ctr
 function freeCamera() { controls.enabled = true; controls.touches.ONE = view === 'flat' ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; }
 const extraFinger = e => e.pointerType === 'touch' && !e.isPrimary;
 let touchPlacing = false;                          // a new part is under the finger and lands when it lifts
+/** the writer of a tutorial is picking what a step points at */
+const choosing = () => !!ownTutorial?.choosing && !simMode;
 /** a second finger or a system gesture took over: whatever the first finger was doing is not a tap */
 function dropPress() {
   dropArea();
@@ -4971,7 +5166,7 @@ el.addEventListener('pointerdown', e => {
   if (stage?.on) { if (!turning) slideCamera(e); stage.touch(); return; }      // the Animate screen moves the same way, with nothing to pick up
   rightPress = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
   if (turning) { press = null; return; }
-  if (!simMode && !readOnly && view !== '2d') {
+  if (!simMode && !readOnly && !choosing() && view !== '2d') {
     const hh = handleHit();
     if (hh?.pin && !(wiringFrom || wireTool || placing || groupDrag)) {
       if (e.button === 2) { if (hh.bent && hh.handle === 'bend') rightPress.joint = hh; return; }
@@ -4999,6 +5194,11 @@ el.addEventListener('pointerdown', e => {
   }
   if (placing) { finishPlacing(); controls.enabled = false; return; }
   const hit = pick();
+  if (choosing()) {                                  // a click points a tutorial step at something; a drag moves the camera as always
+    press = { hit, x: e.clientX, y: e.clientY, pan: e.pointerType !== 'touch', look: true };
+    slideCamera(e);
+    return;
+  }
   const worked = !(e.shiftKey || e.ctrlKey || e.metaKey) && handOn(hit);
   if (worked) { startHand(worked, hit, e); return; }
   if (readOnly && !simMode) {                        // may look at anything, change nothing
@@ -5044,11 +5244,14 @@ window.addEventListener('pointermove', e => {
     return;
   }
   if (simMode) { document.body.classList.toggle('hovering', (() => { const h = e.target === el && pick(); const p = h?.kind === 'part' ? parts.get(h.id) : h?.kind === 'pin' ? parts.get(h.ref.part) : null; return !!p && (SIM_CLICKABLE.has(p.type) || (isBoard(p.type) && h.kind === 'pin')); })()); return; }
-  if (readOnly) { hover(e); return; }
+  if (readOnly || (choosing() && !press)) { hover(e); return; }
   if (press?.look && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press = null;      // turning the camera, not tapping
   if (press && !press.look && !press.add && !drag && !area && !groupDrag && Math.hypot(e.clientX - press.x, e.clientY - press.y) > (e.pointerType === 'touch' ? 10 : 5)) {
+    const lead = press.hit?.kind === 'pin' && !wiringFrom && !wireTool && !inGroup('part', press.hit.ref.part) ? leadOfEnd({ kind: 'pin', ...press.hit.ref })
+      : press.hit?.obj?.userData.lead && !wiringFrom && !wireTool && !inGroup('part', press.hit.id) ? { partId: press.hit.id, pin: press.hit.obj.userData.lead, handle: 'lead' } : null;
+    if (lead) { startLegPointer(lead, { clientX: press.x, clientY: press.y, pointerType: e.pointerType }); moveHeld(e); return; }
     const end = wireEndAt(press.hit);
-    if (end) { startEndPointer(end, e); moveEndPointer(e); return; }
+    if (end) { startEndPointer(end, e); moveHeld(e); return; }
   }
   if (area) { drawArea(e); return; }
   if (groupDrag) { if (groupDrag.carried && e.pointerType === 'touch' && !e.buttons) return; moveGroup(false); return; }
@@ -5106,7 +5309,7 @@ function hover(e) {
     const hh = handleHit();
     if (hh && !(hh.pin && (wiringFrom || wireTool))) {
       hl.count = 0;
-      setJointTip(hh.pin ? legTip(hh) : wireJointTip(hh.handle, wires.get(hh.wireId), hh.index), e);
+      setJointTip(hh.pin ? legTip(hh) : hh.end && leadOfEnd(wires.get(hh.wireId)?.[hh.end]) ? legTip(leadOfEnd(wires.get(hh.wireId)[hh.end])) : wireJointTip(hh.handle, wires.get(hh.wireId), hh.index), e);
       hoverKind = 'handle';
       document.body.classList.add('hovering');
       return;
@@ -5333,6 +5536,10 @@ function finishHand(stopped) {
 }
 
 function click(hit) {
+  if (choosing()) {
+    if (hit) ownTutorial.chose(hit.kind === 'wire' ? { wire: hit.id } : { part: hit.kind === 'pin' ? hit.ref.part : hit.kind === 'hole' ? hit.board : hit.id });
+    return;
+  }
   if (readOnly) {
     if (hit?.kind === 'part' || hit?.kind === 'wire') select({ kind: hit.kind, id: hit.id }); else select(null);
     return;
@@ -5400,6 +5607,7 @@ function showCursor(e) {
   else if (area) c = 'crosshair';
   else if (wireTool || wiringFrom) c = 'crosshair';
   else if (simMode) c = document.body.classList.contains('hovering') ? 'pointer' : 'default';
+  else if (choosing()) c = hoverKind ? 'pointer' : 'default';
   else if (guideAim()) c = 'crosshair';
   else if (hoverKind === 'handle') c = 'move';
   else if (hoverKind === 'pin' || hoverKind === 'hole') c = readOnly ? 'help' : 'crosshair';      // a wire starts here
@@ -5510,6 +5718,7 @@ function lookTick(dt) {
 
 // =================================================================== save / load / undo
 function serialize() {
+  const tutorial = ownTutorial?.get();
   const held = new Set(groupDrag?.carried), list = [...parts.values()].filter(p => p !== placing && !held.has(p.id));
   return {
     version: 3,
@@ -5525,6 +5734,7 @@ function serialize() {
       id: w.id, a: w.a, b: w.b, color: w.color, ...(w.plugs ? { plugs: true } : {}), ...(w.soft && w.joints.length ? { soft: true } : {}),
       ...(w.joints?.length ? { joints: w.joints.map(j => ({ x: +j.x.toFixed(3), y: +j.y.toFixed(3), z: +j.z.toFixed(3) })) } : {}),
     })),
+    ...(tutorial ? { tutorial } : {}),
   };
 }
 function clearAll() {
@@ -5537,6 +5747,9 @@ function clearAll() {
  *  column number on the 60-column board (hole x is now column - 30.5 instead of column - 15.5),
  *  and space extra breadboards out so the wider boards don't overlap */
 function migrateState(state) {
+  return fixBoards(newerBoard(state), type => type in LED_LEGS || type in WIRE_LEGS);
+}
+function newerBoard(state) {
   if ((state.version ?? 2) >= 3) return state;
   const OLD_HALF_W = 16, OLD_HALF_D = 10.5, SHIFT = -15, SCALE = 65 / 35;
   const boards = (state.parts ?? []).filter(p => p.type === 'breadboard');
@@ -5562,9 +5775,12 @@ function loadState(state) {
     const ok = ep => (ep.kind === 'hole' ? parts.has(ep.board) && holeByKey.has(ep.hole) : parts.get(ep.part)?.pins[ep.pin]);
     if (ok(w.a) && ok(w.b)) createWire(w.a, w.b, w);
   }
+  ownTutorial?.set(state.tutorial);
   refreshPickLists();
   runSim();
 }
+/** put another state in place of this one, as an edit. In a circuit that belongs to somebody else the tutorial is not yours to change */
+const swapState = state => loadState(!ownTutorial || mayWriteTutorial() ? state : { ...state, tutorial: ownTutorial.get() });
 /** the table space a list of { type, x, z } takes up, whichever way the parts are turned */
 function footprintOf(list) {
   const f = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
@@ -5636,14 +5852,14 @@ function undo() {
   const s = undoStack.pop();
   if (!s) { toast('Nothing to undo'); return; }
   redoStack.push(JSON.stringify(serialize()));
-  loadState(JSON.parse(s));
+  swapState(JSON.parse(s));
 }
 function redo() {
   cancelModes();
   const s = redoStack.pop();
   if (!s) { toast('Nothing to redo'); return; }
   undoStack.push(JSON.stringify(serialize()));
-  loadState(JSON.parse(s));
+  swapState(JSON.parse(s));
 }
 
 // Example: 9V battery → slide switch → 330 Ω resistor → red LED, all on a breadboard
@@ -5667,7 +5883,7 @@ const EXAMPLE = {
 // =================================================================== toolbar
 const toggleBtn = (id, on) => document.getElementById(id).classList.toggle('on', on);
 const editOnly = fn => (...args) => { if (!canEdit()) { toast(`${VIEW_ONLY}`, 'warn'); return; } return fn(...args); };
-document.getElementById('btn-example').onclick = editOnly(() => { pushUndo(); loadState(EXAMPLE); toast('Example loaded: battery → switch → resistor → LED. Click the switch to turn it off.', 'good'); });
+document.getElementById('btn-example').onclick = editOnly(() => { pushUndo(); swapState(EXAMPLE); toast('Example loaded: battery → switch → resistor → LED. Click the switch to turn it off.', 'good'); });
 
 document.getElementById('btn-undo').onclick = editOnly(undo);
 document.getElementById('btn-redo').onclick = editOnly(redo);
@@ -5816,14 +6032,14 @@ debug = createDebug({
   },
   removed() { runSim(); toast('Loose wires and parts removed. Ctrl+Z to undo.'); },
   look: lookAtItem,
-  onOpen() { if (codePanel?.isOpen?.()) codePanel.close(); const g = document.getElementById('btn-group'); if (g?.getAttribute('aria-expanded') === 'true') g.click(); },
+  onOpen() { ownTutorial?.close(); if (codePanel?.isOpen?.()) codePanel.close(); const g = document.getElementById('btn-group'); if (g?.getAttribute('aria-expanded') === 'true') g.click(); },
 });
-document.getElementById('btn-clear').onclick = editOnly(() => { if (!parts.size) return; pushUndo(); clearAll(); runSim(); toast('Workplane cleared. Ctrl+Z to undo.'); });
+document.getElementById('btn-clear').onclick = editOnly(() => { if (!parts.size) return; pushUndo(); clearAll(); if (mayWriteTutorial()) ownTutorial?.set(null); runSim(); toast('Workplane cleared. Ctrl+Z to undo.'); });
 const SIM_CLICKABLE = new Set([...HANDS, 'dipswitch', 'dipswitch8', 'pushbutton']);
 let flowBeforeSim = true;
 function setSimMode(on) {
   if (on === simMode) return;
-  if (on) { cancelModes(); closeDiagram(); debug?.close(); select(null); flowBeforeSim = showFlow; showFlow = false; tipEl.classList.add('hidden'); hl.count = 0; }
+  if (on) { cancelModes(); closeDiagram(); debug?.close(); ownTutorial?.close(); select(null); flowBeforeSim = showFlow; showFlow = false; tipEl.classList.add('hidden'); hl.count = 0; }
   else showFlow = flowBeforeSim;
   simMode = on;
   document.body.classList.toggle('sim', on);
@@ -5831,6 +6047,7 @@ function setSimMode(on) {
   simBtn.querySelector('svg').outerHTML = on ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1"/></svg>' : '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6V2z"/></svg>';
   simBtn.setAttribute('aria-label', on ? 'Stop simulation' : 'Simulate');
   toggleBtn('btn-flow', showFlow);
+  ownTutorial?.refresh();
   if (on) hushed = false;
   if (on) codePanel?.runAll(); else codePanel?.stopAuto();          // the boards run their code while the circuit is simulated
   runSim();                                        // redraws the status line and the supply screens
@@ -5913,7 +6130,8 @@ fileInput.onchange = async () => {
   const res = await readCircuitFile(f, app.validationCtx());
   if (!res.ok) { toast(res.error, 'warn'); return; }
   pushUndo();
-  loadState(res.state);
+  swapState(res.state);
+  if (res.state.tutorial && !res.dropped.length && mayWriteTutorial()) { toast(`Opened ${esc(f.name)}. It has a tutorial: press Tutorial to read or change it.`, 'good', 7000); return; }
   toast(res.dropped.length ? `Opened ${esc(f.name)}, but ${res.dropped.length} item${res.dropped.length === 1 ? '' : 's'} in it could not be read and were left out.` : `Opened ${esc(f.name)}`, res.dropped.length ? '' : 'good');
 };
 
@@ -6039,7 +6257,7 @@ function showFound(netlist, from, picture) {
   found = { netlist, from };
   document.getElementById('diagram-found-parts').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), img = document.createElement('img'), id = document.createElement('div'), val = document.createElement('div');
-    img.src = `assets/thumbs/${p.type}.png?v=7`; img.alt = '';
+    img.src = `assets/thumbs/${p.type}.png?v=9`; img.alt = '';
     id.className = 'id'; id.textContent = p.props.label;
     val.className = 'val'; val.textContent = foundValue(p);
     li.append(img, id, val);
@@ -6242,6 +6460,7 @@ stage = createAnimate({
     cancelModes(); closeDiagram(); closeSettings(); select(null);
     tipEl.classList.add('hidden'); hl.count = 0;
     guideMarks.visible = false;
+    ownTutorial?.tick(false);
     viewBefore = view;
     if (view !== '3d') app.setView('3d');
     camTween = null;
@@ -6374,6 +6593,7 @@ function animate() {
   lookTick(dt);
   controls.update();
   guideTick();
+  ownTutorial?.tick(!stage?.on);
   sizeWireHandles();
   fitNear();
   composer.render();
@@ -6449,7 +6669,9 @@ function endpointFor(ep) {
 
 const app = {
   parts, wires, serialize, loadState, runSim, select, toast,
-  frameAll() { frameAll(); },
+  frameAll() { if (ownTutorial?.reading) ownTutorial.look(); else if (writerCovers()) lookAtStep({}, null); else frameAll(); },
+  setTutorial(raw) { ownTutorial?.set(raw); },
+  wholeTutorial() { return ownTutorial?.getAll() ?? null; },
   getSelection: () => selected,
   getSelectionAll: () => selection().map(g => ({ ...g })),
   getView: () => view,
@@ -6678,9 +6900,69 @@ peers = createPeers({ scene, parts, wires, host, sheetPoint: p => schematic.toSc
 session.onPeers(list => { peers.set(list); schematic.setOthers(list); });
 if (!EMBED_ANY) comments = createComments(app, session, {
   scene, parts, titleOf: partTitle, refresh: () => renderInspector(),
-  makeRoom() { debug?.close(); if (codePanel?.isOpen?.()) codePanel.close(); },          // they cover the panel of the part
+  makeRoom() { debug?.close(); ownTutorial?.close(); if (codePanel?.isOpen?.()) codePanel.close(); },          // they cover the panel of the part
   topOf(p) { const v = worldPos(p).clone(); return v.setY(v.y + boxOf(p).max.y + (SOURCES.has(p.type) ? 1.5 : 1.2)); },
 });
+const mayWriteTutorial = () => { const i = session?.info(); return canEdit() && !(i?.kind === 'cloud' && i.role !== 'owner'); };
+if (!EMBED_ANY) {
+  ownTutorial = createProjectTutorial({
+    scene, parts, wires, toast, frameOf, pushUndo, save, deselect: () => select(null), bench() { if (view === '2d') app.setView('3d'); },
+    topOf(p) { const v = worldPos(p).clone(); return v.setY(v.y + boxOf(p).max.y + 0.3); },
+    middleOf: w => (w.curve ? w.curve.getPoint(0.5) : epWorld(w.a).lerp(epWorld(w.b), 0.5)),
+    nameOf(ref) {
+      if (ref.wire != null) { const name = WIRE_COLOR_NAMES[String(wires.get(ref.wire).color).toLowerCase()]; return [name ? `${name} wire` : 'Wire', '']; }
+      const p = parts.get(ref.part);
+      return [p.type === 'led' ? `${LED_COLORS[p.props.color]?.label ?? 'Red'} LED` : INFO[p.type].name, p.type === 'resistor' ? fmtOhms(p.props.ohms) : ''];
+    },
+    view: stepView, look: lookAtStep,
+    mayEdit: mayWriteTutorial, simulating: () => simMode, guided: () => !!guide,
+    makeRoom() {
+      cancelModes(); debug?.close();
+      if (codePanel?.isOpen?.()) codePanel.close();
+      const g = document.getElementById('btn-group');
+      if (g?.getAttribute('aria-expanded') === 'true') g.click();
+    },
+  });
+  changeHooks.add(() => ownTutorial.refresh());
+  session.on(info => ownTutorial.circuit(info));
+}
+/** the shape of the part of the window where the bench can be seen */
+const roomShape = () => Math.max(200, window.innerWidth - codeInset() - partsInset()) / Math.max(200, window.innerHeight - topbar.offsetHeight);
+/** slide the camera over the table so that the bench moves up by so many pixels on screen */
+function raise(pos, target, px) {
+  const arm = pos.clone().sub(target), d = arm.length(), flat = arm.clone().setY(0);
+  if (flat.length() < 0.01) flat.set(0, 0, 1);
+  flat.setLength(px * 2 * Math.tan(THREE.MathUtils.degToRad(LENS_3D.fov / 2)) * d / window.innerHeight / Math.max(0.4, arm.y / d));
+  pos.add(flat); target.add(flat);
+}
+/** on a phone the writer sees the bench above the panel: that is the middle of the view to remember */
+const writerCovers = () => (window.innerWidth <= 760 ? document.getElementById('tutor-panel')?.offsetHeight ?? 0 : 0);
+function stepView() {
+  if (view !== '3d') return null;
+  const pos = camera.position.clone(), target = controls.target.clone(), r = v => v.toArray().map(n => +n.toFixed(2));
+  raise(pos, target, -writerCovers() / 2);
+  return { p: r(pos), t: r(target), a: +(roomShape()).toFixed(3) };
+}
+/** aim the camera for one step of a tutorial: the view that was saved with it, or else whatever it points at, or everything. card covers the bottom of the window */
+function lookAtStep(step, card) {
+  if (!step) return;
+  if (view !== '3d') app.setView('3d');
+  if (step.cam) {
+    const target = new THREE.Vector3(...step.cam.t), pos = new THREE.Vector3(...step.cam.p);
+    const back = Math.max(1, Math.min(2.5, step.cam.a / roomShape()));                 // an upright phone sees less from side to side
+    pos.sub(target).multiplyScalar(back).clampLength(LENS_3D.min, LENS_3D.max).add(target);
+    raise(pos, target, (card ? card.offsetHeight : writerCovers()) / 2);
+    camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: { target, pos } };
+    return;
+  }
+  const box = new THREE.Box3();
+  for (const r of step.at ?? []) { const o = r.part != null ? parts.get(r.part)?.group : wires.get(r.wire)?.mesh; if (o) box.expandByObject(o); }
+  const all = box.isEmpty();
+  if (all) for (const p of parts.values()) box.expandByObject(p.group);
+  if (box.isEmpty()) return;
+  const below = card ?? (writerCovers() ? document.getElementById('tutor-panel') : null);      // on a phone the steps being written cover the bottom half
+  if (below) guideAimCamera(box, all ? 60 : 34, guideRoom(below)); else frameAll();
+}
 function doingNow() {
   if (placing) return 'placing a part';
   if (wiringFrom) return 'adding a wire';
@@ -6705,7 +6987,7 @@ window.addEventListener('pagehide', () => session.flush());
 window.addEventListener('circuitforge:lang', () => { if (booted) runSim(); });
 
 // handy for testing from the browser console
-window.circuitforge = { get stage() { return stage; }, get hushed() { return hushed; }, get buzzing() { return !!buzzOsc; }, tutorialState: () => guide, parts, wires, runSim, loadState, serialize, buildFromNetlist, verifyBuild, select, camera, controls, SAMPLE_7SEG, TUTORIALS, frameAll, app, session, codePanel, setSimMode, get peers() { return peers; }, get comments() { return comments; },
+window.circuitforge = { get stage() { return stage; }, get hushed() { return hushed; }, get buzzing() { return !!buzzOsc; }, tutorialState: () => guide, parts, wires, runSim, loadState, serialize, buildFromNetlist, verifyBuild, select, camera, controls, SAMPLE_7SEG, TUTORIALS, frameAll, app, session, codePanel, setSimMode, get peers() { return peers; }, get comments() { return comments; }, get ownTutorial() { return ownTutorial; },
   hero: { summary: heroSummary, toggle: heroToggleSwitch, setSim: heroSetSim, resetView: frameHeroView, reset: resetHeroCircuit },
   gallery: { snapshot: snapshotGalleryState } };
 
@@ -6955,7 +7237,6 @@ function snapshotGalleryState(state) {
 // =================================================================== guided tutorials
 // One action per step. The guide marks the exact spot on the bench, watches what the
 // reader builds, and ticks the step off when it is right. The words are in tutorial-text.js.
-let guide = null;
 let guideEls = null;
 const GUIDE_TWINS = {                  // legs that work the same either way round, so nobody is told off for using the other one
   resistor: { p1: 'p2', p2: 'p1' }, ldr: { p1: 'p2', p2: 'p1' }, pushbutton: { '1a': '2a', '2a': '1a', '1b': '2b', '2b': '1b' },
@@ -7223,13 +7504,13 @@ function guideTick() {
 }
 function setGuideStatus(text, kind = '') { guideEls.status.textContent = text; guideEls.status.className = `guide-status ${kind}`; }
 /** the part of the window that is not under the top bar, the parts list or the guide card */
-function guideRoom() {
-  const top = topbar.offsetHeight, card = guideEls.wrap.getBoundingClientRect();
+function guideRoom(below = guideEls.wrap) {
+  const top = topbar.offsetHeight, card = below.getBoundingClientRect();
   return { left: partsInset(), right: window.innerWidth - codeInset(), top, bottom: card.top, card };
 }
 /** aim the camera so that a box on the bench fills the room above the guide card */
-function guideAimCamera(box, least) {
-  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), room = guideRoom();
+function guideAimCamera(box, least, room = guideRoom()) {
+  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const high = Math.max(0.25, (room.bottom - room.top) / window.innerHeight), wide = (room.right - room.left) / window.innerWidth * camera.aspect;
   const d = Math.max(least, size.x * 2.1 / wide, (size.z * 0.75 + size.y) * 2.1 / high);
   const up = (0.5 - (room.top + room.bottom) / 2 / window.innerHeight) * 0.69 * d / 0.68;       // slide the bench up from behind the card
@@ -7300,6 +7581,8 @@ function guideEpName(ep) {
 
 function showGuideStep() {
   if (!guide) return;
+  ownTutorial?.close();
+  ownTutorial?.refresh();
   guide.shown = null;
   ensureGuideEls().wrap.classList.remove('hidden');
   guideEls.text.scrollTop = 0;
@@ -7328,7 +7611,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=7" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=9" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -7387,6 +7670,7 @@ function guideNext() {
 function endGuide() {
   if (!guide) return;
   guide = null;
+  ownTutorial?.refresh();
   drawGuideMarks(null);
   guideEls?.wrap.classList.add('hidden');
 }
@@ -7429,7 +7713,7 @@ function geometry() {
     });
     boxes[type] = { minX: t.box.min.x, maxX: t.box.max.x, minZ: t.box.min.z, maxZ: t.box.max.z };
   }
-  return { pins, boxes, holes: new Map(layout.holes.map(h => [h.key, { x: h.x, z: h.z, group: h.group }])) };
+  return { pins, boxes, holes: new Map([...holeByKey.values()].map(h => [h.key, { x: h.x, z: h.z, group: h.group }])) };
 }
 
 const loadingEl = document.getElementById('loading');
@@ -7479,8 +7763,8 @@ function strip(scene) {
 function drawBoard(type, scene) {
   const box = new THREE.Box3().setFromObject(scene), w = box.max.x - box.min.x, d = box.max.z - box.min.z;
   strip(scene);
-  const holes = holesForBoard({ type }), rails = holes.some(h => Math.abs(h.z) > 7), xs = [...new Set(holes.map(h => h.x))].sort((a, b) => a - b), end = xs.at(-1) + 0.92;
-  const print = { w: w - 0.4, d: d - 0.4, holes: holes.map(h => [h.x, h.z]), letters: [...new Set(holes.filter(h => Math.abs(h.z) < 6).map(h => `${h.key[0]}|${h.z}`))].flatMap(k => { const [r, z] = k.split('|'); return [[r, -end, +z], [r, end, +z]]; }) };
+  const holes = holesForBoard({ type }), rails = holes.some(h => Math.abs(h.z) > 7), xs = [...new Set(holes.map(h => h.x))].sort((a, b) => a - b), mid = (xs[0] + xs.at(-1)) / 2, end = xs.at(-1) - mid + 0.92;      // 17 columns have their middle on a hole, half a step beside the middle of the grid
+  const print = { w: w - 0.4, d: d - 0.4, holes: holes.map(h => [h.x - mid, h.z]), letters: [...new Set(holes.filter(h => Math.abs(h.z) < 6).map(h => `${h.key[0]}|${h.z}`))].flatMap(k => { const [r, z] = k.split('|'); return [[r, -end, +z], [r, end, +z]]; }) };
   if (rails) {
     print.numbers = xs.map((x, i) => [i + 1, x]).filter(([n]) => n === 1 || n % 5 === 0).flatMap(([n, x]) => [[n, x, -6.2], [n, x, 6.2]]);
     print.grooves = [-6.68, 6.68];
@@ -7489,6 +7773,7 @@ function drawBoard(type, scene) {
   }
   print.U = Math.min(88, Math.min(4096, renderer.capabilities.maxTextureSize) / w);
   const [body, face] = breadboardMeshes(THREE, { w, d, top: layout.topY, map: boardTexture(THREE, print) });
+  body.position.x = face.position.x = mid;
   body.name = 'Breadboard_Body'; face.name = 'Breadboard_Print';
   scene.add(body, face);
 }
@@ -7505,6 +7790,19 @@ function drawLed(type, scene) {
     scene.add(m);
   }
   legBelow[type] = 1.2;
+}
+
+/** the two leads of the battery, each a piece of its own that can be moved (see drawLeads) */
+function looseLeads(scene) {
+  const old = [];
+  scene.traverse(o => { if (o.isMesh && /^Lead_/.test(o.material.name)) old.push(o); });
+  for (const [pin, lead] of Object.entries(LEADS)) {
+    const was = old.find(o => o.material.name === lead.metal); if (!was) continue;
+    const m = new THREE.Mesh(leadGeometry(THREE, leadRun(THREE, lead).curve), was.material);
+    m.name = was.name; m.userData.lead = pin;
+    was.removeFromParent(); was.geometry.dispose();
+    scene.add(m);
+  }
 }
 
 /** give a part with wire legs a leg of its own for every pin, in place of the ones drawn in the model */
@@ -7538,7 +7836,7 @@ async function boot() {
   const meta = await (await fetch('assets/models/parts.json')).json();
   layout = meta.breadboard;
   legBelow = meta.legBelow;
-  for (const h of layout.holes) {
+  for (const h of [...layout.holes, ...HALF_RAILS]) {
     holeByKey.set(h.key, h);
     holeByCoord.set(coordKey(h.x, h.z), h);
     if (!holesByGroup.has(h.group)) holesByGroup.set(h.group, []);
@@ -7555,6 +7853,7 @@ async function boot() {
     else if (LENS_LOOK[type]) drawLed(type, gltf.scene);
     else polish(gltf.scene);
     if (WIRE_LEGS[type]) drawLegs(type, gltf.scene);
+    if (type === 'battery') looseLeads(gltf.scene);
     loosen(THREE, gltf.scene, type);
     // the edge of a printed board starts a hair below its face: draw it as if it were a little further back
     gltf.scene.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.name === 'FR4_Edge') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); });

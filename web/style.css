@@ -574,10 +574,10 @@ body.dark .dreader.good { background: #1c3a26; color: #7ee2a0; }
 body.dark .dreader.bad { background: #3a2226; }
 
 /* ---- guided tutorial bar */
-#guide { position: fixed; z-index: 8; left: 50%; bottom: 14px; transform: translateX(-50%);
+:is(#guide, #walk) { position: fixed; z-index: 8; left: 50%; bottom: 14px; transform: translateX(-50%);
   width: min(640px, calc(100% - 108px)); background: var(--panel); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: var(--shadow); padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-#guide.hidden { display: none; }
+:is(#guide, #walk).hidden { display: none; }
 .guide-head { display: flex; align-items: center; gap: 10px; }
 .guide-title { font-size: 14px; }
 .guide-count { margin-left: auto; font-size: 12px; color: var(--muted); }
@@ -591,7 +591,7 @@ body.dark .dreader.bad { background: #3a2226; }
 .guide-sp { flex: 1; }
 .guide-do { font-size: 12px !important; padding: 5px 10px !important; }
 .guide-text { max-height: 34vh; overflow-y: auto; }
-#guide .hidden { display: none; }
+:is(#guide, #walk) .hidden { display: none; }
 
 .toast.swiping { transition: none !important; cursor: grabbing; }
 
@@ -601,7 +601,7 @@ body.dark .dreader.bad { background: #3a2226; }
 }
 #topbar { padding-top: max(8px, env(safe-area-inset-top, 0px)); padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
 .info-btn { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
-#guide { bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+:is(#guide, #walk) { bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
 
 /* people who ask for less motion still see every state change, just without the travel */
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@
 // Run  node tools/gallery/build.mjs  (with the local server running) to wire them up, tidy the wires, run every
 // sketch and write web/js/gallery_projects.js.
 //
-// base    the breadboard: 'breadboard' (columns 1-60), 'halfboard' (16-45), 'miniboard' (22-39) or null
+// base    the breadboard: 'breadboard' (columns 1-60), 'halfboard' (16-45), 'miniboard' (22-38) or null
 // on      [name, type, row, column, turn, props]  plugged in: column of its leftmost leg, row of its front legs
 // off     [name, type, x, z, turn, props]         lying on the table
 // wires   'name.pin' to 'name.pin', or '+' / '-' for the power rails (each end takes a free hole of its strip)

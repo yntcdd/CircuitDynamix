@@ -478,15 +478,12 @@ PINOUT.miniboard = PINOUT.breadboard.slice(2);
 PINOUT.cable = PINOUT.wire;
 
 const NO_HOLES = 'It has no pins. The pads are not joined to each other, and nothing conducts here in this editor.';
-const FLAT = 'Left to right, with the flat face towards you.';
-const WRITING = 'Left to right, with the writing towards you.';
-const FRONT = 'Left to right, seen from the front.';
-const CHIP = 'Seen from above, with the notch at the top. Pin 1 is at the top left, and the numbers run down the left side and back up the right.';
-const VARIES = 'Left to right, seen from the front. The order differs between modules, so follow the letters printed on yours.';
+const CHIP = 'The dot and the notch mark pin 1, on a real chip too.';
+const VARIES = 'The order differs between modules, so follow the letters printed on yours.';
 const SCREEN = 'These are the pins the editor gives this screen. A real one talks over SPI and has more pins, such as CS, DC, RST, DIN, CLK and LED. Look up the pinout of yours before you wire it.';
 const SIMPLE = 'These are the pins the editor gives this board. A real one has other pin names, so look up its own pinout before you build it.';
 
-/** a line above the drawing: which way to hold the part, or why it has no pins */
+/** a line above the drawing: what differs on a real part, or why it has no pins */
 export const PIN_NOTE = {
   solderboard: 'It has no pins. On a real one the strips are joined as on a breadboard. In this editor nothing conducts here.',
   perfboard: NO_HOLES, protoboard: NO_HOLES,
@@ -498,24 +495,21 @@ export const PIN_NOTE = {
   nano: 'These are the pins the editor gives this board. A real Nano has 30 pins in another order, and also A6 and A7. Follow the names printed on yours.',
   m2560: 'These are the pins the editor gives this board. A real Mega has many more, and its I²C and SPI pins are among those.',
   esp32: SIMPLE, esp8266: SIMPLE, pico: SIMPLE,
-  npn: FLAT, pnp: FLAT, mosfet: 'Left to right, with the flat face towards you. This is the order of a 2N7000. Other MOSFETs differ, and most big ones have gate, drain, source.', ds18b20: FLAT, regulator: WRITING, lm317: WRITING, tmp36: FLAT, tip120: WRITING, bridge: WRITING,
-  sevenseg: 'Pins 1 to 5 run left to right along the bottom, and 6 to 10 right to left along the top.',
-  ic14: 'The gates sit in a different order on some of these chips. The drawing shows the 7400. On the 7402 each output comes before its inputs: 1, 4, 10 and 13 are outputs. Pin 1 is at the top left, next to the notch.',
-  dipswitch: 'Two pins for each lever, one in front and one straight behind it.', dipswitch8: 'Two pins for each lever, one in front and one straight behind it.',
+  mosfet: 'This is the order of a 2N7000. Other MOSFETs differ, and most big ones have gate, drain, source.',
+  ic14: 'The gates sit in a different order on some of these chips. The drawing shows the 7400. On the 7402 each output comes before its inputs: 1, 4, 10 and 13 are outputs.',
+  dipswitch: 'Two pins for each lever, one on each side.', dipswitch8: 'Two pins for each lever, one on each side.',
   pushbutton: 'Four legs, but only two sides.', led: 'Look at the length of the legs, or feel for the flat side of the rim.',
 };
 for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'optocoupler', 'uln2003', 'shift595', 'counter4017']) PIN_NOTE[t] = CHIP;
-for (const t of ['hcsr04', 'lcd1602', 'lcd2004', 'seg4', 'matrix8x8', 'keypad44', 'bbps', 'rotary', 'servo', 'stepper']) PIN_NOTE[t] = FRONT;
 for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'dht22', 'mq2', 'rotaryencoder', 'joystick', 'rfid', 'oled096', 'oled130', 'captouch', 'relay', 'neopixel', 'hc05', 'ds3231', 'microsd', 'flame', 'water', 'buck', 'rain']) PIN_NOTE[t] = VARIES;
 for (const t of ['tft24', 'tft35', 'nokia5110', 'epaper']) PIN_NOTE[t] = SCREEN;
-PIN_NOTE.bmp280 = 'Left to right, seen from the front. The order differs between modules. Boards with six pins also have CSB and SDO, which choose between I²C and SPI and set the address.';
+PIN_NOTE.bmp280 = 'The order differs between modules. Boards with six pins also have CSB and SDO, which choose between I²C and SPI and set the address.';
 PIN_NOTE.nrf24 = 'These pins are in one row here. A real module has two rows of four, so follow the pinout of yours.';
-PIN_NOTE.rgbled = 'Left to right, seen from the front. The longest leg is always the common one. The order of the colours differs between makers, so test each leg with a resistor.';
-PIN_NOTE.l298n = 'Left to right, seen from the front. Real modules are laid out in another way and also have a +5 V terminal for the logic. A jumper on the board decides if it gives 5 V or needs it.';
-PIN_NOTE.solar = 'Two leads at the bottom: the black lead is - and the red lead is +.';
+PIN_NOTE.rgbled = 'The longest leg is always the common one. The order of the colours differs between makers, so test each leg with a resistor.';
+PIN_NOTE.l298n = 'Real modules are laid out in another way and also have a +5 V terminal for the logic. A jumper on the board decides if it gives 5 V or needs it.';
 PIN_NOTE.boost = 'IN+ and IN- are on the input side, and OUT- and OUT+ are on the output side. The two - pads are joined on the board.';
-PIN_NOTE.irreceiver = 'Hold it with the dark round lens facing you and the legs pointing down. Left to right: OUT, GND, VCC. Some other IR receivers use a different order, so check yours.';
-PIN_NOTE.adxl335 = 'Left to right, seen from the front: VCC, X, Y, Z, GND, ST. Other GY-61 boards order the pins differently, so follow the letters printed on yours.';
+PIN_NOTE.irreceiver = 'Some other IR receivers use a different order, so check yours.';
+PIN_NOTE.adxl335 = 'Other GY-61 boards order the pins differently, so follow the letters printed on yours.';
 
 /** parts whose pins have numbers; on the others the number is left out */
 export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8', 'optocoupler', 'uln2003', 'shift595', 'counter4017', 'bargraph']);

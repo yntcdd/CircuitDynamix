@@ -239,6 +239,7 @@ function previewEl(c) {
     h('span', { class: 'gal-view-badge', 'aria-hidden': 'true' },
       h('span', { class: 'badge-3d' }, '3D board'),
       h('span', { class: 'badge-diagram' }, 'Circuit diagram')),
+    c.tutorial ? h('span', { class: 'gal-tutorial' }, 'With tutorial') : null,
     toggle);
   const still = PREBUILT_3D[c.id];
   const cached = still ? still : preview3d.cached(key);

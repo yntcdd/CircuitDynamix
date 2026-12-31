@@ -128,6 +128,7 @@ circuitsimulation/
 │  ├─ js/photo-scan.js        squares up a photographed diagram
 │  ├─ js/autobuild.js         lays a netlist out on breadboards
 │  ├─ js/saved_circuits.js    the ready-made circuits
+│  ├─ js/project-tutorial.js  tutorials people write about their own circuit
 │  ├─ js/gallery-page.js      gallery page: search, filters, sorting, likes, copying
 │  ├─ js/gallery_examples.js  built-in Arduino gallery examples with sketches
 │  ├─ js/schematic/           the 2D schematic view (symbols, drawing, editing, thumbnails)

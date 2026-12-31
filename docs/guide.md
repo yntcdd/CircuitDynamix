@@ -5,6 +5,7 @@
 - [How to use](#how-to-use)
 - [Animate and download](#animate-and-download)
 - [Guided builds](#guided-builds)
+- [Write your own tutorial](#write-your-own-tutorial)
 - [Arduino code](#arduino-code)
 - [Build a circuit from a diagram](#build-a-circuit-from-a-diagram)
 - [Saving, accounts and sharing](#saving-accounts-and-sharing)
@@ -23,11 +24,12 @@
 - Select a part to change it in the side panel: LED colour, resistor value, supply voltage, potentiometer knob, and so on.
 - **Any resistance:** a resistor (or a potentiometer's total) has a number box and a unit picker — type `4.7` and choose `kΩ`, or `2` and choose `GΩ`. The quick-value buttons are still there.
 - `Delete` removes the selection. `Ctrl+Z` undoes, `Ctrl+Y` (or `Ctrl+Shift+Z`) redoes. `Esc` cancels.
+- **Battery leads:** drag the red or the black lead of the 9 V battery to move it, or drop it on a hole to plug it in. Hold `Shift`, or drag the arrow on it, to lift it.
 - **Selecting:** left-click a part or wire. `Shift`+click adds or removes one more, and `Shift`+drag draws a box around several. A breadboard counts only when all of it is inside the box. `Ctrl+A` selects everything.
 - With several things selected, drag any of them to move them all, or press `Delete` to remove them.
 - **Camera:** right-drag to turn (the part of the bench you grab follows the mouse, so the top half of the screen turns the opposite way to the bottom half), drag empty space with the left button to move around, and roll the wheel to zoom. Holding the scroll wheel turns the view too. On a touch screen, drag with one finger to turn: the bench follows your finger, and the top half turns the opposite way here as well. From the keyboard, hold **W A S D** to move and **Q** or **E** to turn. The same keys work in 2D and on the Animate screen, and W A S D slide the schematic. On a touchpad, hold `Alt` and drag to turn. **Home view** resets it.
 
-The top bar has **Arduino code**, **Share**, **Simulate**, **Build from diagram**, **Tidy wires**, **Debug**, undo and redo. **Debug** lists every loose wire and every part that cannot work, with the reason and what to do; click a line to see it on the table, or press **Fix** to remove all loose wires and loose parts in one step that Undo can bring back ([`debug.js`](../web/js/debug.js)). **Tidy wires** lays every wire again in straight runs with square corners, around the parts, while the leads of a battery, a power supply or a motor beside the board hang in one free curve, and so does every jumper cable, over the others where they would touch; an end may move to another hole of the same strip, so the connections stay the same, and Undo brings the old wires back ([`rewire.js`](../web/js/rewire.js)). The gear menu holds the rest: signing in, the 3D, 2D and schematic views, current flow, readings, a grid on the table (off to begin with), dim lights, dark mode, the gallery, **Import a circuit**, **Save file**, **Open**, themes and language.
+The top bar has **Arduino code**, **Share**, **Simulate**, **Build from diagram**, **Tidy wires**, **Debug**, **Tutorial**, undo and redo. **Debug** lists every loose wire and every part that cannot work, with the reason and what to do; click a line to see it on the table, or press **Fix** to remove all loose wires and loose parts in one step that Undo can bring back ([`debug.js`](../web/js/debug.js)). **Tidy wires** lays every wire again in straight runs with square corners, around the parts, while the leads of a battery, a power supply or a motor beside the board hang in one free curve, and so does every jumper cable, over the others where they would touch; an end may move to another hole of the same strip, so the connections stay the same, and Undo brings the old wires back ([`rewire.js`](../web/js/rewire.js)). The gear menu holds the rest: signing in, the 3D, 2D and schematic views, current flow, readings, a grid on the table (off to begin with), dim lights, dark mode, the gallery, **Import a circuit**, **Save file**, **Open**, themes and language.
 
 The gear menu has **Graphics**: Low, Medium or High. Low is the default and runs fastest; High has the sharpest picture and shadows, and lights that glow.
 
@@ -63,6 +65,22 @@ Start one from the [course](https://circuitforge-3d.web.app/course.html) or the 
 3. The step ticks itself off when it is right. If a wire goes to the wrong place, it gets a red ring.
 
 **Do it for me** finishes the current step and anything you skipped. **Zoom in** moves the camera to the marked spots.
+
+## Write your own tutorial
+
+Explain a circuit you made, one step at a time. Press **Tutorial** in the top bar (in a narrow window or on a phone it is in the gear menu), then **Write the first step**.
+
+- **Step title** and **What to say** are plain text. New lines are kept.
+- **Choose parts and wires**, then click them on the bench. Each one gets a numbered marker and a yellow outline, and its name appears in the step. Click it again to take it away, and press **Done choosing** when you are finished.
+- **Save this view** keeps the camera as it is now, so the step opens with that view. Without a saved view, the camera goes to the parts the step points at.
+- The arrows move a step up or down. **Delete step** and **Delete tutorial** can be taken back with **Undo**, like every other change.
+- **Preview** shows the tutorial the way a reader sees it, from the step you are on.
+
+A tutorial has up to 40 steps. A step holds up to 1200 characters and points at up to 12 parts and wires. If you delete a part from the circuit, the steps stop pointing at it.
+
+**Following one:** people who open your shared or published circuit get the tutorial by itself the first time, and can open it again with **Tutorial**. They go through it with **Next** and **Back**, and **Show me** brings the camera back to the step. They can press **Simulate** while they read.
+
+The tutorial is part of the circuit: it is saved in the browser, in your online circuit, in a file made with **Save file** and in copies of the circuit. Only the owner of an online circuit can change its tutorial; editors can change the parts and wires. **Import a circuit** brings in the parts and wires only. In the gallery, circuits with a tutorial are marked **With tutorial**. The code is in [`project-tutorial.js`](../web/js/project-tutorial.js).
 
 ## Arduino code
 

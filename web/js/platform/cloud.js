@@ -2,9 +2,16 @@
 // each under a circuit, so two people editing different components never
 // overwrite each other's work.
 import { fb, toMillis } from './firebase.js';
-import { diffStates } from './circuit.js';
+import { diffStates, withTutorial } from './circuit.js';
 
 export const NO_CLOUD = 'The cloud is not available right now.';
+// The tutorial of a circuit is one text on the circuit itself. Only its owner may write there, which is what we want for it.
+const tutorialText = t => (t ? JSON.stringify(t) : '');
+/** not checked yet: normalizeState does that */
+export function readTutorial(text) {
+  if (typeof text !== 'string' || !text) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
 const MAX_OPS = 400;                       // Firestore accepts 500 writes per batch
 
 async function need() {
@@ -49,6 +56,7 @@ export async function createCircuit({ uid, name, title, state, thumb = '' }) {
     share: { enabled: false, key: '', role: 'editor' },
     published: false, publishedAt: null, category: '', description: '', likeCount: 0,
     thumb, partCount: state.parts.length, wireCount: state.wires.length,
+    ...(state.tutorial ? { tutorial: tutorialText(state.tutorial) } : {}),
   });
   const ops = [];
   for (const p of state.parts) ops.push(b => b.set(partRef(m, ref.id, p.id), p));
@@ -85,11 +93,12 @@ export async function getCircuit(cid) {
     m.getDoc(metaRef(m, cid)), m.getDocs(subCol(m, cid, 'parts')), m.getDocs(subCol(m, cid, 'wires')),
   ]);
   if (!meta.exists()) throw new Error('That circuit could not be found.');
-  return { meta: metaOf(meta), state: stateOf(parts, wires) };
+  const about = metaOf(meta);
+  return { meta: about, state: withTutorial(stateOf(parts, wires), readTutorial(about.tutorial)) };
 }
 
-/** write only the parts and wires that changed since the last saved state */
-export async function saveCircuitDiff(cid, prev, next, extra = {}) {
+/** write only the parts and wires that changed since the last saved state. tutorial: write that too, which only the owner may */
+export async function saveCircuitDiff(cid, prev, next, { tutorial = false, ...extra } = {}) {
   const m = await need();
   const d = diffStates(prev, next);
   const ops = [];
@@ -98,7 +107,7 @@ export async function saveCircuitDiff(cid, prev, next, extra = {}) {
   for (const id of d.removedParts) ops.push(b => b.delete(partRef(m, cid, id)));
   for (const id of d.removedWires) ops.push(b => b.delete(wireRef(m, cid, id)));
   ops.push(b => b.update(metaRef(m, cid), {
-    updatedAt: m.serverTimestamp(), partCount: next.parts.length, wireCount: next.wires.length, ...extra,
+    updatedAt: m.serverTimestamp(), partCount: next.parts.length, wireCount: next.wires.length, ...(tutorial ? { tutorial: tutorialText(next.tutorial) } : {}), ...extra,
   }));
   await commit(m, ops);
 }

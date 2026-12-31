@@ -149,3 +149,39 @@ export function legGeometry(T, points) {
   path.add(new T.LineCurve3(cur, pts[pts.length - 1]));
   return new T.TubeGeometry(path, pts.length > 2 ? 64 : 1, .09, 8, false);
 }
+
+/**
+ * The red and the black lead of the 9 V battery: root is where each comes out of the cap, tip where it ends when nobody has moved it.
+ * All in the battery's own space; the cap is at x 0 and the battery itself lies behind it, on the side of the lower x.
+ */
+export const LEADS = { pos: { root: [.5, 5.45, 4.7], tip: [4.507, 7.549, -5.75], metal: 'Lead_Red' }, neg: { root: [.5, 5.45, 5.3], tip: [4.507, 7.549, -3.85], metal: 'Lead_Black' } };
+const LEAD_LONG = 18, LEAD_WAY = [.9594, .2822], LEAD_LOW = .35;      // how far a tip can reach, the way it points when it is not moved, and its height on the table
+/** the closest place to [x, y, z] that a lead can reach without going through the battery */
+export function leadReach({ root }, [x, y, z]) {
+  if (x < 1 && x > -19 && z > -1 && z < 11) y = Math.max(y, 7.4);
+  const d = [x - root[0], y - root[1], z - root[2]], far = Math.hypot(...d), k = far > LEAD_LONG ? LEAD_LONG / far : 1;
+  return d.map((v, i) => +(root[i] + v * k).toFixed(2));
+}
+/** the curve of a lead that ends at `tip`: { curve, way }, way being the direction it points in there */
+export function leadCurve(T, { root, tip: home }, tip = home) {
+  const a = new T.Vector3(...root), d = new T.Vector3(...tip), h = new T.Vector3(...home), moved = Math.min(1, d.distanceTo(h) / 2);
+  // it turns along with the tip, as seen from above; right above the cap there is no way to turn
+  const flat = Math.hypot(d.x - a.x, d.z - a.z), turn = flat < .5 ? 0 : Math.atan2(d.z - a.z, d.x - a.x) - Math.atan2(h.z - a.z, h.x - a.x);
+  const spin = v => v.applyAxisAngle(new T.Vector3(0, 1, 0), -turn), k = T.MathUtils.clamp(d.distanceTo(a) / h.distanceTo(a), .35, 1.3);
+  const way = spin(new T.Vector3(LEAD_WAY[0], LEAD_WAY[1], 0));
+  const b = a.clone().add(new T.Vector3(0, 4.6 * (moved ? Math.max(k, .5) : 1), 0)).add(spin(new T.Vector3(0, 0, -1.2)));
+  const c = d.clone().addScaledVector(way, -4.2 * k).add(spin(new T.Vector3(0, 0, 1.5 * k))); c.y = Math.max(c.y + .9, LEAD_LOW);
+  if (d.x < 0) { const over = Math.min(1, -d.x / 3); b.y += 3 * over; c.y = Math.max(c.y, 7.4 + 3 * over); }      // over the battery, not through it
+  return { curve: new T.CubicBezierCurve3(a, b, c, d), way };
+}
+/** a lead with a closed end */
+export function leadGeometry(T, curve) {
+  const R = 12, g = new T.TubeGeometry(curve, 40, .24, R, false), pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], uv = [...g.attributes.uv.array], idx = [...g.index.array];
+  const end = curve.getPoint(1), out = curve.getTangent(1), mid = pos.length / 3, last = mid - R - 1;
+  for (const p of [end, ...Array.from({ length: R + 1 }, (_, i) => new T.Vector3().fromBufferAttribute(g.attributes.position, last + i))]) { pos.push(p.x, p.y, p.z); nor.push(out.x, out.y, out.z); uv.push(0, 0); }
+  for (let i = 0; i < R; i++) idx.push(mid, mid + 1 + i, mid + 2 + i, mid, mid + 2 + i, mid + 1 + i);      // both ways round, so it shows from either side
+  const made = new T.BufferGeometry();
+  made.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); made.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); made.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); made.setIndex(idx);
+  g.dispose();
+  return made;
+}

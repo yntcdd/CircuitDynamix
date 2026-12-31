@@ -746,7 +746,7 @@ def bb_holes(limit, rails):
         x = -29.5 + c
         if abs(x) <= limit + 1e-6:
             out += [(x, s * y) for s in (-1, 1) for y in (1.5, 2.5, 3.5, 4.5, 5.5)]
-            if rails and c % 6 != 5:
+            if rails and (c - round(29.5 - limit)) % 6 != 5:      # groups of five, counted from the first column of this board
                 out += [(x, s * y) for s in (-1, 1) for y in (7.5, 8.5)]
     return out
 
@@ -755,7 +755,10 @@ def bb_holes(limit, rails):
 def bboard(k):
     p = part(k)
     lim, w, d, im, rails = {"breadboard": (29.5, 31, 10.5, "bb_full", True), "halfboard": (14.5, 16, 10.6, "bb_half", True), "miniboard": (8.5, 10, 6.5, "bb_mini", False)}[k]
-    breadboard(p, bb_holes(lim, rails), w, d, im, rails, lip=False)
+    holes = bb_holes(lim, rails)
+    if k == "miniboard":                              # 17 columns; the editor draws them half a step to the side, where its grid of holes is
+        holes = [(x + 0.5, y) for x, y in holes if x < 8]
+    breadboard(p, holes, w, d, im, rails, lip=False)
     return p
 
 
@@ -1118,6 +1121,22 @@ def jumpers(k):
         for s in (-1, 1):
             p.add(M["black"], box(0.42, 0.42, 0.85, s * x, 0, 0.72, 0.05, 2), cyl(0.18, 0.16, s * x, 0, 1.12, seg=12))
             p.add(M["gold"], pin(s * x, 0, 0, 0.32, 0.18))
+    return p
+
+
+@builds("cable")
+def cable(k):
+    """only a picture: the editor draws the jumper cable itself, with the same plugs (plugGeo in web/js/main.js)"""
+    p = Part("JumperCable", k, {})
+    for m, z, pts in (("green", 0.42, [(-2.3, -1.9), (-1.6, -0.7), (0, 0), (1.6, 0.7), (2.3, 1.9)]),
+                      ("red", 0.96, [(-2.3, 1.9), (-1.6, 0.7), (0, 0), (1.6, -0.7), (2.3, -1.9)])):
+        path = curve([(x, y, z if abs(x) < 1 else 0.42) for x, y in pts], 12)
+        p.add(M[m], tube(path, 0.27, 16, 0))
+        for end, near in ((path[0], path[2]), (path[-1], path[-3])):
+            turn = math.degrees(math.atan2(end.y - near.y, end.x - near.x))
+            for mat, shape in (("black", [(0.31, -0.25), (0.4, -0.15), (0.4, 0.2), (0.35, 0.24), (0.35, 0.36), (0.42, 0.4), (0.42, 2.0), (0.36, 2.08)]),
+                               ("nickel", [(0.13, 2.0), (0.13, 2.95), (0.07, 3.08)])):
+                p.add(M[mat], move(lathe(shape, axis="X"), end, rz=turn))
     return p
 
 
@@ -1992,12 +2011,13 @@ def picture(p, path, aim=(0.55, -1.0, 0.78)):
 
 
 bad = []
-for key in ONLY or list(PINS):
+for key in ONLY or [*PINS, "cable"]:
     try:
         p = B[key](key)
         p.finish()
-        export(p)
-        picture(p, f"{OUT}/thumbs/{key}.png")
+        if key in PINS:
+            export(p)
+        picture(p, f"{OUT}/thumbs/{key}.png", **({"aim": (0.15, -0.6, 1.0)} if key == "cable" else {}))
         for ob in hierarchy(p.root)[::-1]:
             me = ob.data
             bpy.data.objects.remove(ob, do_unlink=True)

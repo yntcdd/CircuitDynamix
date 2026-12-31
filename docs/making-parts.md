@@ -14,6 +14,7 @@ A part in CircuitForge 3D is five things that must agree: a 3D model, a set of p
 | Name and summary | `web/js/parts-catalog.js` | `INFO` (name, one-line spec) and `PART_GROUPS` (where it is listed) |
 | Description | `web/js/parts-guide.js` | `PART_ABOUT` (what it does) and `PART_USE` (how to use it) |
 | Pinout | `web/js/pinouts.js` | The id, printed name and purpose of every pin |
+| Pinout drawing | `web/js/pinout-art.js` | A flat drawing of the part, with its pins where they really are. The shape must show how to hold it. `pinout-draw.js` adds the labels |
 | Behavior | `web/js/more-parts.js` | How it acts in a circuit, its panel, its limits and its movement |
 | Schematic symbol | `web/js/schematic/symbols.js` | The flat drawing |
 
@@ -29,7 +30,7 @@ Work from the real part to the model, then to the code. Pins come first, because
 4. **Build the shape** in `blender/remodel_parts.py`: a function marked `@builds("dht22")`.
 5. **Export it.** This writes the model and its picture: `blender -b --factory-startup --python blender/remodel_parts.py -- dht22`
 6. **Look at the picture** in `web/assets/thumbs/` beside your photo. Fix the shape before going on.
-7. **Add the texts:** `parts-catalog.js`, `parts-guide.js` and `pinouts.js`.
+7. **Add the texts:** `parts-catalog.js`, `parts-guide.js` and `pinouts.js`. Then draw the part in `pinout-art.js`.
 8. **Add the behavior** in `more-parts.js` and the symbol in `schematic/symbols.js`.
 9. **Measure the pins.** With `python server.py` running, run `node tools/gallery/geom.mjs`.
 10. **Check the pinout:** `node tools/check_pinouts.mjs`. It must end with “All good”.
