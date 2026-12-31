@@ -695,6 +695,31 @@ const solarSym = twoPin(
   },
 );
 const irreceiverSym = sensorSym('IR 38k', 'U');
+const mq135Sym = {
+  ...mq2, value: () => 'MQ-135',
+  labels: () => [
+    { x: -1.9, y: -1.5, text: 'VCC', size: 0.5 }, { x: -1.9, y: 1.5, text: 'GND', size: 0.5 },
+    { x: 2.05, y: -1.5, text: 'DO', size: 0.5 }, { x: 2.05, y: 1.5, text: 'AO', size: 0.5 },
+    { x: 0, y: 0, text: 'MQ-135', size: 0.52 },
+  ],
+};
+const phSym = (() => {
+  const pins = { to: P(-5, -1.2), do: P(-5, 0), po: P(-5, 1.2), gnd: P(5, -1.2), gnd2: P(5, 0), vcc: P(5, 1.2) };
+  const names = { to: 'TO', do: 'DO', po: 'PO', gnd: 'GND', gnd2: 'GND', vcc: 'VCC' };
+  return {
+    prefix: 'U', box: [-4.2, -2.2, 4.2, 2.2], pins, hideValue: true, value: () => 'PH-4502C',
+    body: c => {
+      const k = ctxOf(c);
+      let s = rc(-3.2, -1.7, 3.2, 1.7, k.ink);
+      for (const p of Object.values(pins)) s += ln(p, P(Math.sign(p.x) * 3.2, p.y), k.ink);
+      return s;
+    },
+    labels: () => [
+      ...Object.entries(pins).map(([id, p]) => ({ x: p.x > 0 ? 2.3 : -2.3, y: p.y, text: names[id], size: 0.46 })),
+      { x: 0, y: -0.35, text: 'pH', size: 1.0 }, { x: 0, y: 0.55, text: 'PH-4502C', size: 0.58 },
+    ],
+  };
+})();
 
 export const SYMBOLS = {
   coincell: cells(1, '3 V'), lipo: cells(1, '3.7 V'), aa4: cells(4, '4xAA 6V'), trimpot: pot, slidepot: pot, bulb: lampSym, speaker: speakerSym,
@@ -704,6 +729,8 @@ export const SYMBOLS = {
   ...mod('buck', ['inp', 'inn', 'outp', 'outn'], 'BUCK'), ...mod('boost', ['inp', 'inn', 'outp', 'outn'], 'BOOST'), ...mod('bridge', ['ac1', 'ac2', 'pos', 'neg'], 'BRIDGE'), ...mod('tmp36', ['vcc', 'gnd', 'out'], 'TMP36'), ...mod('dht22', ['vcc', 'gnd', 'out'], 'DHT22'),
   ...mod('flame', ['vcc', 'gnd', 'do', 'ao'], 'FLAME'), ...mod('water', ['vcc', 'gnd', 'out'], 'WATER'),
   ...mod('rain', ['vcc', 'gnd', 'do', 'ao'], 'RAIN'), ...mod('adxl335', ['vcc', 'gnd', 'x', 'y', 'z', 'st'], 'ADXL335'), solar: solarSym, irreceiver: irreceiverSym,
+  ...mod('bme280', ['vcc', 'gnd', 'sda', 'scl'], 'BME280'), ...mod('turbidity', ['vcc', 'gnd', 'sig'], 'TURBIDITY'),
+  ...mod('mpu6050', ['vcc', 'gnd', 'scl', 'sda', 'xda', 'xcl', 'ad0', 'int'], 'MPU6050', 4.2), mq135: mq135Sym, ph: phSym,
   resistor, led, diode, capacitor, battery, supply, isource, buzzer, motor,
   switch: slideSwitch, pushbutton, pot, arduino,
   zener, schottky, fuse, ldr, thermistor, ceramic, inductor, mosfet,

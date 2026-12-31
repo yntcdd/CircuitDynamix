@@ -148,6 +148,11 @@ export const PART_ABOUT = {
   rain: 'Notices water on its metal comb. Its analog output falls as the plate gets wetter, and its digital output goes LOW when rain passes the level you set.',
   irreceiver: 'Receives the infrared pulses from a remote control and turns them into a clean signal on its output. The output rests HIGH and pulses LOW.',
   adxl335: 'Measures acceleration and tilt on three axes and gives an analog voltage for each. Used in robots, tilt alarms and motion projects.',
+  bme280: 'Measures temperature, humidity and air pressure together. Used in weather stations, greenhouses and indoor air monitors.',
+  mq135: 'Senses smoke, ammonia, alcohol vapour and other air pollutants. Its analog output rises as the air gets worse, and its digital output trips at a set level.',
+  turbidity: 'Measures how cloudy water is by shining infrared light through it. Clear water gives a high voltage and muddy water gives a lower one.',
+  ph: 'Measures how acidic or alkaline water is, from 0 to 14. Neutral water is pH 7. Used in aquariums, hydroponics and water-quality projects.',
+  mpu6050: 'Measures acceleration on three axes and how fast it is turning around each axis. Used in robots, drones, tilt controls and motion projects.',
 };
 
 /** how to wire it and work it in the editor */
@@ -286,4 +291,9 @@ export const PART_USE = {
   rain: 'Wire VCC to 5 V, GND to GND, AO to an analog pin and DO to a digital pin. Click it and slide the Rain value, or put the plate where it gets wet. AO falls as rain rises; DO goes LOW at about half.',
   irreceiver: 'With the dark round lens facing you, the legs are OUT, GND and VCC. Wire VCC to 5 V and GND to GND; connect OUT to a board pin. Click it to simulate a remote button press, which pulls OUT LOW.',
   adxl335: 'Wire VCC to 5 V, GND to GND, and X, Y and Z to analog pins A0, A1 and A2. Leave ST empty. Click it and move the three sliders, or tilt the board in a real build.',
+  bme280: 'Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. Click it and slide the temperature, humidity and pressure. In a sketch use the Adafruit BME280 library.',
+  mq135: 'Wire VCC to 5 V, GND to GND, AO to an analog pin and DO to a digital pin. Click it and slide the air pollution to see AO and DO change. Let a real one warm up for a minute before trusting it.',
+  turbidity: 'Wire VCC to 5 V, GND to GND and SIG to an analog pin. Dip only the clear prongs in the water. Click it and slide Turbidity; the signal falls from about 4.2 V towards 2.5 V.',
+  ph: 'Wire VCC to 5 V, GND to GND and PO to an analog pin. DO is the pH limit alarm and TO is a temperature output. Click it and slide pH; at pH 7 PO reads about 2.5 V.',
+  mpu6050: 'Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. Leave XDA and XCL empty unless you add another sensor. Click it and move the six sliders; the address is 0x68.',
 };

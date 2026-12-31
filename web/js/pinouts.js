@@ -472,6 +472,33 @@ export const PINOUT = {
     pin('gnd', 'GND', GND),
     pin('st', 'ST', 'Self-test. Leave it empty for normal use.'),
   ],
+  bme280: [pin('vcc', 'VCC', V35), pin('gnd', 'GND', GND), pin('sda', 'SDA', SDA), pin('scl', 'SCL', SCL)],
+  mq135: [
+    pin('vcc', 'VCC', 'Power in. It needs 5 V; the heater draws about 150 mA.'),
+    pin('gnd', 'GND', GND),
+    pin('do', 'DO', 'Digital output. HIGH when the air is clean and LOW past the level set by the small screw.'),
+    pin('ao', 'AO', 'Analog output. Rises from about 0 V in clean air towards VCC as the air gets more polluted.'),
+  ],
+  turbidity: [
+    pin('vcc', 'VCC', 'Power in. Connect it to 5 V.'),
+    pin('gnd', 'GND', GND),
+    pin('sig', 'SIG', 'Analog output. About 4.2 V in clear water, falling to about 2.5 V when the water is very cloudy.'),
+  ],
+  ph: [
+    pin('to', 'TO', 'Temperature output from the board\'s thermistor, about half the supply voltage at room temperature.'),
+    pin('do', 'DO', 'Digital limit output. It is about 3.3 V normally and goes LOW when the pH passes the alarm level.'),
+    pin('po', 'PO', 'Analog pH output. About 2.5 V at pH 7, rising about 0.18 V for each step more acidic and falling for alkali.'),
+    pin('gnd', 'GND', 'Ground. Join it to the - side of the supply.'),
+    pin('gnd2', 'GND', 'Second ground pin, joined to the other GND on the board.'),
+    pin('vcc', 'VCC', 'Power in. Connect it to 5 V.'),
+  ],
+  mpu6050: [
+    pin('vcc', 'VCC', V35), pin('gnd', 'GND', GND), pin('scl', 'SCL', SCL), pin('sda', 'SDA', SDA),
+    pin('xda', 'XDA', 'Auxiliary I2C data for a second sensor. Leave it empty in most projects.'),
+    pin('xcl', 'XCL', 'Auxiliary I2C clock for a second sensor. Leave it empty in most projects.'),
+    pin('ad0', 'AD0', 'I2C address select. LOW or empty gives address 0x68; HIGH gives 0x69.'),
+    pin('int', 'INT', 'Interrupt output. It can go LOW when a new reading is ready; optional.'),
+  ],
 };
 PINOUT.halfboard = PINOUT.breadboard;
 PINOUT.miniboard = PINOUT.breadboard.slice(2);
@@ -501,7 +528,7 @@ export const PIN_NOTE = {
   pushbutton: 'Four legs, but only two sides.', led: 'Look at the length of the legs, or feel for the flat side of the rim.',
 };
 for (const t of ['timer555', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'optocoupler', 'uln2003', 'shift595', 'counter4017']) PIN_NOTE[t] = CHIP;
-for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'dht22', 'mq2', 'rotaryencoder', 'joystick', 'rfid', 'oled096', 'oled130', 'captouch', 'relay', 'neopixel', 'hc05', 'ds3231', 'microsd', 'flame', 'water', 'buck', 'rain']) PIN_NOTE[t] = VARIES;
+for (const t of ['pir', 'hcsr501', 'ir', 'sound', 'soil', 'hall', 'dht11', 'dht22', 'mq2', 'mq135', 'rotaryencoder', 'joystick', 'rfid', 'oled096', 'oled130', 'captouch', 'relay', 'neopixel', 'hc05', 'ds3231', 'microsd', 'flame', 'water', 'turbidity', 'buck', 'rain']) PIN_NOTE[t] = VARIES;
 for (const t of ['tft24', 'tft35', 'nokia5110', 'epaper']) PIN_NOTE[t] = SCREEN;
 PIN_NOTE.bmp280 = 'The order differs between modules. Boards with six pins also have CSB and SDO, which choose between I²C and SPI and set the address.';
 PIN_NOTE.nrf24 = 'These pins are in one row here. A real module has two rows of four, so follow the pinout of yours.';
@@ -510,6 +537,9 @@ PIN_NOTE.l298n = 'Real modules are laid out in another way and also have a +5 V 
 PIN_NOTE.boost = 'IN+ and IN- are on the input side, and OUT- and OUT+ are on the output side. The two - pads are joined on the board.';
 PIN_NOTE.irreceiver = 'Some other IR receivers use a different order, so check yours.';
 PIN_NOTE.adxl335 = 'Other GY-61 boards order the pins differently, so follow the letters printed on yours.';
+PIN_NOTE.bme280 = 'Left to right, seen from the front: VCC, GND, SDA, SCL. Some boards order the pins differently, so follow the letters printed on yours.';
+PIN_NOTE.ph = 'Left to right on this board: TO, DO, PO, GND, GND, VCC. Check the letters printed beside the pins, because some boards order them differently.';
+PIN_NOTE.mpu6050 = 'Left to right, seen from the front: VCC, GND, SCL, SDA, XDA, XCL, AD0, INT. Follow the letters printed on yours.';
 
 /** parts whose pins have numbers; on the others the number is left out */
 export const NUMBERED = new Set(['atmega328p', 'timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'sevenseg', 'dipswitch', 'dipswitch8', 'optocoupler', 'uln2003', 'shift595', 'counter4017', 'bargraph']);

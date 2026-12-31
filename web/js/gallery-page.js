@@ -2,7 +2,7 @@
 // people published, like them, look inside them, and copy them to your own
 // circuits. Reading needs no account; liking and copying to an account do.
 import { nameFor } from './platform/names.js';
-import { h, modal, confirmDialog, spinner, timeAgo, thumbEl, thumbSrc, avatar, showMyLinks } from './platform/ui.js';
+import { h, modal, confirmDialog, timeAgo, thumbEl, thumbSrc, avatar, showMyLinks } from './platform/ui.js';
 import { createTalk, heart } from './platform/project.js';
 import { pictureOf } from './platform/pictures.js';
 import * as gallery from './platform/gallery.js';
@@ -222,6 +222,7 @@ function redraw(c, img) {
     .catch(() => { previewState.delete(c.id); }).finally(() => { img.style.visibility = ''; });
 }
 
+const shown = new Set();      // pictures that have loaded once: drawn again, they are there at once
 function previewEl(c) {
   const key = previewKey(c);
   const board = h('img', { class: 'gal-board', alt: `3D breadboard view of ${c.title}`, decoding: 'async' });
@@ -249,6 +250,10 @@ function previewEl(c) {
     preview.dataset.staticPreview = '1';
   }
   if (cached) {
+    if (still && !shown.has(cached)) {      // the placeholder stays until the picture is there
+      board.classList.add('loading');
+      board.onload = board.onerror = () => { shown.add(cached); board.classList.remove('loading'); };
+    }
     board.src = cached;
     preview.classList.add('has-board');
   }
@@ -312,6 +317,7 @@ function drawPreviews() {
 }
 
 function draw() {
+  grid.removeAttribute('aria-busy');
   const list = visible();
   if (!list.length) {
     if (previewObserver) { previewObserver.disconnect(); previewObserver = null; }
@@ -339,7 +345,6 @@ async function load() {
   const base = BUILTINS.map(e => ({ ...e }));
   const showBuiltins = () => { all = base; draw(); };
   if (!cloudEnabled()) { showBuiltins(); return; }
-  grid.replaceChildren(h('div', { class: 'gal-loading' }, spinner(), 'Loading circuits…'));
   try {
     const cloudList = await gallery.listPublished();
     if ([...cloudList, ...base].some(c => !PREBUILT_3D[c.id])) void preview3d.warm();

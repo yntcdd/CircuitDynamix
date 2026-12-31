@@ -212,6 +212,68 @@ export const MORE = {
       + note('The plate has two interleaved metal combs. Water joining them makes its resistance fall, so <b>AO falls</b> from about VCC when dry to near 0 V in heavy rain. <b>DO</b> goes LOW when the rain passes the level set by the small screw.'),
     meter: (p, r) => (!r.powered ? noPower : pct(p, 'rain', 0) >= 50 ? ['RAIN - DO LOW', 'on'] : pct(p, 'rain', 0) > 5 ? ['damp'] : ['dry']),
   },
+  bme280: {
+    ...powered('vcc', 'gnd', 6), props: { temp: 24, humidity: 50, pressure: 1013 }, needs: [['vcc'], ['gnd']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 1e5, 0]],
+    live: () => [],
+    next: (p, s, m) => supplyState(s, m, 2.8),
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc');
+      r.temp = clamp(num(p.props.temp, 24), -40, 85); r.humidity = clamp(num(p.props.humidity, 50), 0, 100); r.pressure = clamp(num(p.props.pressure, 1013), 300, 1100);
+    },
+    panel: (p, r, u) => u.slider('temp', 'Temperature', ' °C', -40, 85, num(p.props.temp, 24), 0.5) + u.slider('humidity', 'Humidity', ' %', 0, 100, num(p.props.humidity, 50)) + u.slider('pressure', 'Pressure', ' hPa', 300, 1100, num(p.props.pressure, 1013)) + u.supply(r)
+      + u.row('Temperature', `${(r.temp ?? 0).toFixed(1)} °C`) + u.row('Humidity', `${Math.round(r.humidity ?? 0)} %`) + u.row('Pressure', `${Math.round(r.pressure ?? 0)} hPa`)
+      + note('Measures temperature, humidity and air pressure in one small I2C sensor, used in weather stations. Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. In a sketch use the Adafruit BME280 library.'),
+    meter: (p, r) => (r.powered ? [`${(r.temp ?? 0).toFixed(1)}° · ${Math.round(r.humidity ?? 0)}% · ${Math.round(r.pressure ?? 0)} hPa`, 'on'] : noPower),
+  },
+  mq135: {
+    ...powered('vcc', 'gnd', 6), props: { gas: 0 }, needs: [['vcc'], ['gnd'], ['do', 'ao']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 2000, 0]],
+    live: (p, s) => { const g = pct(p, 'gas', 0); return s.on ? [['o', 'ao', 'gnd', 200, s.vcc * (0.02 + 0.86 * g / 100)], ['d', 'do', 'gnd', 200, g >= 50 ? 0.05 : s.vcc]] : []; },
+    next: (p, s, m) => supplyState(s, m, 3),
+    read: (p, r, m) => { r.powered = p.state.on; r.ao = m.v('ao'); r.do = m.v('do'); r.voltage = m.v('vcc'); },
+    panel: (p, r, u) => u.slider('gas', 'Air pollution', '%', 0, 100, pct(p, 'gas', 0)) + u.supply(r) + u.row('DO', !r.powered ? '-' : r.do < 1.5 ? 'LOW - alarm' : 'HIGH - clean') + u.row('AO', u.V(r.ao))
+      + note('Heats a tin-oxide sensor that reacts to smoke, ammonia, alcohol and other air pollutants. <b>AO</b> rises from about 0 V in clean air towards VCC. <b>DO</b> goes LOW when the reading passes about half. Give it 5 V and let it warm up.'),
+    meter: (p, r) => (!r.powered ? noPower : pct(p, 'gas', 0) >= 50 ? ['AIR POLLUTED - DO LOW', 'on'] : ['air ok']),
+  },
+  turbidity: {
+    ...powered('vcc', 'gnd', 6), props: { turb: 0 }, needs: [['vcc'], ['gnd'], ['sig']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 5000, 0]],
+    live: (p, s) => (s.on ? [['o', 'sig', 'gnd', 200, s.vcc * (0.84 - 0.34 * pct(p, 'turb', 0) / 100)]] : []),
+    next: (p, s, m) => supplyState(s, m, 3),
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.v('sig'); r.vcc = m.v('vcc'); },
+    panel: (p, r, u) => u.slider('turb', 'Turbidity', '%', 0, 100, pct(p, 'turb', 0)) + u.supply(r) + u.row('Signal (SIG)', u.V(r.voltage))
+      + note('Sends infrared light through the water to a detector in the probe. Clear water lets much of it through, so <b>SIG</b> sits around 4.2 V at 5 V. Cloudy or muddy water lowers the voltage towards 2.5 V. The probe needs 5 V.'),
+    meter: (p, r, u) => (r.powered ? [`${Math.round(pct(p, 'turb', 0) * 30)} NTU · ${u.V(r.voltage)}`, 'on'] : noPower),
+  },
+  ph: {
+    ...powered('vcc', 'gnd', 6), props: { ph: 7, limit: 9 }, needs: [['vcc'], ['gnd', 'gnd2'], ['po']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 1000, 0], ['g', 'gnd', 'gnd2', 0.01, 0]],
+    live: (p, s) => {
+      if (!s.on) return [];
+      const phv = clamp(num(p.props.ph, 7), 0, 14), lim = clamp(num(p.props.limit, 9), 0, 14);
+      const po = clamp(2.5 + (7 - phv) * 0.18, 0.05, 4.95);
+      return [['o', 'po', 'gnd', 200, po], ['d', 'do', 'gnd', 200, phv > lim ? 0.05 : 3.3], ['t', 'to', 'gnd', 200, s.vcc * 0.5]];
+    },
+    next: (p, s, m) => supplyState(s, m, 4.5),
+    read: (p, r, m) => { r.powered = p.state.on; r.po = m.v('po'); r.do = m.v('do'); r.to = m.v('to'); r.voltage = m.v('vcc'); },
+    panel: (p, r, u) => u.slider('ph', 'pH', '', 0, 14, clamp(num(p.props.ph, 7), 0, 14), 0.1) + u.slider('limit', 'Alarm limit', ' pH', 0, 14, clamp(num(p.props.limit, 9), 0, 14), 0.1) + u.supply(r)
+      + u.row('pH output (PO)', u.V(r.po)) + u.row('Limit output (DO)', !r.powered ? '-' : r.do < 1.5 ? 'LOW - over limit' : '3.3 V - normal') + u.row('Temperature output (TO)', u.V(r.to))
+      + note('Measures how acidic or alkaline water is, from 0 to 14. At pH 7 the analog <b>PO</b> is about 2.5 V; each pH step changes it by about 0.18 V, higher for acid and lower for alkali. <b>DO</b> goes LOW above the limit set by its trimmer. Needs 5 V; <b>TO</b> is the temperature output.'),
+    meter: (p, r) => (!r.powered ? noPower : [`pH ${num(p.props.ph, 7).toFixed(1)} · ${num(p.props.ph, 7) > num(p.props.limit, 9) ? 'over limit' : 'OK'}`, 'on']),
+  },
+  mpu6050: {
+    ...powered('vcc', 'gnd', 6), props: { ax: 0, ay: 0, az: 1, gx: 0, gy: 0, gz: 0 }, needs: [['vcc'], ['gnd']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['', 'vcc', 'gnd', 1e5, 0]],
+    live: () => [],
+    next: (p, s, m) => supplyState(s, m, 2.8),
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.v('vcc'); },
+    panel: (p, r, u) => u.slider('ax', 'X acceleration', ' g', -2, 2, num(p.props.ax, 0), 0.05) + u.slider('ay', 'Y acceleration', ' g', -2, 2, num(p.props.ay, 0), 0.05) + u.slider('az', 'Z acceleration', ' g', -2, 2, num(p.props.az, 1), 0.05)
+      + u.slider('gx', 'X rotation', ' °/s', -250, 250, num(p.props.gx, 0), 5) + u.slider('gy', 'Y rotation', ' °/s', -250, 250, num(p.props.gy, 0), 5) + u.slider('gz', 'Z rotation', ' °/s', -250, 250, num(p.props.gz, 0), 5) + u.supply(r)
+      + u.row('Gyro / accel range', '±250 °/s · ±2 g') + u.row('I2C address', '0x68 (AD0 low)')
+      + note('A 6-axis motion sensor: it measures acceleration on X, Y and Z and rotation rate around each axis, and talks to a board over I2C on SDA and SCL. Wire VCC to 5 V, GND to GND, SDA to A4 and SCL to A5. AD0 chooses address 0x68 or 0x69; XDA and XCL are for an extra sensor.'),
+    meter: (p, r) => (r.powered ? [`${num(p.props.ax, 0).toFixed(1)} ${num(p.props.ay, 0).toFixed(1)} ${num(p.props.az, 1).toFixed(1)} g`, 'on'] : noPower),
+  },
   irreceiver: {
     ...powered('vcc', 'gnd', 6), props: { signal: false }, flip: 'signal', needs: [['vcc'], ['gnd'], ['out']], state0: () => ({ on: false, vcc: 5 }),
     base: () => [['', 'vcc', 'gnd', 1e5, 0]],

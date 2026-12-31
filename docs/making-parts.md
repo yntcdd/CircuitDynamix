@@ -218,7 +218,7 @@ Take limits from the datasheet and leave a little room, so a sensible circuit ne
 
 ## Every part
 
-The tables list all 133 parts in the order of the Components panel. **Pins** are the ones the editor uses, in the order explained under “Pin order”. **Size** is the finished model in millimeters, legs included: width × depth × height. What each pin does is in `web/js/pinouts.js` and on the [Parts page](https://circuitforge-3d.web.app/parts.html).
+The tables list all 138 parts in the order of the Components panel. **Pins** are the ones the editor uses, in the order explained under “Pin order”. **Size** is the finished model in millimeters, legs included: width × depth × height. What each pin does is in `web/js/pinouts.js` and on the [Parts page](https://circuitforge-3d.web.app/parts.html).
 
 Datasheet links are for the part or the main chip on the module. No link means none was checked; look one up for your exact version.
 
@@ -300,8 +300,11 @@ Most are modules: a small printed board on a pin strip, with one recognizable se
 | Soil Moisture `soil` | Analog, follows moisture | VCC, GND, OUT | 12.4 × 14.8 × 4.8 | Two pointed gold prongs at the front |  |
 | Water Level `water` | Analog, 0 to 4 cm | VCC, GND, SIG | 13.7 × 25.8 × 4.8 | Long red board with ten gold stripes |  |
 | Rain Sensor `rain` | Analog falls as it gets wetter, DO LOW in rain | VCC, GND, DO, AO | 12.7 × 21.1 × 5.8 | Blue LM393 board and a separate comb plate on two wires | [FC-37](https://mantech.co.za/datasheets/products/170689_BG.pdf) |
+| Turbidity Sensor `turbidity` | Analog water clarity, falls in cloudy water | VCC, GND, SIG | 12.7 x 20.6 x 6.2 | Blue board, optical probe on a short cable with two clear prongs | [DFRobot](https://media.digikey.com/pdf/data%20sheets/dfrobot%20pdfs/sen0189_web.pdf) |
+| pH Sensor Module `ph` | PH-4502C analog pH, 0 to 14 | TO, DO, PO, GND, GND, VCC | 20.3 x 22.6 x 7.1 | Blue board, two trimmers, BNC socket and black probe with glass bulb | [PH-4502C](https://uelectronics.com/wp-content/uploads/2019/10/ph-sensor-ph-4502c.pdf) |
 | Hall Effect `hall` | LOW near a magnet | VCC, GND, OUT | 11.2 × 9.1 × 7.7 | Small three-leg sensor standing up, printed 44E |  |
 | MQ-2 Gas `mq2` | Digital and analog outputs | VCC, GND, DO, AO | 14.2 × 12.4 × 8.9 | Black base and a round can of steel mesh |  |
+| MQ-135 Air Quality `mq135` | Analog rises with pollution, DO alarm | VCC, GND, DO, AO | 14.2 x 12.4 x 8.9 | Blue board and round steel-mesh gas can, printed MQ-135 | [Joy-IT](https://www.joy-it.net/files/files/Produkte/SEN-MQ135-V2/SEN-MQ135-V2_Datasheet-EN_2026-01-15.pdf) |
 | Flame `flame` | DO goes LOW and AO falls near fire | VCC, GND, DO, AO | 12.7 × 13.8 × 7 | Red board, dark LED lying over the front edge |  |
 | HC-SR04 `hcsr04` | Distance by sound | VCC, TRIG, ECHO, GND | 23.9 × 6.4 × 11.3 | Standing blue board, two mesh-topped cans marked T and R | [SparkFun](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf) |
 | DHT11 `dht11` | Temperature and humidity | VCC, DATA, GND | 13.7 × 9.1 × 6.6 | Blue case with a real slotted grille | [Adafruit](https://learn.adafruit.com/dht) |
@@ -310,7 +313,9 @@ Most are modules: a small printed board on a pin strip, with one recognizable se
 | Flex Sensor `flex` | 25 kΩ flat, 100 kΩ bent | 1, 2 | 4.8 × 35.8 × 2.8 | Long thin brown film with dark pads | [Datasheet](https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/FLEX%20SENSOR%20DATA%20SHEET%202014.pdf) |
 | Force Sensor `fsr` | FSR402, resistance falls when pressed | 1, 2 | 14 × 26 × 2.6 | Thin film: round pad on a narrow tail | [Interlink](https://www.interlinkelectronics.com/fsr-402) |
 | BMP280 `bmp280` | Air pressure, I²C | VCC, GND, SDA, SCL | 10.2 × 8.1 × 5.1 | Purple board, tiny metal can with a pinhole | [Adafruit](https://learn.adafruit.com/adafruit-bmp280-barometric-pressure-plus-temperature-sensor-breakout) |
+| BME280 Environment `bme280` | Temperature, humidity and pressure, I?C | VCC, GND, SDA, SCL | 10.2 x 8.1 x 5.1 | Blue board, tiny metal can with a pinhole | [Adafruit](https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-sensor-breakout) |
 | ADXL335 `adxl335` | 3-axis accelerometer, ±3 g, analog outputs | VCC, X, Y, Z, GND, ST | 15.2 × 10.8 × 5.0 | Blue board, square chip, two capacitors and printed pin names | [Analog Devices](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl335.pdf) |
+| MPU6050 Gyro `mpu6050` | GY-521 6-axis accelerometer + gyroscope, I?C | VCC, GND, SCL, SDA, XDA, XCL, AD0, INT | 20.3 x 14.2 x 5.0 | Blue board, square chip, small regulator and eight printed pins | [TDK](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf) |
 | Rotary Encoder `rotaryencoder` | Turns without end, has a push switch | VCC, GND, CLK, DT, SW | 12.7 × 10.2 × 10.1 | Steel body, fluted black knob |  |
 | Joystick `joystick` | Two analog axes and a switch | VCC, GND, VRX, VRY, SW | 14.2 × 12.4 × 10.2 | Steel box, black boot and thumb cap |  |
 | RFID RC522 `rfid` | 13.56 MHz, SPI, 3.3 V | 3.3V, GND, SDA, SCK, MOSI, MISO, IRQ, RST | 21.3 × 14.5 × 5.2 | Blue board with a printed square antenna coil |  |

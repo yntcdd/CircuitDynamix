@@ -53,7 +53,7 @@ Press **Animate with robot** to watch a robot build it instead. It takes each pa
 - Move around it exactly as in the editor: right-drag to turn, drag to move, scroll to zoom, or use **W A S D** and **Q** / **E**. On a touch screen, drag with one finger to turn and two to move.
 - **Download video** records the pieces falling and one turn around the circuit, usually 12 to 17 seconds. You can turn it yourself while it records. Keep the tab open until it finishes. The file is MP4 or WebM, depending on your browser.
 - **Download picture** saves what you see as a PNG.
-- **Background** changes what is behind the circuit: one of eight colours, a colour of your own, or a place: an office, an electronics workshop, a forest or a fantasy land. In a place the camera swings from side to side instead of going all the way round. Your choice is remembered.
+- **Background** changes what is behind the circuit: one of eight colours, a colour of your own, or a place: an office, an electronics workshop, a forest or a fantasy land. The places are real photos, and their light falls on the circuit. In a place the camera swings from side to side instead of going all the way round. Your choice is remembered.
 - Downloads are drawn with **High graphics**, whatever the editor is set to. High may lag on slower computers: choose Medium or Low next to the resolution if a video comes out jerky.
 - The file name says how it was made, for example `My circuit 1920x1080 16-9 high graphics.mp4`.
 - **Done** or `Esc` goes back to the editor. Animate never changes your circuit.

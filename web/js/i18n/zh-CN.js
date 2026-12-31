@@ -3931,4 +3931,5 @@ export default {
  "Fantasy": "奇幻世界",
  "[#] changes what is behind the circuit: a color of your choice, an office, an electronics workshop, a forest or a fantasy land. In a place the camera swings from side to side instead of going all the way round.": "[#] 用来更换电路后面的画面：任选一种颜色，或办公室、电子工作室、森林、奇幻世界。在场景中，镜头会左右摆动，而不是绕一整圈。",
  "High graphics looks best, but it can make a video stutter on slower computers. If it does, choose Medium or Low. The name of the file tells you the resolution, the shape and the graphics it was made with.": "高画质效果最好，但在较慢的电脑上可能会让视频不流畅。如果出现这种情况，请选择中或低。文件名会标明所用的分辨率、画面比例和画质。",
+ "This place could not be loaded. Check your connection, or choose a color.": "无法加载此场景。请检查网络连接，或选择一种颜色。",
 };

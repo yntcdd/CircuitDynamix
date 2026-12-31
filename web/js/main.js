@@ -6485,7 +6485,7 @@ document.getElementById('diagram-sample').onclick = () => {
 // =================================================================== the Animate screen
 let viewBefore = '3d';
 stage = createAnimate({
-  parts, wires, camera, controls, canvas: renderer.domElement, toast, scene, sun, hemi,
+  parts, wires, camera, controls, canvas: renderer.domElement, toast, scene, sun, pmrem,
   nameOf: type => t(INFO[type]?.name ?? type),
   render: () => { fitNear(true); composer.render(); },
   resize: resizeView,

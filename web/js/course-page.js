@@ -402,6 +402,8 @@ const lessonEl = document.getElementById('lesson');
 const prevBtn = document.getElementById('prev');
 const nextBtn = document.getElementById('next');
 
+for (const e of ['load', 'error']) lessonEl.addEventListener(e, ev => ev.target.classList.remove('ghost'), true);
+
 function currentIndex() {
   const i = LESSONS.findIndex(l => l.id === state.current);
   return i < 0 ? 0 : i;
@@ -447,7 +449,7 @@ function renderLesson(scrollToTop = false) {
   const done = isDone(l.id);
   const ans = state.answers[l.id];
   const answered = ans !== undefined;
-  const partsHtml = l.parts.map(p => `<span class="part-chip"><img src="assets/thumbs/${p.img}.png?v=10" alt="" loading="lazy"><span>${esc(p.name)}</span></span>`).join('');
+  const partsHtml = l.parts.map(p => `<span class="part-chip"><img class="ghost" src="assets/thumbs/${p.img}.png?v=10" alt="" loading="lazy"><span>${esc(p.name)}</span></span>`).join('');
   const sectionsHtml = l.sections.map(s => `<div class="lsn-section"><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p></div>`).join('');
   const q = l.quiz;
   const optionsHtml = q.options.map((opt, i) => {

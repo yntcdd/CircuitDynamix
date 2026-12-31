@@ -108,6 +108,7 @@ circuitsimulation/
 ├─ schematic_generic.py       general schematic reader
 ├─ glyph_reader.py            letter/number template matcher
 ├─ tinkercad_import.py        Tinkercad .brd importer
+├─ tools/backdrops/make.py   the photos, light and ground of the Animate screen, from Poly Haven (CC0)
 ├─ tools/ocr_windows.ps1      OCR with the engine built into Windows
 ├─ blender/
 │  ├─ remodel_parts.py        builds every part, exports GLB + thumbnails

@@ -3926,4 +3926,5 @@ export default {
  "Fantasy": "Monde fantastique",
  "[#] changes what is behind the circuit: a color of your choice, an office, an electronics workshop, a forest or a fantasy land. In a place the camera swings from side to side instead of going all the way round.": "[#] change ce qui se trouve derrière le circuit : une couleur de votre choix, un bureau, un atelier d'électronique, une forêt ou un monde fantastique. Dans un lieu, la caméra va d'un côté à l'autre au lieu de faire tout le tour.",
  "High graphics looks best, but it can make a video stutter on slower computers. If it does, choose Medium or Low. The name of the file tells you the resolution, the shape and the graphics it was made with.": "Les graphismes élevés sont les plus beaux, mais ils peuvent saccader la vidéo sur les ordinateurs moins puissants. Dans ce cas, choisissez Moyens ou Bas. Le nom du fichier indique la résolution, le format et les graphismes utilisés.",
+ "This place could not be loaded. Check your connection, or choose a color.": "Ce lieu n'a pas pu être chargé. Vérifiez votre connexion ou choisissez une couleur.",
 };

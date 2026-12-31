@@ -22,7 +22,7 @@ const height = t => {
 const VIDEO_TYPES = ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 const videoType = () => (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null);
 
-export function createAnimate({ parts, wires, camera, controls, canvas, render, resize, isBoard, powerWire, leadOf, before, after, toast, title, scene, sun, hemi, nameOf }) {
+export function createAnimate({ parts, wires, camera, controls, canvas, render, resize, isBoard, powerWire, leadOf, before, after, toast, title, scene, sun, pmrem, nameOf }) {
   const bar = document.getElementById('animate-bar'), $ = id => document.getElementById(id);
   let robot = null, shots = null, framed = 0, button = null, sway = 0;
   let on = false, t = 0, end = 0, list = [], touched = false, saved = null, rec = null, wantPicture = false;
@@ -50,14 +50,14 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   pickLevel.value = level;
   pickLevel.onchange = () => { level = pickLevel.value; if (level === 'high') toast('High graphics can make a video stutter on slower computers. If it does, choose Medium or Low.', 'warn', 8000); try { localStorage.setItem(KEEP_LEVEL, level); } catch { /* private window */ } };
   // ---- what stands behind the circuit: a colour or a place
-  const KEEP_LOOK = 'circuitforge.videoBackground', backdrop = createBackdrop({ scene, sun, hemi, camera }), looks = $('animate-looks'), lookButton = $('animate-back'), ownColor = $('animate-color');
-  const FARTHEST = controls.maxDistance, SWAY = 0.5;      // in a place the camera swings to both sides and does not go behind the walls
+  const KEEP_LOOK = 'circuitforge.videoBackground', backdrop = createBackdrop({ scene, sun, camera, pmrem }), looks = $('animate-looks'), lookButton = $('animate-back'), ownColor = $('animate-color');
+  const FARTHEST = controls.maxDistance, SWAY = 0.5;      // in a place the camera swings to both sides, so that the best part of the photo stays in the picture
   try { const kept = localStorage.getItem(KEEP_LOOK); if (isLook(kept)) backdrop.look = kept; } catch { /* private window */ }
   const swatch = (look, name) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.look = look; b.title = name; b.setAttribute('aria-label', name); return b; };
   $('animate-colors').prepend(...Object.entries(COLORS).map(([c, name]) => { const b = swatch(c, name); b.style.background = c; return b; }));
   $('animate-places').append(...Object.entries(PLACES).map(([id, name]) => {
     const b = swatch(id, name), pic = document.createElement('img'), text = document.createElement('span');
-    pic.src = `assets/backdrops/${id}.webp?v=1`; pic.alt = ''; pic.width = 132; pic.height = 74; pic.loading = 'lazy'; text.textContent = name; b.removeAttribute('title'); b.append(pic, text); return b;
+    pic.src = `assets/backdrops/${id}.webp?v=2`; pic.alt = ''; pic.width = 132; pic.height = 74; pic.loading = 'lazy'; text.textContent = name; b.removeAttribute('title'); b.append(pic, text); return b;
   }));
   const markLook = () => {
     looks.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === backdrop.look));
@@ -72,13 +72,18 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     backdrop.look = look; markLook();
     try { localStorage.setItem(KEEP_LOOK, look); } catch { /* private window */ }
     if (place || backdrop.place) { touched = false; lookFrom(); frame(); }
-    render();
+    render(); isThere();
   }
-  /** how far the camera may go: inside a place it stays in front of the scenery */
-  function lookFrom() {
-    controls.minAzimuthAngle = on && backdrop.place ? -1.1 : -Infinity; controls.maxAzimuthAngle = on && backdrop.place ? 1.1 : Infinity;
-    if (!on || !backdrop.place) controls.maxDistance = FARTHEST;
+  /** in a place the camera stays near enough for the table to fill the picture */
+  function lookFrom() { if (!on || !backdrop.place) controls.maxDistance = FARTHEST; }
+  /** waits for the photo of a place; says so if it cannot be had */
+  async function isThere() {
+    const look = backdrop.look, ok = await backdrop.ready;
+    if (!ok && on && look === backdrop.look) toast('This place could not be loaded. Check your connection, or choose a color.', 'warn', 8000);
+    return ok && on;
   }
+  let waiting = false;
+  async function whenThere(then) { if (waiting) return; waiting = true; try { if (await isThere()) then(); } finally { waiting = false; } }
   lookButton.onclick = () => showLooks(looks.hidden);
   looks.onclick = e => { const b = e.target.closest('[data-look]'); if (b) setLook(b.dataset.look); };
   ownColor.oninput = () => setLook(ownColor.value);
@@ -146,9 +151,11 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
       return { target, d: Math.min(d, FARTHEST), back };
     });
   }
+  /** everything that stands on the table itself, measured where it belongs */
+  const feet = () => [...parts.values()].map(p => ({ obj: p.model, box: new THREE.Box3().setFromObject(p.model) })).filter(f => !f.box.isEmpty() && f.box.min.y < 0.6);
   function robotFrame() {
     robotShots();
-    if (backdrop.place) { backdrop.fit(robot.views.flat().reduce((all, b) => all.union(b), new THREE.Box3()), shots[0].d); controls.maxDistance = Math.min(FARTHEST, shots[0].d * 1.4); }
+    if (backdrop.place) { backdrop.fit(robot.views.flat().reduce((all, b) => all.union(b), new THREE.Box3()), shots[0].d, []); controls.maxDistance = Math.min(FARTHEST, shots[0].d * 1.4); }
   }
   function robotCamera() {
     const k = robot.closer(t), [a, b] = shots, turn = 0.16 * Math.sin(sway * 0.16);
@@ -188,7 +195,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
 
   /** in a place the camera is lower and looks over the circuit, so that the place is in the picture too */
   function frameInPlace(box, corners, half) {
-    const mid = box.getCenter(new THREE.Vector3()), target = new THREE.Vector3(), v = new THREE.Vector3(), rise = camera.aspect < 1 ? 0.33 : 0.25, out = Math.sqrt(1 - rise * rise);
+    const mid = box.getCenter(new THREE.Vector3()), target = new THREE.Vector3(), v = new THREE.Vector3(), rise = camera.aspect < 1 ? 0.28 : 0.2, out = Math.sqrt(1 - rise * rise);
     const ways = [-3, -2, -1, 0, 1, 2, 3].map(k => {
       const a = MIDDLE + k * SWAY / 3, back = new THREE.Vector3(Math.sin(a) * out, rise, Math.cos(a) * out), right = new THREE.Vector3().crossVectors(camera.up, back).normalize();
       return { back, right, up: new THREE.Vector3().crossVectors(back, right) };
@@ -201,11 +208,11 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     controls.target.copy(aim(hi)); swing = 0;
     camera.position.copy(target).addScaledVector(ways[3].back, hi);
     controls.update();
-    backdrop.fit(box, hi);
-    // the shadows reach as far as the things around the circuit
-    const wide = Math.max(70, hi * 0.85), S = sun.shadow.camera;
+    backdrop.fit(box, hi, feet());
+    // the shadows reach as far as the circuit
+    const wide = Math.max(70, box.getSize(v).length() / 2 + 20), S = sun.shadow.camera;
     Object.assign(S, { left: -wide, right: wide, top: wide, bottom: -wide, far: 200 + wide * 2 }); S.updateProjectionMatrix();
-    sun.position.copy(lit.pos).multiplyScalar(Math.max(1, wide / 62)).add(mid); sun.target.position.copy(mid); sun.target.updateMatrixWorld();
+    sun.position.copy(backdrop.sunAt).multiplyScalar(Math.max(1, wide / 62)).add(mid); sun.target.position.copy(mid); sun.target.updateMatrixWorld();
   }
   const MIDDLE = -0.12;
   let swing = 0;
@@ -225,7 +232,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     bar.hidden = false; showLooks(false); lookFrom();
     resize();
     start();
-    frame();
+    frame(); isThere();
     $('animate-done').focus({ preventScroll: true });
   }
   function close() {
@@ -290,9 +297,9 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   $('btn-robot').onclick = () => open(true);
   $('animate-done').onclick = close;
   $('animate-replay').onclick = () => { stopVideo(false); replay(); };
-  $('animate-video').onclick = startVideo;
+  $('animate-video').onclick = () => (rec ? startVideo() : whenThere(startVideo));
   for (const b of shapes) b.onclick = () => setShape(b.dataset.shape);
-  $('animate-picture').onclick = () => { wantPicture = true; };
+  $('animate-picture').onclick = () => whenThere(() => { wantPicture = true; });
   // a phone turned on its side gets the whole circuit back in the picture
   window.addEventListener('resize', () => { if (on) frame(); });
   // a hidden page draws nothing, so a video would freeze: say so instead of saving a broken one

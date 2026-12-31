@@ -134,6 +134,11 @@ export const INFO = {
   irreceiver: { name: 'IR Receiver', spec: 'VS1838B 38 kHz remote receiver' },
   boost: { name: 'Boost Converter', spec: 'MT3608 · steps a low voltage up' },
   solar: { name: 'Solar Panel', spec: '5 V mini panel · light slider' },
+  bme280: { name: 'BME280 Environment Sensor', spec: 'Temperature, humidity and pressure · I²C' },
+  mq135: { name: 'MQ-135 Air Quality Sensor', spec: 'Analog + digital outputs · smoke and gases' },
+  turbidity: { name: 'Turbidity Sensor', spec: 'Analog water clarity sensor · SEN0189' },
+  ph: { name: 'pH Sensor Module', spec: 'PH-4502C analog water pH · 0 to 14' },
+  mpu6050: { name: 'MPU6050 Gyro & Accelerometer', spec: 'GY-521 6-axis IMU · I²C' },
 };
 
 // the Components panel, grouped and ordered like a real parts catalogue
@@ -142,7 +147,7 @@ export const PART_GROUPS = [
   ['Breadboards', ['breadboard', 'halfboard', 'miniboard', 'solderboard', 'perfboard', 'protoboard', 'bbps', 'wire', 'cable']],
   ['Passives', ['resistor', 'pot', 'trimpot', 'slidepot', 'capacitor', 'ceramic', 'inductor', 'transformer', 'crystal']],
   ['Diodes, LEDs & fuses', ['led', 'rgbled', 'bargraph', 'bulb', 'irled', 'photodiode', 'diode', 'zener', 'schottky', 'bridge', 'fuse']],
-  ['Sensors', ['ldr', 'thermistor', 'tmp36', 'pir', 'hcsr501', 'ir', 'irreceiver', 'sound', 'soil', 'water', 'rain', 'hall', 'mq2', 'flame', 'hcsr04', 'dht11', 'dht22', 'ds18b20', 'flex', 'fsr', 'bmp280', 'adxl335', 'rotaryencoder', 'joystick', 'rfid']],
+  ['Sensors', ['ldr', 'thermistor', 'tmp36', 'pir', 'hcsr501', 'ir', 'irreceiver', 'sound', 'soil', 'water', 'rain', 'turbidity', 'ph', 'hall', 'mq2', 'mq135', 'flame', 'hcsr04', 'dht11', 'dht22', 'ds18b20', 'flex', 'fsr', 'bmp280', 'bme280', 'adxl335', 'mpu6050', 'rotaryencoder', 'joystick', 'rfid']],
   ['Transistors', ['npn', 'pnp', 'tip120', 'mosfet', 'optocoupler']],
   ['Logic & analog ICs', ['timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'shift595', 'counter4017', 'l293d', 'uln2003', 'lm358']],
   ['Displays', ['sevenseg', 'seg4', 'matrix8x8', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'voltmeter', 'ammeter']],

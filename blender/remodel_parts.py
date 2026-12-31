@@ -867,7 +867,7 @@ def rfid(k):
     return p
 
 
-@builds("mq2")
+@builds("mq2", "mq135")
 def mq2(k):
     p = module(k)
     x, y, z = -0.5, -1.02, ZT
@@ -1855,6 +1855,55 @@ def panel_meter(k):
 @builds("adxl335")
 def adxl335(k):
     return module(k)
+
+
+@builds("bme280")
+def bme280(k):
+    p = module(k)
+    p.add(M["fr4"], slab(1.0, 0.86, ZT, ZT + 0.06, 0, -0.85))
+    p.add(M["steel"], box(0.94, 0.8, 0.3, 0, -0.85, ZT + 0.2, 0.05, 2))
+    p.add(M["slot"], cyl(0.06, 0.01, 0.26, -0.62, ZT + 0.345, seg=12))
+    p.add(M["inkd"], text("BME280", 0.17, 0, -0.92, ZT + 0.354, bold=False, wide=0.85))
+    return p
+
+
+@builds("mpu6050")
+def mpu6050(k):
+    return module(k)
+
+
+@builds("turbidity")
+def turbidity(k):
+    p = module(k)
+    z = ZT
+    py = -4.55
+    # the separate optical probe, with two clear prongs facing forward
+    p.add(M["black"], box(2.4, 1.5, 0.8, 0, py, z + 0.4, 0.18, 2))
+    for s in (-1, 1):
+        p.add(M["clear"], box(0.55, 1.2, 0.55, s * 0.55, py - 1.25, z + 0.3, 0.12, 2))
+        p.add(M["smoke"], box(0.05, 0.35, 0.32, s * 0.265, py - 1.25, z + 0.3))
+    p.add(M["black"], tube(curve([(0, -1.5, z + 0.05), (0, -2.1, z + 0.4), (0, -2.9, z + 0.5), (0, -3.86, z + 0.4)], 7), 0.1, 10, 0))
+    return p
+
+
+@builds("ph")
+def ph(k):
+    p = module(k)
+    z = ZT
+    # BNC socket on the front-left corner, with its metal barrel and bayonet lugs
+    bx, by, bz = -3.05, -1.55, z + 0.58
+    p.add(M["steel"], box(1.3, 1.35, 0.24, bx, -1.75, z + 0.12, 0.05, 1))
+    p.add(M["nickel"], move(cyl(0.56, 1.15, seg=20, b=0.05), (bx, by, bz), rx=90),
+          *[box(0.22, 0.26, 0.18, bx + s * 0.6, by - 0.55, bz, 0.04, 1) for s in (-1, 1)])
+    p.add(M["slot"], move(cyl(0.42, 0.03, seg=16), (bx, by - 1.15, bz), rx=90))
+    p.add(M["gold"], move(cyl(0.1, 0.16, seg=12), (bx, by - 1.17, bz), rx=90))
+    # coaxial cable to the pH electrode lying in front
+    p.add(M["black"], tube(curve([(bx, by - 1.15, bz), (-2.85, -3.0, z + 0.44), (-2.2, -3.2, z + 0.42), (-1.8, -3.35, z + 0.42)], 5), 0.1, 8, 0))
+    px, pz = -1.8, z + 0.42
+    p.add(M["black"], move(cyl(0.3, 2.1, seg=20, b=0.04), (px, -3.35, pz), rx=90))
+    p.add(M["sky"], move(cyl(0.325, 0.36, seg=20, b=0.03), (px, -3.35, pz), rx=90))
+    p.add(M["glass"], move(lathe([(0, 0), (0.28, 0), (0.3, 0.05), (0.28, 0.35), (0.18, 0.5), (0, 0.55)], seg=16), (px, -5.45, pz), rx=90))
+    return p
 
 
 @builds("boost")
