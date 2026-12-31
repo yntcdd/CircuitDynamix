@@ -12,11 +12,16 @@ const isRail = key => /^[FN][pn]/.test(key), colOf = key => +/\d+$/.exec(key)[0]
 export const columnOn = (type, key) => colOf(key) - (FIRST[type] ?? 1) + 1;
 /** the holes along the power rails stand in groups of five, counted from the first column of the board, with every sixth left out */
 const inFives = (type, key) => !isRail(key) || columnOn(type, key) % 6 !== 0;
-const inside = (type, h) => (type === 'miniboard' ? Math.abs(h.x + 0.5) <= 8 + 1e-6 && Math.abs(h.z) < 6 : type === 'halfboard' ? Math.abs(h.x) <= 14.5 + 1e-6 : true);
-export const hasHole = (type, key, h) => inside(type, h) && inFives(type, key);
+const inside = (type, key, h) => (type === 'miniboard' ? Math.abs(h.x + 0.5) <= 8 + 1e-6 && Math.abs(h.z) < 6 : type === 'halfboard' ? columnOn(type, key) >= 1 && columnOn(type, key) <= 30 : true);
+export const hasHole = (type, key, h) => inside(type, key, h) && inFives(type, key);
 /** the rail holes of the half breadboard that fall in the gaps of the full one */
 export const HALF_RAILS = [18, 24, 30, 36, 42].flatMap(c => [['Fp', -7.5, '+ rail (far)'], ['Fn', -8.5, '- rail (far)'], ['Np', 7.5, '+ rail (near)'], ['Nn', 8.5, '- rail (near)']]
-  .map(([group, z, label]) => ({ key: group + c, x: c - 30.5, z, group, label })));
+  .map(([group, z, label]) => ({ key: group + c, x: c - 30, z, group, label })));
+/** On a real breadboard the holes of the rails do not line up with the columns: each stands between two of them. Here they used to stand right
+ *  behind the columns. A board with rails: 2 has them where they belong; in a circuit saved before that they are still half a step to the left. */
+export const hasRails = type => type === 'breadboard' || type === 'halfboard';
+const RAIL_STEP = 0.5, oldRails = b => hasRails(b.type) && b.props?.rails !== 2;
+const spotOn = (b, key, h) => (isRail(key) && oldRails(b) ? { x: h.x - RAIL_STEP, z: h.z } : h);
 
 // the editor measures its own models; every other page uses the same numbers from geom-data.js
 let GEOM = {
@@ -54,9 +59,9 @@ export function pinPos(part, pin) {
 }
 
 export function holePos(board, key) {
-  const h = GEOM.holes.get(key);
-  if (!h) return null;
-  const t = turn({ x: h.x, z: h.z }, board.rot ?? 0);
+  const at = GEOM.holes.get(key);
+  if (!at) return null;
+  const h = spotOn(board, key, at), t = turn({ x: h.x, z: h.z }, board.rot ?? 0);
   return { x: board.x + t.x, y: board.z + t.y };
 }
 
@@ -67,9 +72,10 @@ const inMini39 = key => /^[a-j]39$/.test(key);
 export function holeNear(board, p, tol = 0.3) {
   const local = turn({ x: p.x - board.x, z: p.y - board.z }, -(board.rot ?? 0));   // turn() answers in x/y
   let best = null, bestD = tol;
-  for (const [key, h] of GEOM.holes) {
+  for (const [key, at] of GEOM.holes) {
+    const h = spotOn(board, key, at);
     // a small board from before fixBoards still counts its old holes
-    if (!(board.type === 'halfboard' ? inside(board.type, h) : hasHole(board.type, key, h) || (board.type === 'miniboard' && inMini39(key)))) continue;
+    if (!(board.type === 'halfboard' ? inside(board.type, key, h) : hasHole(board.type, key, h) || (board.type === 'miniboard' && inMini39(key)))) continue;
     const d = Math.hypot(local.x - h.x, local.y - h.z);
     if (d < bestD) { best = key; bestD = d; }
   }
@@ -82,7 +88,7 @@ export function holeNear(board, p, tol = 0.3) {
  * stands in a rail hole that is gone moves along the same rail to a free hole beside it, so everything stays connected as it was.
  * @param canBend whether the legs of this type of part can be moved one by one
  */
-export const fixBoards = (state, canBend) => fixHalfRails(fixMini(state), canBend);
+export const fixBoards = (state, canBend) => fixRails(fixHalfRails(fixMini(state), canBend), canBend);
 
 /** What stands in the last column that the mini breadboard no longer has: everything on the board moves one column over, or, when the first
  *  column is in use as well, the board becomes a half breadboard, which has all of those columns. */
@@ -114,7 +120,7 @@ function fixHalfRails(state, canBend = () => false) {
   const parts = [...state.parts], wires = (state.wires ?? []).map(w => ({ ...w }));
   let changed = false;
   for (const b of boards) {
-    const gone = key => isRail(key) && GEOM.holes.has(key) && inside(b.type, GEOM.holes.get(key)) && !inFives(b.type, key), used = new Set(), seated = [];
+    const gone = key => isRail(key) && GEOM.holes.has(key) && inside(b.type, key, GEOM.holes.get(key)) && !inFives(b.type, key), used = new Set(), seated = [];
     for (const w of wires) for (const ep of [w.a, w.b]) if (ep?.kind === 'hole' && ep.board === b.id) used.add(ep.hole);
     parts.forEach((p, i) => {
       if (isBreadboard(p.type)) return;
@@ -162,3 +168,41 @@ function fixHalfRails(state, canBend = () => false) {
   }
   return changed ? { ...state, parts, wires } : state;
 }
+
+/** Moves whatever stands in the rails of an older circuit half a step along with their holes, so everything stays connected as it was. A part with all
+ *  its legs in the rails moves as a whole; of one that reaches from a column to a rail, only the leg in the rail is bent over. */
+function fixRails(state, canBend = () => false) {
+  const boards = (state.parts ?? []).filter(oldRails);
+  if (!boards.length) return state;
+  const parts = [...state.parts], wires = (state.wires ?? []).map(w => ({ ...w }));
+  for (const b of boards) {
+    const v = turn({ x: RAIL_STEP, z: 0 }, b.rot ?? 0), by = p => ({ ...p, x: +(p.x + v.x).toFixed(3), z: +(p.z + v.y).toFixed(3) });
+    parts.forEach((p, i) => {
+      if (isBreadboard(p.type)) return;
+      const legs = Object.keys(pinsOf(p.type)).map(pin => [pin, holeNear(b, pinPos(p, pin))]);
+      if (!legs.length || !legs.every(l => l[1]) || !legs.some(l => isRail(l[1]))) return;
+      if (legs.every(l => isRail(l[1]))) { parts[i] = by(p); return; }
+      if (!canBend(p.type)) return;
+      const o = turn({ x: v.x, z: v.y }, -(p.rot ?? 0)), moved = { ...p.props?.legs };
+      for (const [pin, key] of legs) if (isRail(key)) moved[pin] = { ...leaning(moved[pin], o.x, o.y), ...(moved[pin]?.dx || moved[pin]?.dz ? {} : { auto: true }) };
+      parts[i] = { ...p, props: { ...p.props, legs: moved } };
+    });
+    // the bends of a wire straight above and in line with the old hole come along, but not the one above its other end
+    for (const w of wires) {
+      if (!w.joints?.length) continue;
+      const ends = ['a', 'b'].filter(k => w[k]?.kind === 'hole' && w[k].board === b.id && isRail(w[k].hole)); if (!ends.length) continue;
+      const joints = w.joints.map(j => ({ ...j }));
+      for (const k of ends) {
+        const from = holePos(b, w[k].hole), ep = w[k === 'a' ? 'b' : 'a'], home = ep?.kind === 'hole' && parts.find(p => p.id === ep.board), to = home && holePos(home, ep.hole);
+        for (const j of k === 'a' ? joints : [...joints].reverse()) {
+          if (Math.abs((j.x - from.x) * v.x + (j.z - from.y) * v.y) / RAIL_STEP > 0.05 || (to && Math.hypot(j.x - to.x, j.z - to.y) < 0.05)) break;
+          Object.assign(j, by(j));
+        }
+      }
+      w.joints = joints;
+    }
+  }
+  return { ...state, parts: parts.map(p => (boards.some(b => b.id === p.id) ? { ...p, props: { ...p.props, rails: 2 } } : p)), wires };
+}
+/** a leg moved x and z further, in its part's own space */
+const leaning = (leg, x, z) => ({ ...leg, dx: Math.round(((leg?.dx ?? 0) + x) * 2) / 2, dz: Math.round(((leg?.dz ?? 0) + z) * 2) / 2 });

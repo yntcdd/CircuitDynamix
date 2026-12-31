@@ -311,13 +311,16 @@ function sevenseg() {
 function holes(type) {
   const rails = type !== 'miniboard', cols = 11, p = 19, x0 = 30, w = x0 * 2 + (cols - 1) * p, pins = {}, Y = '#ffc928';
   const sq = (x, y) => R(x - 3.6, y - 3.6, 7.2, 7.2, '#2b2f33', 1); let s = '', y = rails ? 28 : 22;
-  const rail = (sign, c) => { s += R(x0 - 9, y - 8, (cols - 1) * p + 18, 16, c, 8, 'opacity=".28"') + T(12, y, sign, 15, c, { weight: 800 }) + times(cols, i => (i % 6 !== 5 ? sq(x0 + i * p, y) : '')); if (rails) pins[sign] ??= [0, y, 'L']; y += p; };
+  const rail = (sign, c) => { s += R(x0 - 9, y - 8, (cols - 1) * p + 18, 16, c, 8, 'opacity=".28"') + T(12, y, sign, 15, c, { weight: 800 }) + times(cols - 1, i => (i % 6 !== 5 ? sq(x0 + (i + .5) * p, y) : '')); if (rails) pins[sign] ??= [0, y, 'L']; y += p; };
   const half = (name, letters) => { const t = y; s += times(cols, i => R(x0 + i * p - 7.5, t - 8, 15, 4 * p + 16, Y, 7.5, `opacity="${i === 3 ? 1 : .32}"`) + times(5, j => sq(x0 + i * p, t + j * p))) + [...letters].map((c, j) => T(12, t + j * p, c, 10, '#7a8086')).join(''); pins[name] = [0, t + 2 * p, 'L']; y = t + 4 * p; };
   const pair = far => { s += R(8, y - 14, w - 16, 2, far ? BLUE : RED); rail(far ? '−' : '+', far ? BLUE : RED); rail(far ? '+' : '−', far ? RED : BLUE); s += R(8, y - 6, w - 16, 2, far ? RED : BLUE); };
   if (rails) { pair(true); y += 12; }
   half('f–j', 'jihgf'); y += 20; s += R(0, y - 5, w, 12, '#dcdad2'); y += 22; half('a–e', 'edcba');
   if (rails) { y += 36; pair(false); y += 5; } else y += 22;
-  return { w, h: y, s: R(0, 0, w, y, '#f8f7f3', 5, 'stroke="#c9c7bd" stroke-width="1.5"') + s, pins };
+  // the tabs that hold on to the next board, in front and on the right
+  const tab = d => `<path d="${d}" fill="#f8f7f3" stroke="#c9c7bd" stroke-width="1.5"/>`, long = rails ? [.19, .5, .81] : [.25, .75], short = rails ? [.25, .75] : [.5];
+  const tabs = long.map(k => tab(`M${n1(w * k - 7)} ${n1(y - 2)}v2l-5 7h24l-5-7v-2`)).join('') + short.map(k => tab(`M${n1(w - 2)} ${n1(y * k - 7)}h2l7-5v24l-7-5h-2`)).join('');
+  return { w: w + 8, h: y + 8, s: tabs + R(0, 0, w, y, '#f8f7f3', 5, 'stroke="#c9c7bd" stroke-width="1.5"') + s, pins };
 }
 const wires = plug => ({ w: 230, h: 92, pins: { 1: [0, 70, 'L'], 2: [230, 70, 'R'] }, s: S('M34 70C70 70 60 14 115 14S160 70 196 70', '#1d7a36', 9) + S('M34 70C70 70 60 14 115 14S160 70 196 70', '#36a855', 6) + R(0, 68, 22, 4, STEEL, 1) + R(208, 68, 22, 4, STEEL, 1) + (plug ? R(14, 62, 36, 16, BLACK, 3) + R(180, 62, 36, 16, BLACK, 3) + R(17, 65, 30, 3, '#fff3') + R(183, 65, 30, 3, '#fff3') : '') });
 /** boards for soldering: nothing on them is a pin */

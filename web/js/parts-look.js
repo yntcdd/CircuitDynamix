@@ -57,6 +57,25 @@ export function boardMeshes(T, { w, d, top = 0, map }) {
   body.castShadow = body.receiveShadow = face.receiveShadow = true;
   return [body, face];
 }
+/**
+ * The connectors around a breadboard: tabs in front and on the right, and behind and on the left the slots that the tabs of the next board slide into.
+ * They stand outside the w by d of the block, so boards still lie edge to edge. Returns [tabs, slots]
+ */
+export function boardEdges(T, { w, d, top = 0 }) {
+  const long = w > 24 ? [-.31, 0, .31] : [-.25, .25], short = d > 15 ? [-.25, .25] : [0], bottom = top - BOARD_THICK;
+  // a: along the edge, o: out of it
+  const cut = (points, turn) => new T.Shape(points.map(([a, o]) => new T.Vector2(...turn(a, o))));
+  const make = (points, front, side, low, high, look) => {
+    const shapes = [...long.map(k => cut(points, (a, o) => front(k * w + a, d / 2 + o))), ...short.map(k => cut(points, (a, o) => side(k * d + a, w / 2 + o)))];
+    const m = new T.Mesh(new T.ExtrudeGeometry(shapes, { depth: high - low, bevelEnabled: false }).rotateX(-Math.PI / 2), new T.MeshStandardMaterial(look));
+    m.position.y = bottom + low; m.receiveShadow = true;
+    return m;
+  };
+  const tabs = make([[-.36, -.1], [.36, -.1], [.36, 0], [.6, .34], [-.6, .34], [-.36, 0]], (a, o) => [a, -o], (a, o) => [o, -a], .05, 2.35, { color: '#f7f7f4', roughness: .6 });
+  const slots = make([[-.46, -.2], [.46, -.2], [.46, .006], [-.46, .006]], (a, o) => [a, o], (a, o) => [-o, -a], .25, 2.45, { color: '#55554f', roughness: .9 });
+  tabs.castShadow = true;
+  return [tabs, slots];
+}
 
 // =================================================================== LED
 /** how high the underside of an LED sits above the board */

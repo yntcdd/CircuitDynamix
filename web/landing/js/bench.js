@@ -8,14 +8,14 @@
     .catch(e => { lib = null; throw e; }));
 
   const ROWZ = { '+t': -9, '-t': -8, a: -5.5, b: -4.5, c: -3.5, d: -2.5, e: -1.5, f: 1.5, g: 2.5, h: 3.5, i: 4.5, j: 5.5, '-b': 8, '+b': 9 };
-  const pos = h => { const p = CF.parse(h); return [p.col - 15.5, ROWZ[p.row]]; };
+  const pos = h => { const p = CF.parse(h); return [p.col - (p.row.length > 1 ? 15 : 15.5), ROWZ[p.row]]; };      // the holes of a rail stand between the columns
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   /** what is printed on this breadboard of 30 columns */
   function boardPrint() {
     const cols = Array.from({ length: 30 }, (_, i) => i + 1), marked = cols.filter(i => i === 1 || i % 5 === 0);
     return {
-      w: 32, d: 20, holes: cols.flatMap(i => Object.keys(ROWZ).filter(r => !(r.length > 1 && i % 6 === 0)).map(r => [i - 15.5, ROWZ[r]])),
+      w: 32, d: 20, holes: cols.flatMap(i => Object.keys(ROWZ).filter(r => !(r.length > 1 && i % 6 === 0)).map(r => [i - (r.length > 1 ? 15 : 15.5), ROWZ[r]])),
       grooves: [-7, 7], lines: [[-9.62, '#cf3a28', 14.9], [-7.4, '#2b5bbd', 14.9], [7.4, '#2b5bbd', 14.9], [9.62, '#cf3a28', 14.9]],
       numbers: marked.flatMap(i => [[i, i - 15.5, -6.35], [i, i - 15.5, 6.35]]), letters: [...'abcdefghij'].flatMap(r => [[r, -15.4, ROWZ[r]], [r, 15.4, ROWZ[r]]]),
     };
@@ -52,7 +52,7 @@
     const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
     const v3 = (x, y, z) => new T.Vector3(x, y, z);
     const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = TABLE; floor.receiveShadow = true;
-    const board = new T.Group(), [base, top] = art.boardMeshes(T, { w: 32.2, d: 20.2, map: art.boardTexture(T, boardPrint()) }); board.add(base, top);
+    const board = new T.Group(), [base, top] = art.boardMeshes(T, { w: 32.2, d: 20.2, map: art.boardTexture(T, boardPrint()) }); board.add(base, top, ...art.boardEdges(T, { w: 32.2, d: 20.2 }));
     // the board, its parts and the battery stand on a plate that can be spun round; what lies on the table stays where it is
     const PIVOT = 6, plate = new T.Group(), circuit = new T.Group(); plate.position.x = PIVOT; circuit.position.x = -PIVOT; plate.add(circuit); circuit.add(board); scene.add(plate, floor);
     const root = new T.Group(), marks = new T.Group(); circuit.add(root, marks);
@@ -441,9 +441,10 @@
     const partAt = e => { cast(e); return ray.intersectObjects(root.children, true)[0]?.object.userData.part || null; };
     function holeAt(e) {
       cast(e); const hit = ray.intersectObject(top)[0]; if (!hit) return null;
-      const col = Math.round(hit.point.x + 15.5); let best = null, bd = .75;
+      let best = null, bd = .75;
       for (const r in ROWZ) { const d = Math.abs(ROWZ[r] - hit.point.z); if (d < bd) { bd = d; best = r; } }
-      const h = best + col; return best && CF.parse(h) ? h : null;
+      if (!best) return null;
+      const h = best + Math.round(hit.point.x + (best.length > 1 ? 15 : 15.5)); return CF.parse(h) ? h : null;
     }
     // a knob is turned by taking hold of it and going round it, as on a real one. It stops at both ends
     const TURNS = 4.7, level = new T.Plane(), hub = v3(0, 0, 0), spotOn = v3(0, 0, 0); let turningKnob = null;

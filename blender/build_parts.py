@@ -304,7 +304,8 @@ def build_breadboard():
         if c % 6 != 5:  # rail holes come in groups of five
             for prefix, y, pol in RAILS:
                 side = "near" if y < 0 else "far"
-                holes.append({"key": f"{prefix}{c + 1}", "x": col_x(c), "y": y, "group": prefix,
+                holes.append({"key": f"{prefix}{c + 1}", "x": col_x(c) + 0.5, "y": y,   # between two columns, as on a real board
+                              "group": prefix,
                               "label": f"{pol} rail ({side})"})
 
     # body: two raised halves with the centre channel between rows e and f

@@ -26,7 +26,11 @@ write down the exact change they need in main.js and hand it to editor-ui.
 - 60 columns. Rows a–e are one half, f–j the other, with the centre gap between e and f.
 - Each column's a–e holes are connected; each column's f–j holes are connected. Nothing crosses the gap.
 - Four power rails: near + (`Np`), near − (`Nn`), far + (`Fp`), far − (`Fn`). Each rail runs the whole length.
-  Rail holes come in groups of five (every sixth column has no rail hole).
+  Rail holes come in groups of five (every sixth column has no rail hole) and stand half a step beside the
+  columns: rail hole N is at x = N − 30, column N at x = N − 30.5. Boards saved with the old, lined-up rails have
+  no `props.rails === 2`; `fixBoards` in `web/js/schematic/geom.js` moves their parts and wires over on opening.
+- Tabs in front and on the right, slots behind and on the left (`boardEdges` in `web/js/parts-look.js`). They stand
+  outside the size of the board, so boards still lie edge to edge.
 - Hole names: `a1`..`j60`, `Np1`, `Fn12`, etc. Board geometry lives in `web/assets/models/parts.json`.
 
 ## Electrical rules (see `SPECS` in `web/js/sim.js`)

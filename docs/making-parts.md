@@ -243,9 +243,9 @@ ATmega328P pins 1–28: RESET, PD0, PD1, PD2, PD3, PD4, VCC, GND, XTAL1, XTAL2, 
 
 | Part | Holes or pins | Size | How to model it |
 | --- | --- | --- | --- |
-| Breadboard `breadboard` | 60 columns; a–e and f–j joined; + and − rails | 157.5 × 53.3 × 8.4 | Off-white block, square holes with sloped rims, center channel, red and blue rail lines |
-| Half-Size Breadboard `halfboard` | 30 columns, with rails | 81.3 × 53.8 × 8.4 | Same function, shorter |
-| Mini Breadboard `miniboard` | 17 columns, no rails | 50.8 × 33 × 8.4 | Same function, no rails |
+| Breadboard `breadboard` | 60 columns; a–e and f–j joined; + and − rails | 157.5 × 53.3 × 8.4 | Off-white block, square holes with sloped rims, center channel, red and blue rail lines. The rail holes sit half a step beside the columns. Dovetail tabs in front (3) and on the right (2), matching slots behind and on the left, as separate `Body_Edges` and `Body_Slots` meshes |
+| Half-Size Breadboard `halfboard` | 30 columns, with rails | 81.3 × 53.8 × 8.4 | Same function, shorter, with the same tabs and slots |
+| Mini Breadboard `miniboard` | 17 columns, no rails | 50.8 × 33 × 8.4 | Same function, no rails; tabs in front (2) and on the right (1) |
 | Solderable Breadboard `solderboard` | None; nothing conducts | 50.8 × 27.9 × 0.6 | Tan board, copper strips, tinned pads |
 | Perfboard `perfboard` | None; nothing conducts | 38.1 × 24.1 × 0.6 | Brown board, separate copper pads |
 | PCB Prototype Board `protoboard` | None; nothing conducts | 40.6 × 25.4 × 0.6 | Blue board, gold pads, printed row letters |

@@ -44,7 +44,7 @@
       steps: [
         { t: 'Columns of five', p: 'Holes a to e in a column share one metal clip underneath. Two legs in the same column are already connected, with no wire needed. Point at any hole to see its partners.', hi: ['T10'], probe: true },
         { t: 'The gap in the middle', p: 'The channel splits every column in two. Holes a–e and f–j are separate, which lets a chip straddle the gap without shorting its own legs.', hi: ['T10', 'B10'], probe: true },
-        { t: 'Rails run the long way', p: 'The red and blue lines mark power rails. Each one is joined along its whole length, so power is always a short wire away. The top and bottom rails are not joined to each other.', hi: ['+t', '-t'], probe: true }] },
+        { t: 'Rails run the long way', p: 'The red and blue lines mark power rails. Each one is joined along its whole length, so power is always a short wire away. The rail holes sit between the columns, as on a real board. The top and bottom rails are not joined to each other.', hi: ['+t', '-t'], probe: true }] },
     { id: 'ohm', title: 'Voltage, current, resistance', level: 'Beginner', mins: 6, circuit: 'first', view: near,
       about: 'Move two sliders and see Ohm’s law hold.',
       steps: [

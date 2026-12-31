@@ -141,7 +141,7 @@ Use standard schematic symbols, US style (IEEE 315) or international (IEC 60617)
    - it follows breadboard wiring rules: a leg goes straight into a strip that already carries its connection (no jumper needed), unused chip pins and a switch's spare side get a strip of their own, and the outer rows are kept free for short straight jumpers to the rails (red = +, black = −);
    - jumpers lie flat on the board and run **only straight across or straight along it**. Where a connection would need a slanted wire, it uses two wires instead, one across and one along, meeting at a free strip. Only the short jumpers to the power rails may slant;
    - parts are given their real size (an LED dome is about two holes wide), so no part sits on another part, on another part's leg, or on a jumper, and jumpers are kept from running under a part;
-   - a resistor to + or − can stand with one leg in its strip and the other straight in the rail, with no jumper needed (common for pull-down resistors);
+   - a resistor to + or − can stand with one leg in its strip and the other in the rail, with no jumper needed. That leg leans half a step sideways, because the rail holes sit between the columns (common for pull-down resistors);
    - jumpers are placed so they **don't cross each other or pass under a part**, and two jumpers don't run side by side in neighbouring rows over the same columns (from the usual camera angle they'd look piled on top of each other). It tries many layouts (seeded, so the same diagram always builds the same way) and keeps the tidiest;
    - a crossing or a jumper under a part counts as much worse than using a second breadboard, so a second board is used whenever that gives a cleaner layout. A small circuit that already sits tidily on one board stays on one board. If a crossing, a jumper under a part or a side-by-side pair still can't be avoided, the build message says how many.
 4. Logic inputs from outside the circuit (like **A, B, C, D** on a decoder) become switches. One input gets a slide switch: left = 0 (GND), right = 1 (+5 V). Two or more share a **switch box** (DIP switch): each switch connects its input to +5 V, and a 1 kΩ resistor pulls the input down to GND, so ON = 1 and OFF = 0. Click a lever to flip it. If the diagram itself draws two or more switches, they go into a switch box too.
@@ -267,7 +267,7 @@ The parts list has more than 90 parts, including sensors, displays, relays, regu
 
 | | Part | What it does |
 |---|---|---|
-| <img src="../web/assets/thumbs/breadboard.png" width="110" alt="Breadboard"> | **Breadboard** | Full size: 60 columns, rows a–e and f–j, plus power rails. Up to 4 boards can be used at once. |
+| <img src="../web/assets/thumbs/breadboard.png" width="110" alt="Breadboard"> | **Breadboard** | Full size: 60 columns, rows a–e and f–j, plus power rails whose holes sit between the columns, as on a real board. Tabs and slots around the edge. Up to 4 boards can be used at once. |
 | <img src="../web/assets/thumbs/arduino.png" width="110" alt="Arduino Uno"> | **Arduino Uno** | USB-powered 5 V board: D0–D13 and A0–A5, each switchable HIGH/LOW/floating, plus 5V, 3V3, GND and VIN pins. |
 | <img src="../web/assets/thumbs/battery.png" width="110" alt="9V battery"> | **9V Battery** | 9 V with 1.5 Ω inside, like a real one. |
 | <img src="../web/assets/thumbs/supply.png" width="110" alt="Power supply"> | **Power Supply** | Bench supply: 3.3, 5, 6, 9, 12, 20 or 24 V. The screen shows voltage and current. |

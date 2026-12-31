@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECTS } from './projects.mjs';
-import { reordered, hasHole, HALF_RAILS } from '../../web/js/schematic/geom.js';
+import { reordered, hasHole, hasRails, HALF_RAILS } from '../../web/js/schematic/geom.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE = process.env.APP ?? 'http://localhost:8000';
@@ -56,20 +56,23 @@ function layOut(p, PINS) {
   const holes = HOLES.filter(h => p.base && hasHole(p.base, h.key, h));
   const at = (x, z) => holes.find(h => Math.abs(h.x - x) < 0.3 && Math.abs(h.z - z) < 0.3);
   const used = new Set();
-  if (p.base) parts.push({ id: 1, type: p.base, x: 0, z: 0, rot: 0, props: {} });
+  if (p.base) parts.push({ id: 1, type: p.base, x: 0, z: 0, rot: 0, props: hasRails(p.base) ? { rails: 2 } : {} });
   let id = 2;
   for (const [name, type, x, z, rot = 0, props = {}] of p.off ?? []) { ids.set(name, id); where.set(name, { x, z }); parts.push({ id: id++, type, x, z, rot, props }); }
   for (const [name, type, row, col, rot = 0, props = {}] of p.on ?? []) {
     const legs = Object.entries(PINS[type]).map(([pin, o]) => [pin, turn(o, rot)]);
     const left = Math.min(...legs.map(l => l[1][0])), front = Math.max(...legs.map(l => l[1][1]));
     const x = col - 30.5 - left, z = HOLES.find(h => h.key.startsWith(row)).z - front;
+    const lean = {};
     for (const [pin, [dx, dz]] of legs) {
-      const h = at(x + dx, z + dz);
+      let h = at(x + dx, z + dz);
+      // the holes of a rail stand half a step beside the columns: a leg that goes there leans over
+      if (!h && (h = at(x + dx + 0.5, z + dz))) { const [lx, lz] = turn([0.5, 0], 4 - rot); lean[pin] = { dx: lx || 0, dz: lz || 0, auto: true }; }
       if (!h) { problems.push(`${name}.${pin} has no hole`); continue; }
       if (used.has(h.key)) problems.push(`${name}.${pin} shares hole ${h.key}`);
       used.add(h.key); where.set(`${name}.${pin}`, h);
     }
-    ids.set(name, id); parts.push({ id: id++, type, x: +x.toFixed(3), z: +z.toFixed(3), rot, props: reordered(type) ? { ...props, pinout: 2 } : props });
+    ids.set(name, id); parts.push({ id: id++, type, x: +x.toFixed(3), z: +z.toFixed(3), rot, props: { ...props, ...(reordered(type) && { pinout: 2 }), ...(Object.keys(lean).length && { legs: lean }) } });
   }
   const board = parts.find(q => ids.get(p.off?.find(o => o[0] && q.id === ids.get(o[0]))?.[0]) && p.sketch && /arduino|m2560|leonardo/.test(q.type)) ?? parts.find(q => /arduino|m2560|leonardo|nano|esp|pico/.test(q.type));
   if (p.sketch) board.props = { modes: {}, sketch: p.sketch };
@@ -97,7 +100,7 @@ function layOut(p, PINS) {
     const minus = b === '-' || /gnd|neg/.test(a) && /gnd|neg/.test(b), plus = b === '+' || /5v|vcc|bat\.pos/.test(a + b);
     wire(end(a, b), end(b, a), minus ? DARK : plus ? RED : COLORS[hue++ % COLORS.length]);
   }
-  for (const s of ['p', 'n']) if (rails.has('N' + s)) { const x = c1 - 30.5 + (s === 'p' ? 1 : 0); wire(free(holes.filter(h => h.group === 'F' + s), x, -8), free(holes.filter(h => h.group === 'N' + s), x, 8), s === 'p' ? RED : DARK); }
+  for (const s of ['p', 'n']) if (rails.has('N' + s)) { const x = c1 - 30 + (s === 'p' ? 1 : 0); wire(free(holes.filter(h => h.group === 'F' + s), x, -8), free(holes.filter(h => h.group === 'N' + s), x, 8), s === 'p' ? RED : DARK); }
   if (rails.has('Np') !== rails.has('Nn') && !rails.has('Fp')) problems.push('only one rail is fed');
   return { state: { version: 3, parts, wires }, ids, problems };
 }

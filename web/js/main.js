@@ -14,7 +14,7 @@ import { ledLight, ledHalo, ledPool, LED_GLOW } from './led-light.js';
 import { tooMuch, char } from './burn.js';
 import { cleanProps } from './clean-props.js';
 import { loosen, poseLoose, DETENT, ROTARY_AT, DIALS, dialOf } from './moving-parts.js';
-import { boardTexture, boardMeshes as breadboardMeshes, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, wireLegs, legHalf, RAIL_RED, RAIL_BLUE, legFits, legBend, legPoints, legGeometry, LEADS, leadReach, leadCurve as leadRun, leadGeometry } from './parts-look.js';
+import { boardTexture, boardMeshes as breadboardMeshes, boardEdges, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, wireLegs, legHalf, RAIL_RED, RAIL_BLUE, legFits, legBend, legPoints, legGeometry, LEADS, leadReach, leadCurve as leadRun, leadGeometry } from './parts-look.js';
 import { autobuild, SAMPLE_7SEG } from './autobuild.js';
 import { tidyWires } from './rewire.js';
 import { createSession } from './platform/session.js';
@@ -22,7 +22,7 @@ import { createShell } from './platform/shell.js';
 import { readCircuitFile, cleanComments } from './platform/circuit.js';
 import { cornerPicker, findPage, looksLikePhoto, scan, toCanvas } from './photo-scan.js';
 import { createSchematicView } from './schematic/view.js';
-import { initGeom, oldSpots, reordered, hasHole, columnOn, HALF_RAILS, fixBoards } from './schematic/geom.js';
+import { initGeom, oldSpots, reordered, hasHole, hasRails, columnOn, HALF_RAILS, fixBoards } from './schematic/geom.js';
 import { startI18n, t } from './i18n.js';
 import { TUTORIALS } from './tutorials.js';
 import { PINOUT } from './pinouts.js';
@@ -617,7 +617,8 @@ function holeWorld(board, hole, dy = 0) {
 function holeAtWorld(board, p, tol = 0.3) {
   board.group.updateMatrixWorld(true);
   const l = board.group.worldToLocal(p.clone());
-  const h = holeByCoord.get(coordKey(l.x, l.z));
+  // the holes of a rail stand between the columns
+  const row = Math.floor(l.z) + 0.5, h = holeByCoord.get(coordKey(Math.floor(l.x) + 0.5, row)) ?? holeByCoord.get(coordKey(Math.round(l.x), row));
   if (!h || !boardHasHole(board, h.key) || Math.abs(l.x - h.x) > tol || Math.abs(l.z - h.z) > tol || l.y < layout.topY - 1 || l.y > layout.topY + 2.6) return null;      // a board's pins are named at the top of its header
   return h;
 }
@@ -626,15 +627,17 @@ function holeNear(board, p) {
   const l = board.group.worldToLocal(p.clone());
   if (l.y < layout.topY - 0.5) return null;
   // snap to the nearest hole within reach, so clicks between holes still count
-  let best = null, bestD = 0.85;
-  for (let dx = -1; dx <= 1; dx++) {
-    for (let dz = -1; dz <= 1; dz++) {
-      const h = holeByCoord.get(coordKey(Math.floor(l.x) + 0.5 + dx, Math.floor(l.z) + 0.5 + dz));
-      const d = h && boardHasHole(board, h.key) ? Math.hypot(l.x - h.x, l.z - h.z) : Infinity;
-      if (d < bestD) { best = h; bestD = d; }
-    }
+  const near = holesAround(l, 1).find(c => boardHasHole(board, c.h.key));
+  return near?.d < 0.85 ? near.h : null;
+}
+/** the holes within so many rows and columns of a spot on a breadboard, the closest first: [{ h, d }] */
+function holesAround(l, reach) {
+  const out = [];
+  for (let k = -2 * reach - 1; k <= 2 * reach + 1; k++) for (let dz = -reach; dz <= reach; dz++) {
+    const h = holeByCoord.get(coordKey((Math.round(l.x * 2) + k) / 2, Math.floor(l.z) + 0.5 + dz));
+    if (h) out.push({ h, d: Math.hypot(h.x - l.x, h.z - l.z) });
   }
-  return best;
+  return out.sort((a, b) => a.d - b.d);
 }
 
 // picking lists
@@ -766,6 +769,7 @@ function cleanLegs(part) {
     const x = leg.x + Math.round(num(m.dx) * 2) / 2, z = Math.round(num(m.dz) * 2) / 2;
     if (!legFits(leg, x, z)) continue;
     setLeg(part, pin, { x, z, bend: Array.isArray(m.bend) && m.bend.length === 3 && m.bend.every(Number.isFinite) ? legBend(leg, x, z, m.bend) : null });
+    if (m.auto === true && part.props.legs?.[pin]) part.props.legs[pin].auto = true;
   }
 }
 /** draw the legs the way they are bent now, and put the pins at their tips */
@@ -872,6 +876,7 @@ function createPart(type, opts = {}) {
     props: cleanProps(type, opts.props, defaultProps(type)), burnt: !!opts.burnt, why: opts.why, sch: opts.sch ?? null, comments: cleanComments(opts.comments),
     brightness: 0, heat: 0, lensMats: [], bands: [], reading: null, segMats: {}, segGlow: {},
   };
+  if (hasRails(type)) part.props.rails = 2;                       // its rail holes stand between the columns (see fixBoards)
   if (!opts.props && reordered(type)) part.props.pinout = 2;      // built in the pin order of the real part
   // circuit files come from other people; keep the one prop the UI iterates a real array
   if (isDip(type)) {
@@ -1143,29 +1148,68 @@ function setPose(part, x, y, z) {
 
 /** Try to drop a legged part so every leg lands in a breadboard hole. */
 function tryMount(part, x, z, how = AS_SAVED) {
+  if (!how.saved) dropLean(part);
   const names = Object.keys(part.pins), free = how.saved || how.rigid ? null : roomOn(part);
   for (const board of boards()) {
     setPose(part, x, layout.topY, z);
     const p0 = pinWorld(part, names[0]);
     const l = board.group.worldToLocal(p0.clone());
+    let fit = null;
     // try the nearest holes first, so dropping near the centre channel still snaps
-    const cands = [];
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dz = -2; dz <= 2; dz++) {
-        const hx = Math.floor(l.x) + 0.5 + dx, hz = Math.floor(l.z) + 0.5 + dz;
-        const h = holeByCoord.get(coordKey(hx, hz));
-        if (h) cands.push({ h, d: Math.hypot(hx - l.x, hz - l.z) });
-      }
-    }
-    cands.sort((a, b) => a.d - b.d);
-    for (const { h } of cands) {
-      const target = holeWorld(board, h);
-      setPose(part, x + target.x - p0.x, layout.topY, z + target.z - p0.z);
+    for (const { h, d } of holesAround(l, 2)) {
+      const target = holeWorld(board, h), px = x + target.x - p0.x, pz = z + target.z - p0.z;
+      setPose(part, px, layout.topY, pz);
       const holes = names.map(n => holeAtWorld(board, pinWorld(part, n)));
-      if (holes.every(Boolean) && (!free || free(board, holes))) return board;
+      if (holes.every(Boolean) && (!free || free(board, holes))) { fit = { d, px, pz, legs: {} }; break; }
     }
+    const lean = part.legs && !(how.saved && fit) ? leanIn(part, board, x, z, free) : null;
+    if (lean && lean.d < (how.saved ? 0.05 : fit?.d ?? Infinity) - 1e-6) fit = lean;
+    if (!fit) continue;
+    setPose(part, fit.px, layout.topY, fit.pz);
+    for (const [pin, at] of Object.entries(fit.legs)) { setLeg(part, pin, { ...at, bend: null }); part.props.legs[pin].auto = true; }
+    return board;
   }
   return null;
+}
+/**
+ * The holes of a rail stand between the columns, so a part that reaches from a column to a rail has to have the leg in the rail bent over a
+ * little, as in real life. Returns the closest place where that works. Such a leg is marked auto: it is straight again when the part moves away.
+ */
+function leanIn(part, board, x, z, free) {
+  const names = Object.keys(part.pins), rail = h => Math.abs(h.z) > 7;
+  let best = null;
+  for (const base of names) {
+    setPose(part, x, layout.topY, z);
+    const p0 = pinWorld(part, base);
+    for (const { h, d } of holesAround(board.group.worldToLocal(p0.clone()), 2)) {
+      if (best && d >= best.d) break;
+      if (rail(h)) continue;
+      const target = holeWorld(board, h), px = x + target.x - p0.x, pz = z + target.z - p0.z;
+      setPose(part, px, layout.topY, pz);
+      for (const side of [0.5, -0.5]) {
+        const legs = {}, holes = names.map(n => {
+          const at = pinWorld(part, n), exact = holeAtWorld(board, at);
+          if (exact || part.props.legs?.[n]) return exact;
+          const l = board.group.worldToLocal(at), to = holeByCoord.get(coordKey(l.x + side, l.z));
+          if (!to || !rail(to) || !boardHasHole(board, to.key)) return null;
+          const m = part.model.worldToLocal(holeWorld(board, to)), leg = { x: Math.round(m.x * 2) / 2, z: Math.round(m.z * 2) / 2 };
+          if (!legFits(legOf(part, n), leg.x, leg.z)) return null;
+          legs[n] = leg;
+          return to;
+        });
+        if (!Object.keys(legs).length || !holes.every(Boolean) || (free && !free(board, holes))) continue;
+        best = { d, px, pz, legs };
+        break;
+      }
+    }
+  }
+  return best;
+}
+function dropLean(part) {
+  const legs = Object.entries(part.props.legs ?? {}), own = legs.filter(l => !l[1].auto);
+  if (own.length === legs.length) return;
+  if (own.length) part.props.legs = Object.fromEntries(own); else delete part.props.legs;
+  bendLegs(part);
 }
 
 /**
@@ -1180,13 +1224,8 @@ function clickIn(part, x, z, { turn = false, ignore = null, rigid = false } = {}
       const legs = [];
       for (const p of parts.values()) if (p !== part && p.mount === board.id && !ignore?.has(p.id)) for (const n of Object.keys(p.pins)) legs.push(pinWorld(p, n));
       setPose(part, x, layout.topY, z);
-      const p0 = pinWorld(part, names[0]), l = board.group.worldToLocal(p0.clone()), cands = [];
-      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
-        const hx = Math.floor(l.x) + 0.5 + dx, hz = Math.floor(l.z) + 0.5 + dz, h = holeByCoord.get(coordKey(hx, hz));
-        if (h) cands.push({ h, d: Math.hypot(hx - l.x, hz - l.z) });
-      }
-      cands.sort((a, b) => a.d - b.d);
-      for (const { h } of cands) {
+      const p0 = pinWorld(part, names[0]), l = board.group.worldToLocal(p0.clone());
+      for (const { h } of holesAround(l, 2)) {
         const target = holeWorld(board, h), px = x + target.x - p0.x, pz = z + target.z - p0.z;
         setPose(part, px, layout.topY, pz);
         const holes = names.map(n => holeAtWorld(board, pinWorld(part, n)));
@@ -4223,7 +4262,7 @@ function renderInspector() {
       html += isExtraType(p.type) ? extraInspector(p, r, row) : boardNote(p);
     }
     if (oldSpots(p)) html += `<p class="note">This part was saved with an older pin order. Here, left to right, it is <b>${Object.keys(p.pins).sort((a, b) => p.pins[a].position.x - p.pins[b].position.x).map(n => n.toUpperCase()).join(', ')}</b>. For the order of the real part, delete it and place a new one.</p>`;
-    if (p.legs && !readOnly && !p.tip) html += LEG_NOTE + (p.props.legs ? '<div class="btns"><button type="button" data-act="resetlegs">Straighten legs</button></div>' : '');
+    if (p.legs && !readOnly && !p.tip) html += LEG_NOTE + (Object.values(p.props.legs ?? {}).some(l => !l.auto) ? '<div class="btns"><button type="button" data-act="resetlegs">Straighten legs</button></div>' : '');
     if (!readOnly) html += toolRow(p);
   } else {
     const w = wires.get(selected.id);
@@ -4492,7 +4531,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     const card = document.createElement('div');
     card.className = 'part-card';
     card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=9" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
+    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=10" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
     const activate = () => pickFromList(type);
     card.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
@@ -4613,7 +4652,7 @@ function listMine(tokens = searchWords()) {
   const cables = [...wires.values()].filter(w => !groupDrag?.lines?.some(l => l.w === w && groupDrag.carried)).map(w => ({ kind: 'wire', id: w.id, color: w.color, name: 'Wire', no: ++k, spec: [epLabel(w.a), epLabel(w.b)] }));
   const match = l => { const hay = plain([l.name, t(l.name), l.no, ...l.spec, ...l.spec.map(s => t(s)), l.type ?? 'jumper'].join(' ')); return tokens.every(tok => hay.includes(tok)); }, show = lines.filter(match), wired = cables.filter(match);
   const html = [[show, 'Parts'], [wired, 'Wires']].filter(([l]) => l.length).map(([l, title]) => `<div class="part-group">${title} (${l.length})</div>` + l.map(i => `<button type="button" class="mine-row" data-kind="${i.kind}" data-id="${i.id}">${
-    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=9" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
+    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=10" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
   if (html !== mineLook) {
     const at = mineEl.contains(document.activeElement) ? document.activeElement.dataset : null, back = at && { ...at };
     mineLook = mineEl.innerHTML = html;
@@ -6257,7 +6296,7 @@ function showFound(netlist, from, picture) {
   found = { netlist, from };
   document.getElementById('diagram-found-parts').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), img = document.createElement('img'), id = document.createElement('div'), val = document.createElement('div');
-    img.src = `assets/thumbs/${p.type}.png?v=9`; img.alt = '';
+    img.src = `assets/thumbs/${p.type}.png?v=10`; img.alt = '';
     id.className = 'id'; id.textContent = p.props.label;
     val.className = 'val'; val.textContent = foundValue(p);
     li.append(img, id, val);
@@ -7611,7 +7650,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=9" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=10" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -7761,9 +7800,10 @@ function strip(scene) {
 }
 /** a breadboard as on the home page: a white block with rounded edges and the same print */
 function drawBoard(type, scene) {
+  for (const o of [...scene.children[0].children, ...scene.children]) if (/_Body_(Edges|Slots)$/.test(o.name)) o.removeFromParent();
   const box = new THREE.Box3().setFromObject(scene), w = box.max.x - box.min.x, d = box.max.z - box.min.z;
   strip(scene);
-  const holes = holesForBoard({ type }), rails = holes.some(h => Math.abs(h.z) > 7), xs = [...new Set(holes.map(h => h.x))].sort((a, b) => a - b), mid = (xs[0] + xs.at(-1)) / 2, end = xs.at(-1) - mid + 0.92;      // 17 columns have their middle on a hole, half a step beside the middle of the grid
+  const holes = holesForBoard({ type }), rails = holes.some(h => Math.abs(h.z) > 7), xs = [...new Set(holes.filter(h => Math.abs(h.z) < 7).map(h => h.x))].sort((a, b) => a - b), mid = (xs[0] + xs.at(-1)) / 2, end = xs.at(-1) - mid + 0.92;      // 17 columns have their middle on a hole, half a step beside the middle of the grid
   const print = { w: w - 0.4, d: d - 0.4, holes: holes.map(h => [h.x - mid, h.z]), letters: [...new Set(holes.filter(h => Math.abs(h.z) < 6).map(h => `${h.key[0]}|${h.z}`))].flatMap(k => { const [r, z] = k.split('|'); return [[r, -end, +z], [r, end, +z]]; }) };
   if (rails) {
     print.numbers = xs.map((x, i) => [i + 1, x]).filter(([n]) => n === 1 || n % 5 === 0).flatMap(([n, x]) => [[n, x, -6.2], [n, x, 6.2]]);
@@ -7776,6 +7816,11 @@ function drawBoard(type, scene) {
   body.position.x = face.position.x = mid;
   body.name = 'Breadboard_Body'; face.name = 'Breadboard_Print';
   scene.add(body, face);
+  // what a board takes up is the block alone: the tabs sink into the slots of the board beside it
+  const size = new THREE.Box3().setFromObject(scene), edges = boardEdges(THREE, { w, d, top: layout.topY });
+  edges.forEach((m, i) => { m.position.x = mid; m.name = i ? 'Breadboard_Slots' : 'Breadboard_Tabs'; });
+  scene.add(...edges);
+  return size;
 }
 /** an LED as on the home page, with a leg of its own for every pin that can be bent (see bendLegs) */
 const LENS_LOOK = { photodiode: ['PD_Epoxy', '#22252e', 0.94], led: ['LED_Epoxy', '#e8341f', 1], irled: ['IR_Epoxy', '#291f4d', 0.9], rgbled: ['RGB_Epoxy', '#dbdee6', 0.75] };
@@ -7833,7 +7878,7 @@ function drawLegs(type, scene) {
 }
 
 async function boot() {
-  const meta = await (await fetch('assets/models/parts.json')).json();
+  const meta = await (await fetch('assets/models/parts.json?v=2')).json();
   layout = meta.breadboard;
   legBelow = meta.legBelow;
   for (const h of [...layout.holes, ...HALF_RAILS]) {
@@ -7845,11 +7890,12 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=7`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=8`);
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);
-    if (isBreadboardType(type)) drawBoard(type, gltf.scene);
+    let size = null;
+    if (isBreadboardType(type)) size = drawBoard(type, gltf.scene);
     else if (LENS_LOOK[type]) drawLed(type, gltf.scene);
     else polish(gltf.scene);
     if (WIRE_LEGS[type]) drawLegs(type, gltf.scene);
@@ -7857,7 +7903,7 @@ async function boot() {
     loosen(THREE, gltf.scene, type);
     // the edge of a printed board starts a hair below its face: draw it as if it were a little further back
     gltf.scene.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.name === 'FR4_Edge') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); });
-    templates[type] = { scene: gltf.scene, box: new THREE.Box3().setFromObject(gltf.scene) };
+    templates[type] = { scene: gltf.scene, box: size ?? new THREE.Box3().setFromObject(gltf.scene) };
   }));
   let state = null;
   if (!EMBED_ANY) try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { /* ignore */ }

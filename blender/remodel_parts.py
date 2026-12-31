@@ -675,12 +675,11 @@ def toggle(k):
 
 
 # ------------------------------------------------------------------ breadboards
-def breadboard(p, holes, half_w, half_d, image, rails, lip=True):
+def breadboard(p, holes, half_w, half_d, image, rails):
     top = 3.3
     plastic = material("Breadboard_" + image, (0.86, 0.85, 0.8), 0, 0.5, image=image)
     uv = (-half_w, -half_d, half_w, half_d)
     cells = {(round(x, 2), round(y, 2)) for x, y in holes}
-    xs = sorted({c[0] for c in cells})
     bm = bmesh.new()
     pit = bmesh.new()
     la = bm.loops.layers.uv.new("UVMap")
@@ -694,15 +693,17 @@ def breadboard(p, holes, half_w, half_d, image, rails, lip=True):
 
     def quad(*q):
         bm.faces.new([V(*c) for c in q])
-    gx = [-half_w] + [xs[0] - 0.5 + i for i in range(int(round(xs[-1] - xs[0])) + 2)] + [half_w]
     for side in (-1, 1):
         ys = sorted({c[1] for c in cells if c[1] * side > 0})
         inner = 0.62
         gy = [inner] + sorted({abs(y) - 0.5 for y in ys} | {abs(y) + 0.5 for y in ys}) + [half_d]
         gy = [side * g for g in gy]
-        for x0, x1 in zip(gx, gx[1:]):
-            for y0, y1 in zip(gy, gy[1:]):
-                a, b = min(y0, y1), max(y0, y1)
+        for y0, y1 in zip(gy, gy[1:]):
+            a, b = min(y0, y1), max(y0, y1)
+            # the holes of the rails stand half a step beside the columns, so every row has a grid of its own
+            xs = sorted({c[0] for c in cells if a < c[1] < b}) or [0]
+            gx = [-half_w] + [xs[0] - 0.5 + i for i in range(int(round(xs[-1] - xs[0])) + 2)] + [half_w]
+            for x0, x1 in zip(gx, gx[1:]):
                 c = (round((x0 + x1) / 2, 2), round((a + b) / 2, 2))
                 if c in cells and abs(x1 - x0 - 1) < 1e-6:
                     o = [(x0, a), (x1, a), (x1, b), (x0, b)]
@@ -736,7 +737,12 @@ def breadboard(p, holes, half_w, half_d, image, rails, lip=True):
         if rails:
             p.add(M["slot"], box(2 * W - 0.02, 0.05, 0.02, 0, s * 6.55, top + 0.001))
     p.add(side, slab(2 * W, 1.3, 0, top - 0.75), name="Body_Side")
-    p.add(side, *[prism([(x - 0.35, -D), (x - 0.6, -D - 0.32), (x + 0.6, -D - 0.32), (x + 0.35, -D)], 0.35, 2.3) for x in ((-W * 0.62, 0, W * 0.62) if rails else (-W * 0.5, W * 0.5))], name="Body_Side") if lip else None
+    # the connectors around it: tabs in front and on the right, and behind and on the left the slots for the tabs of the next board
+    # (the editor takes them out by their name and draws its own: boardEdges in web/js/parts-look.js, same sizes)
+    along, across = ((-0.62, 0, 0.62), (-0.5, 0.5)) if rails else ((-0.5, 0.5), (0,))
+    tab = [(-0.36, -0.1), (0.36, -0.1), (0.36, 0), (0.6, 0.34), (-0.6, 0.34), (-0.36, 0)]
+    p.add(side, *[prism([(k * W + a, -D - o) for a, o in tab[::-1]], 0.05, 2.35) for k in along], *[prism([(W + o, k * D + a) for a, o in tab[::-1]], 0.05, 2.35) for k in across], name="Body_Edges")
+    p.add(M["slot"], *[box(0.92, 0.2, 2.2, k * W, D - 0.094, 1.35) for k in along], *[box(0.2, 0.92, 2.2, -W + 0.094, k * D, 1.35) for k in across], name="Body_Slots")
     p.add(M["slot"], pit, name="Holes")
 
 
@@ -747,7 +753,7 @@ def bb_holes(limit, rails):
         if abs(x) <= limit + 1e-6:
             out += [(x, s * y) for s in (-1, 1) for y in (1.5, 2.5, 3.5, 4.5, 5.5)]
             if rails and (c - round(29.5 - limit)) % 6 != 5:      # groups of five, counted from the first column of this board
-                out += [(x, s * y) for s in (-1, 1) for y in (7.5, 8.5)]
+                out += [(x + 0.5, s * y) for s in (-1, 1) for y in (7.5, 8.5)]      # half a step beside the columns, as on a real board
     return out
 
 
@@ -758,7 +764,7 @@ def bboard(k):
     holes = bb_holes(lim, rails)
     if k == "miniboard":                              # 17 columns; the editor draws them half a step to the side, where its grid of holes is
         holes = [(x + 0.5, y) for x, y in holes if x < 8]
-    breadboard(p, holes, w, d, im, rails, lip=False)
+    breadboard(p, holes, w, d, im, rails)
     return p
 
 

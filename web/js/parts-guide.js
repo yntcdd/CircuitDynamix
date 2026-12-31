@@ -12,7 +12,7 @@ export const PART_ABOUT = {
   pico: 'A small board from Raspberry Pi built around the RP2040 chip. A real one works at 3.3 V.',
   atmega328p: 'The chip that runs an Arduino Uno, on its own. On a real project it saves you using the whole board.',
   // breadboards
-  breadboard: 'The base for building without solder. Each short row of five holes is joined inside, and the long + and − rails carry power along the edges. The gap down the middle keeps the two sides of a chip apart.',
+  breadboard: 'The base for building without solder. Each short row of five holes is joined inside, and the long + and − rails carry power along the edges. The rail holes sit between the columns, as on a real board. The gap down the middle keeps the two sides of a chip apart.',
   halfboard: 'A breadboard half as long, with 30 columns and power rails. Good for small circuits.',
   miniboard: 'A very small breadboard with 17 columns and no power rails. Good for one chip or a few parts.',
   solderboard: 'Laid out like a breadboard, but parts are soldered on so they stay for good. In this editor it is a blank board with no connections.',
@@ -160,7 +160,7 @@ export const PART_USE = {
   esp8266: 'Push it in across the middle gap. Power sensors from its 3V3 pin. Click it to write and run its sketch.',
   pico: 'Push it in across the middle gap. Power sensors from its 3V3 pin. Click it to write and run its sketch, in the same language as an Arduino.',
   atmega328p: 'Push it in across the middle gap. Give it 5 V on pin 7 and GND on pin 8. Here it only shows whether it has power. To run a sketch, use one of the boards.',
-  breadboard: 'Put it down first, then drop parts on it. To join two legs, put them in the same short row or run a wire between their rows. Point at a hole to see every hole joined to it. You can use up to 4 boards.',
+  breadboard: 'Put it down first, then drop parts on it. To join two legs, put them in the same short row or run a wire between their rows. Point at a hole to see every hole joined to it. You can use up to 4 boards. The tabs around the edge fit the slots of the next board, which holds real boards together.',
   halfboard: 'Use it exactly like the full-size board. Wire the battery to the + and − rails, then take power from the rails.',
   miniboard: 'With no rails, pick one row for + and one for −, and wire the battery to those.',
   solderboard: 'Place it to show how a finished project will look. Build and test the circuit on a breadboard, because nothing conducts here.',
