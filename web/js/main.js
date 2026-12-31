@@ -275,8 +275,7 @@ const woodReady = !WOOD ? Promise.resolve() : new Promise(done => {
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-// the Animate screen swaps the grid for one plain colour, floor and background alike, with only the shadows on it
-const STAGE_COLOR = new THREE.Color(0xffc928).multiplyScalar(1.1);     // the tone mapping takes it back down to the site's yellow
+// the Animate screen swaps the grid for one plain colour, floor and background alike, with only the shadows on it (or for a place, see backdrops.js)
 const stageFloor = new THREE.Mesh(new THREE.PlaneGeometry(480, 480), new THREE.ShadowMaterial({ opacity: 0.5 }));
 stageFloor.rotation.x = -Math.PI / 2;
 stageFloor.receiveShadow = true;
@@ -6123,6 +6122,7 @@ const graphicsSelect = document.getElementById('graphics-select');
 graphicsSelect.value = graphics;
 graphicsSelect.addEventListener('change', () => {
   graphics = graphicsSelect.value;
+  if (graphics === 'high') toast('High graphics may make the editor lag on slower computers. If it does, choose Medium or Low.', 'warn', 8000);
   try { localStorage.setItem(GRAPHICS_KEY, graphics); } catch { /* private window */ }
   resizeView();
 });
@@ -6485,7 +6485,7 @@ document.getElementById('diagram-sample').onclick = () => {
 // =================================================================== the Animate screen
 let viewBefore = '3d';
 stage = createAnimate({
-  parts, wires, camera, controls, canvas: renderer.domElement, toast, scene, sun,
+  parts, wires, camera, controls, canvas: renderer.domElement, toast, scene, sun, hemi,
   nameOf: type => t(INFO[type]?.name ?? type),
   render: () => { fitNear(true); composer.render(); },
   resize: resizeView,
@@ -6540,7 +6540,7 @@ function animate() {
 
   fitView(false, dt);
   document.body.classList.toggle('bench-empty', !parts.size);
-  const L = night && !stage?.on ? LIGHT_NIGHT : LIGHT_DAY;
+  const L = stage?.on ? stage.light ?? LIGHT_DAY : night ? LIGHT_NIGHT : LIGHT_DAY;
   for (const k in lightNow) lightNow[k] += (L[k] - lightNow[k]) * Math.min(1, dt * 4);
   hemi.intensity = lightNow.hemi;
   sun.intensity = lightNow.sun;
@@ -6553,8 +6553,8 @@ function animate() {
   if (view === 'flat') ground.material.color.setScalar(lightNow.bg > 0.5 ? 0.38 : EMBED_ANY ? 0.58 : 0.85);
   else ground.material.color.setScalar(1 - 0.75 * lightNow.bg);
   ground.visible = !stage?.on;
-  stageFloor.visible = !!stage?.on;
-  if (stage?.on) scene.background.copy(STAGE_COLOR);
+  stageFloor.visible = !!stage?.on && !!stage.color;
+  if (stage?.on && stage.color) scene.background.copy(stage.color);
   bloom.strength = view === 'flat' ? 0 : 0.15 + 0.55 * lightNow.bg;
   bloom.threshold = 1.6 - 0.75 * lightNow.bg;
 

@@ -471,7 +471,20 @@ body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transf
 #animate-bar button:hover { background: #eceeed; }
 #animate-bar #animate-video { background: #ffc928; border-color: #ffc928; }
 #animate-bar #animate-video:hover { background: #f2ba0f; }
-#animate-bar.recording #animate-shape, #animate-bar.recording #animate-size, #animate-bar.recording #animate-graphics, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-picture { display: none; }
+#animate-bar.recording #animate-shape, #animate-bar.recording #animate-size, #animate-bar.recording #animate-graphics, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-back, #animate-bar.recording #animate-picture { display: none; }
+#animate-bar #animate-back[aria-expanded=true] { background: #17191b; border-color: #17191b; color: #fff; }
+#animate-looks { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: grid; gap: 8px; width: max-content; max-width: 100%; max-height: calc(100vh - 160px); overflow: auto; padding: 14px; font-size: 14px; color: #17191b; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; box-shadow: 0 8px 24px rgba(23, 25, 27, .16); }
+#animate-looks[hidden] { display: none; }
+#animate-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+#animate-bar #animate-colors > * { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid #a9b0b2; border-radius: 5px; }
+#animate-colors label { overflow: hidden; background: conic-gradient(#e5484d, #f2c14e, #46a758, #3e8ed0, #8d62c9, #e5484d); }
+#animate-color { width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#animate-bar #animate-looks :is([aria-pressed=true], .on) { outline: 3px solid #17191b; outline-offset: 2px; }
+#animate-colors label:focus-within { outline: 3px solid #1a4fd0; outline-offset: 2px; }
+#animate-places { display: grid; grid-template-columns: repeat(4, 134px); gap: 10px; padding: 0 5px 5px; }
+#animate-bar #animate-places button { display: grid; height: auto; padding: 0 0 8px; gap: 8px; overflow: hidden; font-size: 13px; }
+#animate-places img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #eceeed; }
+@media (max-width: 660px) { #animate-places { grid-template-columns: 1fr 1fr; } }
 #animate-note { padding: 0 8px; font-size: 14px; color: #17191b; font-variant-numeric: tabular-nums; }
 #animate-note:empty { display: none; }
 @media (max-width: 560px) { body.animating #viewport canvas { top: 0; } #animate-shape { flex: 1 1 100%; } #animate-size, #animate-graphics { flex: 1 1 40%; min-width: 0; } #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
