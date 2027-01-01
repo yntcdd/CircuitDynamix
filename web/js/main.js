@@ -14,7 +14,7 @@ import { ledLight, ledHalo, ledPool, LED_GLOW } from './led-light.js';
 import { tooMuch, char } from './burn.js';
 import { cleanProps } from './clean-props.js';
 import { loosen, poseLoose, DETENT, ROTARY_AT, DIALS, dialOf } from './moving-parts.js';
-import { boardPrint, boardTexture, boardMeshes as breadboardMeshes, boardEdges, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, wireLegs, legHalf, legFits, legBend, legPoints, legGeometry, LEADS, leadReach, leadCurve as leadRun, leadGeometry } from './parts-look.js';
+import { boardPrint, boardTexture, boardMeshes as breadboardMeshes, boardEdges, ledLens, ledPlastic, ledInside, LED_LEGS, WIRE_LEGS, drawLegs, legHalf, legFits, legBend, legPoints, legGeometry, LEADS, leadReach, leadCurve as leadRun, leadGeometry } from './parts-look.js';
 import { autobuild, SAMPLE_7SEG } from './autobuild.js';
 import { tidyWires } from './rewire.js';
 import { createSession } from './platform/session.js';
@@ -7903,33 +7903,6 @@ function looseLeads(scene) {
   }
 }
 
-/** give a part with wire legs a leg of its own for every pin, in place of the ones drawn in the model */
-function drawLegs(type, scene) {
-  const pins = {}, v = new THREE.Vector3();
-  let steel = null;
-  scene.updateMatrixWorld(true);
-  scene.traverse(o => { if (o.userData.pin) pins[o.userData.pin] = +o.getWorldPosition(v).x.toFixed(2); });
-  scene.traverse(o => {
-    if (!o.isMesh || o.material.name !== 'Tin') return;
-    steel = o.material;
-    // the pieces of this metal that reach down to the pins are the old legs
-    const g = o.geometry, pos = g.attributes.position, idx = g.index ? [...g.index.array] : [...Array(pos.count).keys()], up = new Map(), at = [];
-    const find = a => { while (up.get(a) !== a) a = up.get(a); return a; };
-    for (let i = 0; i < pos.count; i++) { at[i] = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(n => n.toFixed(3)).join(); if (!up.has(at[i])) up.set(at[i], at[i]); }
-    for (let i = 0; i < idx.length; i += 3) for (const k of [1, 2]) { const a = find(at[idx[i]]), z = find(at[idx[i + k]]); if (a !== z) up.set(a, z); }
-    const low = new Map();
-    for (let i = 0; i < pos.count; i++) { const k = find(at[i]); low.set(k, Math.min(low.get(k) ?? Infinity, v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).y)); }
-    const keep = [];
-    for (let i = 0; i < idx.length; i += 3) if (low.get(find(at[idx[i]])) > 0.05) keep.push(idx[i], idx[i + 1], idx[i + 2]);
-    g.setIndex(keep);
-  });
-  for (const [pin, leg] of Object.entries(wireLegs(type, pins, -(legBelow[type] ?? 0)))) {
-    const m = new THREE.Mesh(legGeometry(THREE, legPoints(leg, { inBoard: false })), steel);
-    m.userData.leg = pin;
-    scene.add(m);
-  }
-}
-
 async function boot() {
   const meta = await (await fetch('assets/models/parts.json?v=3')).json();
   layout = meta.breadboard;
@@ -7951,7 +7924,7 @@ async function boot() {
     if (isBreadboardType(type)) size = drawBoard(type, gltf.scene);
     else if (LENS_LOOK[type]) drawLed(type, gltf.scene);
     else polish(gltf.scene);
-    if (WIRE_LEGS[type]) drawLegs(type, gltf.scene);
+    if (WIRE_LEGS[type]) drawLegs(THREE, type, gltf.scene, legBelow[type]);
     if (type === 'battery') looseLeads(gltf.scene);
     loosen(THREE, gltf.scene, type);
     // the edge of a printed board starts a hair below its face: draw it as if it were a little further back

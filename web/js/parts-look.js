@@ -146,6 +146,32 @@ export function wireLegs(type, pins, loose) {
   }
   return LED_LEGS[type] = legs;
 }
+/** below: how far the model reaches under the board. Give a part with wire legs a leg of its own for every pin, in place of the ones drawn in the model */
+export function drawLegs(T, type, scene, below = 0) {
+  const pins = {}, v = new T.Vector3();
+  let steel = null;
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => { if (o.userData.pin) pins[o.userData.pin] = +o.getWorldPosition(v).x.toFixed(2); });
+  scene.traverse(o => {
+    if (!o.isMesh || o.material.name !== 'Tin') return;
+    steel = o.material;
+    // the pieces of this metal that reach down to the pins are the old legs
+    const g = o.geometry, pos = g.attributes.position, idx = g.index ? [...g.index.array] : [...Array(pos.count).keys()], up = new Map(), at = [];
+    const find = a => { while (up.get(a) !== a) a = up.get(a); return a; };
+    for (let i = 0; i < pos.count; i++) { at[i] = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(n => n.toFixed(3)).join(); if (!up.has(at[i])) up.set(at[i], at[i]); }
+    for (let i = 0; i < idx.length; i += 3) for (const k of [1, 2]) { const a = find(at[idx[i]]), z = find(at[idx[i + k]]); if (a !== z) up.set(a, z); }
+    const low = new Map();
+    for (let i = 0; i < pos.count; i++) { const k = find(at[i]); low.set(k, Math.min(low.get(k) ?? Infinity, v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).y)); }
+    const keep = [];
+    for (let i = 0; i < idx.length; i += 3) if (low.get(find(at[idx[i]])) > 0.05) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+    g.setIndex(keep);
+  });
+  for (const [pin, leg] of Object.entries(wireLegs(type, pins, -below))) {
+    const m = new T.Mesh(legGeometry(T, legPoints(leg, { inBoard: false })), steel);
+    m.userData.leg = pin;
+    scene.add(m);
+  }
+}
 const KNEE = .45, DEEP = -.6;                                  // where a leg turns straight down above its hole, and how far it goes in
 const measure = pts => { let n = 0; for (let i = 1; i < pts.length; i++) n += Math.hypot(...pts[i].map((v, k) => v - pts[i - 1][k])); return n; };
 const baseOf = leg => leg.y ?? LED_BASE, kneeOf = leg => (baseOf(leg) >= 1 ? KNEE : Math.max(.1, baseOf(leg) * .45));

@@ -89,7 +89,7 @@ The pins of every part are in `blender/part_pins.json`, and the circuit boards a
 python blender/part_art.py nano
 ```
 
-If a pin moved, start the app and run `node tools/gallery/geom.mjs`, then `node tools/check_pinouts.mjs`.
+If a pin moved, start the app and run `node tools/gallery/geom.mjs`, then `node tools/check_pinouts.mjs`. The first circuit of the home page is the gallery's `timer-555-two-leds`: after changing either, run `node tools/gallery/hero.mjs`, which lists what differs.
 
 Do not run the older `build_parts.py`, `build_catalog_upgrade.py` or `build_more_parts*.py` for this: they write their old models over the current ones. `build_parts.py` is kept because it is the script that wrote `web/assets/models/parts.json` (where every breadboard hole is and which holes are connected).
 

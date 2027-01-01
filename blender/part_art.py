@@ -276,8 +276,8 @@ def labels():
 
 def battery_art():
     """the 9 V battery, black with a yellow end where its terminals are. One under the other: its top (900 px) and its two long
-    sides (560 px each; on the second the terminals are on the left). The home page draws the same picture, without the voltage
-    and the signs, which it writes itself"""
+    sides (560 px each; on the second the terminals are on the left). The home page writes another voltage over the 9V
+    (web/landing/js/bench.js)"""
     k, W, TOP, SIDE, END = 2, 1500, 900, 560, 1200     # drawn twice as big, then made smaller; the yellow starts at END
     YELLOW, INK, WHITE = (255, 201, 40), (23, 25, 27), (244, 244, 240)
     HEAVY = "seguibli.ttf"
@@ -301,25 +301,22 @@ def battery_art():
         pts = [(0.62, 0), (0.0, 0.56), (0.34, 0.56), (0.18, 1.0), (0.84, 0.38), (0.48, 0.38), (0.86, 0)]
         ImageDraw.Draw(im).polygon([((x + px * h * 0.8) * k, (y + py * h) * k) for px, py in pts], fill=colour)
 
-    for file, whole in ((f"{OUT}/battery_label.png", True), (os.path.join(HERE, "..", "web/landing/images/battery-label.webp"), False)):
-        top = face(TOP)
-        name(top, 600, 350, 1040)
-        d = ImageDraw.Draw(top)
-        if whole:
-            bolt(top, 400, 510, 185, YELLOW)
-            d.text((555 * k, 602 * k), "9V", font=font(215 * k, HEAVY), fill=YELLOW, anchor="lm")
-            for y, plus in ((205, True), (695, False)):   # beside the two terminals
-                d.rounded_rectangle([1315 * k, (y - 18) * k, 1435 * k, (y + 18) * k], 5 * k, fill=INK)
-                if plus:
-                    d.rounded_rectangle([1357 * k, (y - 60) * k, 1393 * k, (y + 60) * k], 5 * k, fill=INK)
-        im = Image.new("RGB", (W * k, (TOP + 2 * SIDE) * k))
-        im.paste(top, (0, 0))
-        for i, left in enumerate((False, True)):
-            side = face(SIDE, left)
-            name(side, 900 if left else 600, 272, 1040)
-            im.paste(side, (0, (TOP + i * SIDE) * k))
-        im = im.resize((W, TOP + 2 * SIDE), Image.LANCZOS)
-        im.save(file, **({"quality": 88} if file.endswith("webp") else {}))
+    top = face(TOP)
+    name(top, 600, 350, 1040)
+    d = ImageDraw.Draw(top)
+    bolt(top, 400, 510, 185, YELLOW)
+    d.text((555 * k, 602 * k), "9V", font=font(215 * k, HEAVY), fill=YELLOW, anchor="lm")
+    for y, plus in ((205, True), (695, False)):           # beside the two terminals
+        d.rounded_rectangle([1315 * k, (y - 18) * k, 1435 * k, (y + 18) * k], 5 * k, fill=INK)
+        if plus:
+            d.rounded_rectangle([1357 * k, (y - 60) * k, 1393 * k, (y + 60) * k], 5 * k, fill=INK)
+    im = Image.new("RGB", (W * k, (TOP + 2 * SIDE) * k))
+    im.paste(top, (0, 0))
+    for i, left in enumerate((False, True)):
+        side = face(SIDE, left)
+        name(side, 900 if left else 600, 272, 1040)
+        im.paste(side, (0, (TOP + i * SIDE) * k))
+    im.resize((W, TOP + 2 * SIDE), Image.LANCZOS).save(f"{OUT}/battery_label.png")
 
 
 if __name__ == "__main__":

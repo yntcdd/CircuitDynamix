@@ -695,8 +695,8 @@ export const GALLERY_EXAMPLES = [
     ],
     publishedAt: ADDED_AT - 5 * 3600000,
   }),
-  // the first circuit of the home page (hero in web/landing/js/data.js), hole for hole. That board is seen from its other side, so its
-  // rows a-j are j-a here and its column 1 is column 16. The switch has three legs side by side instead of two.
+  // the first circuit of the home page (hero in web/landing/js/data.js), hole for hole and bend for bend. Column 1
+  // of that board is column 16 here. Change both together: node tools/gallery/hero.mjs tells whether they are still the same.
   example({
     id: 'timer-555-two-leds',
     title: '555 timer: flashing LEDs with a speed knob',

@@ -22,12 +22,20 @@
   const dimmer = [BAT(), W('-t9', 'j9'), { type: 'pot', at: 'h9', ohms: 1000, pos: .75, id: 'pot' }, W('j11', '+t11', 'red'),
     R('i10', 'i16', 330, 'r1'), L('h16', 'h18', 'yellow', 'led1'), W('j18', '-t17')];
   // the same with a slide switch between the battery and the rail; the robot flicks it when everything is in place
-  const switched = [{ ...BAT(), a: 'j29' }, { type: 'switch', a: 'h26', b: 'h29', on: false, id: 'sw' }, W('+t26', 'j26', 'red'), ...parallel.slice(1)];
-  // the first circuit of the page: the same two flashing LEDs, with a slide switch behind the battery and a knob in the place of the timing resistor
+  const switched = [{ ...BAT(), a: 'j29' }, { type: 'switch', a: 'h28', b: 'h29', on: false, id: 'sw' }, W('+t28', 'j28', 'red'), ...parallel.slice(1)];
+  // The first circuit of the page is the one in the gallery: timer-555-two-leds in web/js/gallery_examples.js, hole for hole and bend for bend
+  // (column 16 there is column 1 here). Change both together: node tools/gallery/hero.mjs tells whether they are still the same.
+  // mid: where the body of a part lies, via: the way a wire takes over the board
+  const V = (a, b, color, ...via) => ({ ...W(a, b, color), via });
   const hero = [
-    { ...BAT(), a: 'j29' }, { type: 'switch', a: 'h26', b: 'h29', on: true, id: 'sw' }, W('+t26', 'j26', 'red'),
-    ...wigwag.slice(1).filter(p => p.id !== 'rt' && p.a !== 'g20'),
-    { type: 'pot', at: 'j19', ohms: 250000, pos: .272, id: 'pot' }, W('j14', 'f19', 'orange'), W('g15', 'f20', 'white')      // a hole further from the chip, so its two wires fit flat between them
+    { type: 'battery', a: 'j29', b: '-t29', volts: 9, id: 'bat', mid: [23, 5.5] }, { type: 'switch', a: 'h28', b: 'h29', on: true, id: 'sw' },
+    { type: 'timer', at: 'e13', id: 'u1' }, { type: 'pot', at: 'j19', ohms: 250000, pos: .272, id: 'pot' }, { type: 'capacitor', a: 'b14', b: 'b12', uF: 10, id: 'c1' },
+    { ...R('j14', '+t14', 1000, 'r1'), mid: [-1.5, -6.5, 1] }, R('d15', 'd21', 470, 'r3'), { ...R('+b27', 'a27', 470, 'r4'), mid: [11.5, 6.5, 1] },
+    L('e21', 'e23', 'red', 'led1'), L('c27', 'c25', 'blue', 'led2'),
+    V('+t28', 'j28', 'red'), V('+t1', '+b1', 'red'), V('-t10', '-b10', 'black'), V('+t13', 'j13', 'red'), V('a16', '+b16', 'red'), V('a23', '-b23', 'black'),
+    V('d13', '-b15', 'black', [-2.5, 2.5], [-2.5, 3], [-1, 3], [-1, 7.5], [0, 7.5]), V('d12', '-b11', 'black', [-3.5, 2.5], [-4, 2.5], [-4, 7.5]),
+    V('g15', 'd14', 'blue', [-.5, -2.5], [-3.5, -2.5], [-3.5, 2], [-1.5, 2], [-1.5, 2.5]), V('b15', 'a25', 'green', [-.5, 4.5], [9, 4.5], [9, 5.5], [9.5, 5.5]),
+    V('i14', 'f19', 'orange', [-1.5, -4.5], [2, -4.5], [2, -1.5], [3.5, -1.5]), V('h15', 'f20', 'white', [-.5, -3.5], [1.5, -3.5], [1.5, -1], [4.5, -1], [4.5, -1.5])
   ];
   const circuits = [{ id: 'hero', parts: hero }, { id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'switched', parts: switched }, { id: 'dimmer', parts: dimmer }];
 

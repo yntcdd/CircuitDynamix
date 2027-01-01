@@ -52,9 +52,9 @@
   {
     const parts = copyParts('hero'), pot = parts.find(p => p.id === 'pot'), sw = parts.find(p => p.id === 'sw'), bat = parts.find(p => p.type === 'battery'), LOWEST = .13;      // the slowest flash is at one end of the knob, and before the other end it would be too quick to see
     const narrow = matchMedia('(max-width:760px) and (orientation:portrait)');
-    const view = () => narrow.matches ? { target: [8.5, 0, -.5], az: -.32, el: .74, w: 58, h: 34, shift: [0, innerHeight > 700 ? -.07 : .02] }
-      : innerHeight > innerWidth && innerWidth < 1400 ? { target: [8.5, 0, -.5], az: -.34, el: .74, w: 66, h: 46, shift: [.02, .06] }      // a tablet held upright
-      : innerWidth < 1100 ? { target: [8, 0, 0], az: -.36, el: .72, w: 82, h: 54.3, shift: [.13, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [8, 0, 0], az: -.42, el: .7, w: 84, h: 54, shift: [.12, .08] } : { target: [8, 0, 0], az: -.42, el: .7, w: 78 * Math.max(1, innerHeight / 1300), h: 47.5 * Math.max(1, innerHeight / 1300), shift: [.075 * Math.min(1, 1920 / innerWidth), .04] };
+    const view = () => narrow.matches ? { target: [11, 0, -.5], az: -.32, el: .74, w: 63, h: 34, shift: [0, innerHeight > 700 ? -.07 : .02] }
+      : innerHeight > innerWidth && innerWidth < 1400 ? { target: [10.5, 0, -.5], az: -.34, el: .74, w: 70, h: 46, shift: [.02, .06] }      // a tablet held upright
+      : innerWidth < 1100 ? { target: [10.5, 0, 0], az: -.36, el: .72, w: 86, h: 57, shift: [.1, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [8, 0, 0], az: -.42, el: .7, w: 84, h: 54, shift: [.12, .08] } : { target: [8, 0, 0], az: -.42, el: .7, w: 78 * Math.max(1, innerHeight / 1300), h: 47.5 * Math.max(1, innerHeight / 1300), shift: [.075 * Math.min(1, 1920 / innerWidth), .04] };
     let bench;
     // everything is worked on the board itself: the switch turns the circuit on and off, and the knob sets how quickly it flashes
     let begun = false;                                  // it starts switched off, and the robot switches it on
@@ -96,7 +96,7 @@
     async function twist(mine) {
       const lo = controls.board.LOWEST, from = controls.board.turn; let to; do to = lo + Math.random() * (1 - lo); while (Math.abs(to - from) < .2);
       const front = (from + to) / 2;                  // it holds the knob where its hands stay in front of it all the way
-      if (!await w.visit(() => controls.board.rim(front), { push: () => to > from ? -1.2 : 1.2 }) || mine !== turn) return;
+      if (!await w.visit(() => controls.board.rim(front), { push: () => to > from ? 1.2 : -1.2 }) || mine !== turn) return;
       const t0 = performance.now(), secs = 900 + 2400 * Math.abs(to - from);
       await new Promise(ok => requestAnimationFrame(function step() {
         if (mine !== turn) return ok();
