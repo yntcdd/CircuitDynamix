@@ -27,7 +27,7 @@ export function authDialog(app, { message, onDone, mode = 'signin' } = {}) {
   const submit = h('button', { type: 'submit', class: 'primary' });
   const form = h('form', { class: 'form', onsubmit: e => { e.preventDefault(); run(); } });
 
-  const m = modal({ title: 'Sign in to CircuitForge', sub: message ?? 'You can build, share and edit circuits without an account. Signing in keeps them on every device and lets you publish to the gallery.' });
+  const m = modal({ title: 'Sign in to Circuit Dynamix', sub: message ?? 'You can build, share and edit circuits without an account. Signing in keeps them on every device and lets you publish to the gallery.' });
 
   async function run() {
     err.show('');
@@ -68,7 +68,7 @@ export function authDialog(app, { message, onDone, mode = 'signin' } = {}) {
   }));
 
   function draw() {
-    m.setTitle(mode === 'signup' ? 'Create an account' : 'Sign in to CircuitForge');
+    m.setTitle(mode === 'signup' ? 'Create an account' : 'Sign in to Circuit Dynamix');
     submit.textContent = mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in';
     pass.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
     form.replaceChildren(...[
@@ -299,6 +299,11 @@ export async function importDialog(app, session) {
 // ------------------------------------------------------------------ sharing
 const roleOptions = role => Object.entries(collab.ROLES).map(([value, label]) => h('option', { value, selected: value === (role ?? 'editor') }, label));
 
+/** the Build together link on the home page: sign in first, then the share window */
+export function togetherDialog(app, session) {
+  if (session.info().user) return shareDialog(app, session);
+  return authDialog(app, { message: 'Sign in to build together.', onDone: () => signedIn(session).then(() => shareDialog(app, session)) });
+}
 export async function shareDialog(app, session) {
   const info = session.info();
   if (info.kind !== 'cloud') {
@@ -497,7 +502,7 @@ export function profileDialog(app, session) {
   };
   m.foot.replaceChildren(
     h('button', { type: 'button', class: 'danger', onclick: async () => {
-      if (!await confirmDialog('Sign out of CircuitForge? Circuits saved in this browser stay here.', { ok: 'Sign out', danger: false })) return;
+      if (!await confirmDialog('Sign out of Circuit Dynamix? Circuits saved in this browser stay here.', { ok: 'Sign out', danger: false })) return;
       m.close();
       await app.signOut();
     } }, 'Sign out'),

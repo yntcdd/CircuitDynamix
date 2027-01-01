@@ -52,20 +52,21 @@
   {
     const parts = copyParts('hero'), pot = parts.find(p => p.id === 'pot'), sw = parts.find(p => p.id === 'sw'), bat = parts.find(p => p.type === 'battery'), LOWEST = .13;      // the slowest flash is at one end of the knob, and before the other end it would be too quick to see
     const narrow = matchMedia('(max-width:760px) and (orientation:portrait)');
-    const view = () => narrow.matches ? { target: [8.5, 0, -.5], az: -.32, el: .74, w: 58, h: 34, shift: [0, innerHeight > 700 ? -.07 : .02] }
-      : innerHeight > innerWidth && innerWidth < 1400 ? { target: [8.5, 0, -.5], az: -.34, el: .74, w: 66, h: 46, shift: [.02, .06] }      // a tablet held upright
-      : innerWidth < 1100 ? { target: [8, 0, 0], az: -.36, el: .72, w: 82, h: 54.3, shift: [.13, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [8, 0, 0], az: -.42, el: .7, w: 84, h: 54, shift: [.12, .08] } : { target: [8, 0, 0], az: -.42, el: .7, w: 78 * Math.max(1, innerHeight / 1300), h: 47.5 * Math.max(1, innerHeight / 1300), shift: [.075 * Math.min(1, 1920 / innerWidth), .04] };
+    const view = () => narrow.matches ? { target: [11, 0, -.5], az: -.32, el: .74, w: 63, h: 34, shift: [0, innerHeight > 700 ? -.07 : .02] }
+      : innerHeight > innerWidth && innerWidth < 1400 ? { target: [10.5, 0, -.5], az: -.34, el: .74, w: 70, h: 46, shift: [.02, .06] }      // a tablet held upright
+      : innerWidth < 1100 ? { target: [10.5, 0, 0], az: -.36, el: .72, w: 86, h: 57, shift: [.1, .11] } : innerWidth < 1360 || innerHeight < 780 ? { target: [8, 0, 0], az: -.42, el: .7, w: 84, h: 54, shift: [.12, .08] } : { target: [8, 0, 0], az: -.42, el: .7, w: 78 * Math.max(1, innerHeight / 1300), h: 47.5 * Math.max(1, innerHeight / 1300), shift: [.075 * Math.min(1, 1920 / innerWidth), .04] };
     let bench;
     // everything is worked on the board itself: the switch turns the circuit on and off, and the knob sets how quickly it flashes
     let begun = false;                                  // it starts switched off, and the robot switches it on
     const power = on => { begun ||= on; bat.off = !on; sw.on = on; bench?.refresh(); };
     // the 3 and the D of the title are as bright as the red and the blue LED (see .leds in style.css); where nothing should move they just stay on while the power is on
     const letters = {}, shine = (color, k) => { k = Math.round((still.matches ? !bat.off : k) * 50) / 50; if (letters[color] !== k) $('#title').style.setProperty('--' + color, letters[color] = k); };
-    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: true, lowest: LOWEST, onToggle: p => power(p.on), onGlow: (p, k) => shine(p.color, Math.min(1, k / .82)), onFail: () => { bat.off = false; sw.on = true; shine('red', 1); shine('blue', 1); }, bleed: { top: narrow.matches ? .45 : 0, bottom: .3, under: true } }, b => { bench = b; bat.off = true; sw.on = false; b.refresh(); b.setView(view()); /* the window may have changed size while this was loading */ b.dropIn(() => { turner.start = { get waiting() { return !begun; }, lever: () => controls.board.lever(), on: () => power(true) }; walking.then(w => w || power(true)); /* without the robot nobody else would do it */ }); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } });
+    mount($('#heroCanvas'), { parts, view: view(), interactive: true, traces: true, lowest: LOWEST, onToggle: p => power(p.on), onGlow: (p, k) => shine(p.color, Math.min(1, k / .82)), onFail: () => { bat.off = false; sw.on = true; shine('red', 1); shine('blue', 1); }, bleed: { top: narrow.matches ? .45 : 0, bottom: .3, under: true } }, b => { bench = b; bat.off = true; sw.on = false; b.refresh(); b.setView(view()); /* the window may have changed size while this was loading */ b.dropIn(() => { turner.start = { get waiting() { return !begun; }, lever: () => controls.board.lever(), on: () => power(true), around: () => b.around('sw').map(p => ({ ...onPage(p), near: p.near })) }; walking.then(w => w || power(true)); /* without the robot nobody else would do it */ }); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; b.setView(view()); } });
       // a turned phone or a window of another width gets the view that suits it; the height alone also changes when a phone hides its address bar
       let wide = innerWidth, wait; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(wait); wait = setTimeout(() => b.setView(view()), 150); });
       const canvas = $('#heroCanvas'), main = $('#main');
       turner.grip = atRest => { const p = b.corner(atRest), c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top, az: p.az }; };
+      turner.table = x => { const c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return b.tableAt(x - c.left + m.left) + c.top - m.top; };
       turner.turn = angle => { b.endIntro(); b.spin(angle); }; turner.whirl = () => b.whirl(); turner.settle = () => b.endIntro();
       const onPage = p => { const c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top }; };
       controls.board = {
@@ -95,7 +96,7 @@
     async function twist(mine) {
       const lo = controls.board.LOWEST, from = controls.board.turn; let to; do to = lo + Math.random() * (1 - lo); while (Math.abs(to - from) < .2);
       const front = (from + to) / 2;                  // it holds the knob where its hands stay in front of it all the way
-      if (!await w.visit(() => controls.board.rim(front), { push: () => to > from ? -1.2 : 1.2 }) || mine !== turn) return;
+      if (!await w.visit(() => controls.board.rim(front), { push: () => to > from ? 1.2 : -1.2 }) || mine !== turn) return;
       const t0 = performance.now(), secs = 900 + 2400 * Math.abs(to - from);
       await new Promise(ok => requestAnimationFrame(function step() {
         if (mine !== turn) return ok();
@@ -200,7 +201,7 @@
       return el('article', { className: 'card' }, el('div', { className: 'pic' }, src ? el('img', { src, alt: '', loading: 'lazy' }) : null),
         el('p', { className: 'kind', textContent: kind(c) }), el('h3', {}, el('a', { textContent: c.title, href: href(c) })), el('p', { className: 'about', textContent: c.brief ?? c.description ?? '' }), go);
     }
-    const draw = () => ($('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card)), rise($$('#grid .card')));      // 3D pictures first
+    const draw = () => ($('#grid').removeAttribute('aria-busy'), $('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card)), rise($$('#grid .card')));      // 3D pictures first
     small.addEventListener('change', () => all.length && draw());
     async function start() {
       try {

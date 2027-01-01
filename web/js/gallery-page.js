@@ -2,7 +2,7 @@
 // people published, like them, look inside them, and copy them to your own
 // circuits. Reading needs no account; liking and copying to an account do.
 import { nameFor } from './platform/names.js';
-import { h, modal, confirmDialog, spinner, timeAgo, thumbEl, thumbSrc, avatar, showMyLinks } from './platform/ui.js';
+import { h, modal, confirmDialog, timeAgo, thumbEl, thumbSrc, avatar, showMyLinks } from './platform/ui.js';
 import { createTalk, heart } from './platform/project.js';
 import { pictureOf } from './platform/pictures.js';
 import * as gallery from './platform/gallery.js';
@@ -14,7 +14,7 @@ import { putLocal, newLocalId } from './platform/local.js';
 import { GALLERY_CATEGORIES } from './platform/config.js';
 import { GALLERY_EXAMPLES } from './gallery_examples.js';
 import { thumbSvg } from './schematic/layout.js';
-import { startI18n } from './i18n.js';
+import { startI18n, t } from './i18n.js';
 import * as preview3d from './gallery-3d.js';
 import { PREBUILT_3D } from './gallery-3d-map.js';
 
@@ -23,7 +23,6 @@ startI18n();
 const $ = id => document.getElementById(id);
 const grid = $('gal-grid'), searchEl = $('gal-search'), sortEl = $('gal-sort'), catsEl = $('gal-cats'), accountBtn = $('btn-account');
 
-document.body.classList.toggle('dark', localStorage.getItem('circuitforge3d.dark') === '1');
 
 // the built-in examples, each with its schematic thumbnail generated from the real circuit
 const BUILTINS = GALLERY_EXAMPLES.map(e => ({ ...e, thumb: thumbSvg(e.state) }));
@@ -64,7 +63,7 @@ const EASY_TO_HARD = [
   'AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR (EOR)', 'XNOR', 'Half Adder', 'Half Subtractor', 'Full Adder', 'Full Subtractor', 'four-bit-adder', 'night-light-opamp', 'bench-power',
   'arduino-blink', 'arduino-button', 'arduino-buzzer', 'arduino-chaser', 'arduino-night-light', 'servo-knob', 'sound-meter', 'weather-station',
   'arduino-nano-fade', 'arduino-traffic', 'arduino-rgb-mixer', 'arduino-temperature', 'arduino-motion-alarm', 'reaction-timer', 'motor-speed', 'stepper-turntable', 'gas-alarm',
-  'plant-waterer', 'joystick-oled', 'bluetooth-mood-light', 'mini-voltmeter', 'mini-ammeter', 'arduino-digit-counter', 'four-digit-runner', 'arduino-pot-dimmer', 'robot-car', 'led-matrix-pulse', 'keypad-lock', 'card-door',
+  'plant-waterer', 'joystick-oled', 'bluetooth-mood-light', 'mini-voltmeter', 'mini-ammeter', 'arduino-digit-counter', 'four-digit-runner', 'arduino-pot-dimmer', 'robot-car', 'radio-car', 'quadcopter', 'led-matrix-pulse', 'keypad-lock', 'card-door',
 ];
 const levelOf = c => { const i = LEVELS.indexOf(c.category); return i < 0 ? LEVELS.length : i; };
 const placeOf = c => { const i = EASY_TO_HARD.indexOf(c.builtin ? c.id : c.title.trim()); return i < 0 ? EASY_TO_HARD.length : i; };
@@ -222,6 +221,7 @@ function redraw(c, img) {
     .catch(() => { previewState.delete(c.id); }).finally(() => { img.style.visibility = ''; });
 }
 
+const shown = new Set();      // pictures that have loaded once: drawn again, they are there at once
 function previewEl(c) {
   const key = previewKey(c);
   const board = h('img', { class: 'gal-board', alt: `3D breadboard view of ${c.title}`, decoding: 'async' });
@@ -239,6 +239,7 @@ function previewEl(c) {
     h('span', { class: 'gal-view-badge', 'aria-hidden': 'true' },
       h('span', { class: 'badge-3d' }, '3D board'),
       h('span', { class: 'badge-diagram' }, 'Circuit diagram')),
+    c.tutorial ? h('span', { class: 'gal-tutorial' }, 'With tutorial') : null,
     toggle);
   const still = PREBUILT_3D[c.id];
   const cached = still ? still : preview3d.cached(key);
@@ -248,6 +249,10 @@ function previewEl(c) {
     preview.dataset.staticPreview = '1';
   }
   if (cached) {
+    if (still && !shown.has(cached)) {      // the placeholder stays until the picture is there
+      board.classList.add('loading');
+      board.onload = board.onerror = () => { shown.add(cached); board.classList.remove('loading'); };
+    }
     board.src = cached;
     preview.classList.add('has-board');
   }
@@ -310,7 +315,15 @@ function drawPreviews() {
   for (const el of elements) previewObserver.observe(el);
 }
 
+/** the number of projects in the gallery, under the title */
+const galleryCount = document.getElementById('gal-count');
+function showGalleryCount() {
+  galleryCount.textContent = all.length === 1 ? t('1 project') : t('{0} projects', all.length);
+}
+
 function draw() {
+  grid.removeAttribute('aria-busy');
+  showGalleryCount();
   const list = visible();
   if (!list.length) {
     if (previewObserver) { previewObserver.disconnect(); previewObserver = null; }
@@ -338,7 +351,6 @@ async function load() {
   const base = BUILTINS.map(e => ({ ...e }));
   const showBuiltins = () => { all = base; draw(); };
   if (!cloudEnabled()) { showBuiltins(); return; }
-  grid.replaceChildren(h('div', { class: 'gal-loading' }, spinner(), 'Loading circuits…'));
   try {
     const cloudList = await gallery.listPublished();
     if ([...cloudList, ...base].some(c => !PREBUILT_3D[c.id])) void preview3d.warm();
