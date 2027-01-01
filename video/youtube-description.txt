@@ -4,7 +4,7 @@ Full disclosure: I made CircuitForge 3D (number 1), so the ranking is my own opi
 
 LINKS TO EVERY PROJECT
 #1 CircuitForge 3D (not indexed by search engines yet, so use this link): https://circuitforge-3d.web.app
-     Source code: https://github.com/yntcdd/CircuitForge3D
+     Source code: https://github.com/yntcdd/CircuitDynamix
 #2 Wokwi: https://wokwi.com
 #3 Tinkercad Circuits: https://www.tinkercad.com/circuits
 #4 Falstad: https://www.falstad.com/circuit/

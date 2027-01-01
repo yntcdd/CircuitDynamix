@@ -69,8 +69,8 @@ Diagrams should use standard schematic symbols, US style (IEEE 315) or internati
 You need [Python](https://www.python.org/downloads/) 3.9 or newer.
 
 ```
-git clone https://github.com/yntcdd/CircuitForge3D.git
-cd CircuitForge3D
+git clone https://github.com/yntcdd/CircuitDynamix.git
+cd CircuitDynamix
 python server.py
 ```
 
