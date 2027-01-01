@@ -10,7 +10,7 @@ If you like it, please give it a ⭐ star at the top of this page. It helps othe
 
 ## What you can do
 
-- **Build on a real layout.** Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied to your desk. There are 300 parts, from resistors and LEDs to logic chips, sensors, motors, batteries and Arduino boards. The [Parts page](https://circuitforge-3d.web.app/parts.html) explains each one and shows its pins.
+- **Build on a real layout.** Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied to your desk. There are 400 parts, from resistors and LEDs to logic chips, sensors, motors, batteries and Arduino boards. The [Parts page](https://circuitforge-3d.web.app/parts.html) explains each one and shows its pins.
 - **Simulate it properly.** The solver uses nodal analysis, the method SPICE uses. Almost every part can burn out if you overload it, short circuits are flagged, and beads show where current flows.
 - **Find mistakes.** **Debug** lists loose wires and parts that can't work, with the reason. **Tidy wires** lays every wire again, straight and neat, without changing the connections.
 - **Write Arduino code.** Run sketches on an Uno, Mega, Nano, Leonardo, ESP32, ESP8266 or Pico while the circuit simulates, with a Serial monitor.

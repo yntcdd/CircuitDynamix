@@ -299,6 +299,11 @@ export async function importDialog(app, session) {
 // ------------------------------------------------------------------ sharing
 const roleOptions = role => Object.entries(collab.ROLES).map(([value, label]) => h('option', { value, selected: value === (role ?? 'editor') }, label));
 
+/** the Build together link on the home page: sign in first, then the share window */
+export function togetherDialog(app, session) {
+  if (session.info().user) return shareDialog(app, session);
+  return authDialog(app, { message: 'Sign in to build together.', onDone: () => signedIn(session).then(() => shareDialog(app, session)) });
+}
 export async function shareDialog(app, session) {
   const info = session.info();
   if (info.kind !== 'cloud') {

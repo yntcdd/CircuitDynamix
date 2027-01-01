@@ -11,7 +11,7 @@
   const MODELS = { timer: 'timer555', pot: 'pot', switch: 'switch', capacitor: 'capacitor', resistor: 'resistor', battery: 'battery' };
   let stock;
   const loadModels = (T, Loader, art) => stock || (stock = (async () => {
-    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=18`), out = {};
+    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=20`), out = {};
     await Promise.all(Object.entries(MODELS).map(async ([type, file]) => {
       const { scene } = await get(file).catch(() => new Promise(r => setTimeout(r, 600)).then(() => get(file)));
       if (type === 'timer') scene.scale.z = 1.5 / 1.35;                             // its legs stand a little off the holes
@@ -520,6 +520,14 @@
       cam.updateMatrixWorld(); const d = v3(-16 - PIVOT, -THICK / 2, 10).applyAxisAngle(v3(0, 1, 0), atRest ? 0 : plate.rotation.y), p = d.clone().add(v3(PIVOT, 0, 0)), az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
       return { ...pixels(p), az: Math.atan2(d.x * Math.sin(az) + d.z * Math.cos(az), -(d.x * Math.cos(az) - d.z * Math.sin(az))) };
     }
+    /** the way from this part, off the back of the board, along its back and down its left side to the front left corner, in pixels inside the canvas. It stays away from the battery.
+     *  near: how large something is there compared with the front left corner, as what is further away looks smaller */
+    function around(id) {
+      scene.updateMatrixWorld(true); cam.updateMatrixWorld(); const box = new T.Box3().setFromObject(base), OUT = 2.6, CUT = 3;      // how far it stays away, and how much of the corners it cuts off
+      const l = box.min.x - OUT, b = box.min.z - OUT, f = box.max.z + OUT, x = built.get(id).g.getObjectByName('lever').getWorldPosition(v3(0, 0, 0)).x - 4;
+      const pts = [[x, b], [l + CUT, b], [l, b + CUT], [l, f - CUT]].map(([x, z]) => v3(x, TABLE, z)), front = cam.position.distanceTo(pts.at(-1));
+      return pts.map(p => ({ ...pixels(p), near: front / cam.position.distanceTo(p) }));
+    }
     /** how far down the page the table is, in pixels inside the canvas: along the front of the circuit, as seen from here. Left and right of the circuit it goes on as it is at its ends */
     function tableAt(x) {
       cam.updateMatrixWorld(); const B = (parts.find(p => p.type === 'battery')?.mid ?? BATTERY)[0], at = [[-17, 11], [17, 11], [-17, -11], [17, -11], [B - 1.2, 6.5], [B + 18.8, 6.5], [B + 18.8, -5.5]].map(([a, b]) => pixels(v3(a, TABLE, b))).sort((a, b) => a.x - b.x), front = [];
@@ -622,7 +630,7 @@
     const ro = new ResizeObserver(() => { resize(); }), io = new IntersectionObserver(es => { const was = seen; seen = es[es.length - 1].isIntersecting; if (seen && !was) show?.greet?.(); dirty = true; wake(); });
 
     const api = {
-      sim, setParts, setView, mark, select, stand, dropIn, endIntro, robotShow, spin, whirl, corner, tableAt,
+      sim, setParts, setView, mark, select, stand, dropIn, endIntro, robotShow, spin, whirl, corner, around, tableAt,
       refresh() { sim.load(parts); findSteady(); built.forEach(b => b.update?.()); dirty = true; tick = 0; },
       /** where the lever of a switch is, or a place on the rim of a knob that goes round with it, in pixels inside the canvas. The place is at the front when the knob stands at `front` */
       handle(id, front = 0) {

@@ -42,9 +42,9 @@ import { opamp, MORE, MORE_TYPES, MORE_SOURCES, MORE_CHIPS, CLOCKED, isPot, flip
 startI18n();
 
 // =================================================================== constants
-const TYPES = ['breadboard', 'arduino', 'battery', 'supply', 'isource', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch8', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'ic14', 'ic16', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'm2560', 'nano', 'leonardo', 'esp32', 'esp8266', 'pico', 'atmega328p', 'miniboard', 'halfboard', 'solderboard', 'perfboard', 'protoboard', 'bbps', 'jumpers', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', 'sevenseg', ...MORE_TYPES];
+const TYPES = ['breadboard', 'arduino', 'battery', 'supply', 'isource', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch6', 'dipswitch8', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'ic14', 'ic16', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'm2560', 'nano', 'leonardo', 'esp32', 'esp8266', 'pico', 'atmega328p', 'miniboard', 'halfboard', 'solderboard', 'perfboard', 'protoboard', 'bbps', 'jumpers', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', 'sevenseg', ...MORE_TYPES];
 const ARDUINO_LOGIC_PINS = [...Array.from({ length: 14 }, (_, i) => `d${i}`), ...Array.from({ length: 6 }, (_, i) => `a${i}`)];
-const LEGGED = new Set(['atmega328p', 'nano', 'esp32', 'esp8266', 'pico', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch8', 'ic14', 'ic16', 'sevenseg', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'jumpers', 'bbps', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', ...MORE_TYPES]);
+const LEGGED = new Set(['atmega328p', 'nano', 'esp32', 'esp8266', 'pico', 'led', 'resistor', 'switch', 'dipswitch', 'dipswitch6', 'dipswitch8', 'ic14', 'ic16', 'sevenseg', 'pushbutton', 'pot', 'capacitor', 'ceramic', 'inductor', 'diode', 'zener', 'schottky', 'fuse', 'ldr', 'thermistor', 'buzzer', 'npn', 'pnp', 'mosfet', 'motor', 'servo', 'crystal', 'regulator', 'lm317', 'lm358', 'rgbled', 'pir', 'ir', 'sound', 'soil', 'toggle', 'relay', 'hall', 'captouch', 'mq2', 'irled', 'photodiode', 'abuzzer', 'vibmotor', 'solenoid', 'keypad44', 'rotary', 'jumpers', 'bbps', 'transformer', 'timer555', 'dff7474', 'adder7483', 'l293d', 'l298n', 'hcsr04', 'dht11', 'bmp280', 'ds18b20', 'rotaryencoder', 'joystick', 'rfid', 'hcsr501', 'hc05', 'nrf24', 'ds3231', 'microsd', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'seg4', 'matrix8x8', 'stepper', 'bldc', 'neopixel', 'aabattery', 'usbpower', 'barreljack', ...MORE_TYPES]);
 // chips and small boards that straddle the middle of a breadboard
 const PLUGS = new Set(['timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'l293d', 'lm358', 'atmega328p', 'nano', 'esp32', 'esp8266', 'pico', ...MORE_CHIPS]);
 // drawn with legs a little off the holes: [stretch along the legs, stretch across them] puts every leg one hole apart and on a row
@@ -53,7 +53,7 @@ const HOLE_FIT = {
   timer555: [1, 1.5 / 1.35], atmega328p: [1, 1.5 / 1.65],
 };
 const LEG_LENGTH = 0.42;                                       // how far these legs reach below the part
-const DIP_LEVERS = { dipswitch: 4, dipswitch8: 8 };          // switches per box, and half of its pins
+const DIP_LEVERS = { dipswitch: 4, dipswitch6: 6, dipswitch8: 8 };          // switches per box, and half of its pins
 const isDip = t => t in DIP_LEVERS;
 const isTransistor = t => t === 'npn' || t === 'pnp';
 const SOURCES = new Set(['battery', 'aabattery', 'usbpower', 'supply', 'isource', ...MORE_SOURCES]);
@@ -148,6 +148,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // =================================================================== renderer / scene
 const host = document.getElementById('viewport');
+const sheetHost = document.createElement('div');      // the schematic lives here: over the whole window, or beside the bench when the screen is split
+sheetHost.id = 'sheet';
+host.after(sheetHost);
+/** the screen shared by the bench and the schematic. dir: 'rows' one above the other, 'cols' side by side; at: how much the first one gets; over: the one the mouse was on last */
+const split = { on: false, dir: 'rows', sheetFirst: true, at: 1 / 2, over: 'bench', key: '' };
+/** where the bench is drawn, in window pixels */
+const pane = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
 // how much work goes into the picture: pixels, smooth edges, sharp shadows and the glow around lights
 const GRAPHICS = {
   low: { ratio: 1, samples: 2, shadow: 1024, glow: false },
@@ -324,7 +331,7 @@ function useGraphics(level) {
 }
 /** the picture fills the window; on the Animate screen it has the shape of the video */
 function resizeView() {
-  const { w, h, ratio = screenRatio(), level = graphics } = stage?.on ? stage.size() : { w: window.innerWidth, h: window.innerHeight };
+  const { w, h, ratio = screenRatio(), level = graphics } = stage?.on ? stage.size() : (layPanes(), { w: pane.w, h: pane.h });
   useGraphics(level);
   if (stage?.on) fitView(true);
   camera.aspect = w / h;
@@ -343,19 +350,48 @@ let debug = null;                 // the Debug panel, made once everything it ne
 let ownTutorial = null;           // the tutorial people write about their own circuit, made once everything it needs exists
 let guide = null;                 // the guided build that is running, see "guided tutorials" below
 let stage = null;                 // the Animate screen, made once everything it needs exists
-const codeInset = () => (!stage?.on && document.body.classList.contains('code-open') && window.innerWidth > 760
+const codeWidth = () => (!stage?.on && document.body.classList.contains('code-open') && window.innerWidth > 760
   ? document.getElementById('code-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('debug-open') && window.innerWidth > 760 ? document.getElementById('debug-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('tutor-open') && window.innerWidth > 760 ? document.getElementById('tutor-panel').offsetWidth
   : !stage?.on && document.body.classList.contains('group-open') && window.innerWidth > 760 ? document.getElementById('group-panel').offsetWidth : 0);
-const partsInset = () => (EMBED_ANY || stage?.on || window.innerWidth <= 760 ? 0
+const partsWidth = () => (EMBED_ANY || stage?.on || window.innerWidth <= 760 ? 0
   : (document.body.classList.contains('palette-closed') ? 0 : document.getElementById('palette').offsetWidth) + (document.getElementById('project-panel')?.offsetWidth ?? 0));
+// a split screen is already laid out between the panels and under the bar, so nothing covers its bench
+const codeInset = () => (split.on ? 0 : codeWidth());
+const partsInset = () => (split.on ? 0 : partsWidth());
+const barOver = () => (split.on ? 0 : topbar.offsetHeight);
+const SPLIT_GAP = 8;
+const splitDir = () => (window.innerWidth <= 760 ? 'rows' : split.dir);      // a phone is too narrow for two side by side
+function layPanes() {
+  const W = window.innerWidth, H = window.innerHeight;
+  split.key = split.on ? [W, H, partsWidth(), codeWidth(), topbar.offsetHeight, splitDir(), split.sheetFirst, split.at].join() : '';
+  if (!split.on) {
+    Object.assign(pane, { x: 0, y: 0, w: W, h: H });
+    host.style.cssText = sheetHost.style.cssText = '';
+    return;
+  }
+  const x = partsWidth(), y = topbar.offsetHeight, w = Math.max(160, W - x - codeWidth()), h = Math.max(160, H - y), rows = splitDir() === 'rows';
+  const first = Math.round(((rows ? h : w) - SPLIT_GAP) * split.at), second = (rows ? h : w) - SPLIT_GAP - first;
+  const a = rows ? { x, y, w, h: first } : { x, y, w: first, h }, b = rows ? { x, y: y + first + SPLIT_GAP, w, h: second } : { x: x + first + SPLIT_GAP, y, w: second, h };
+  const put = (e, r) => Object.assign(e.style, { inset: 'auto', left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, overflow: 'hidden' });
+  Object.assign(pane, split.sheetFirst ? b : a);
+  put(host, split.sheetFirst ? b : a);
+  put(sheetHost, split.sheetFirst ? a : b);
+  const bar = document.getElementById('split-bar');
+  Object.assign(bar.style, rows ? { left: `${x}px`, top: `${y + first}px`, width: `${w}px`, height: `${SPLIT_GAP}px` } : { left: `${x + first}px`, top: `${y}px`, width: `${SPLIT_GAP}px`, height: `${h}px` });
+  bar.classList.toggle('cols', !rows);
+  document.getElementById('split-grip').setAttribute('aria-orientation', rows ? 'horizontal' : 'vertical');
+  document.getElementById('split-grip').setAttribute('aria-valuenow', Math.round(split.at * 100));
+  schematic?.resized();
+}
 function fitView(force = false, dt = 1) {
+  if (split.on && !force && !stage?.on && split.key !== [window.innerWidth, window.innerHeight, partsWidth(), codeWidth(), topbar.offsetHeight, splitDir(), split.sheetFirst, split.at].join()) { resizeView(); return; }      // a panel opened or closed
   if (stage?.on) { viewShift = 0; if (camera.view?.enabled) camera.clearViewOffset(); return; }
   const want = (codeInset() - partsInset()) / 2;
   if (!force && viewShift === want) return;
   viewShift = Math.abs(want - viewShift) < 0.5 ? want : viewShift + (want - viewShift) * Math.min(1, dt * 10);
-  if (viewShift) camera.setViewOffset(window.innerWidth, window.innerHeight, viewShift, 0, window.innerWidth, window.innerHeight);
+  if (viewShift) camera.setViewOffset(pane.w, pane.h, viewShift, 0, pane.w, pane.h);
   else if (camera.view) camera.clearViewOffset();
 }
 
@@ -2177,9 +2213,9 @@ function seen(p, key, on) {
 }
 
 /** the shapes a sketch drew on an OLED: 128 × 64 dots, in the middle of the canvas */
-function drawShapes(ctx, ops, st) {
+function drawShapes(ctx, ops, st, top = 16, tall = 2) {
   const ink = c => (c === 0 ? st.bg : st.fg);
-  ctx.save(); ctx.translate(0, 16); ctx.scale(2, 2); ctx.lineWidth = 1; ctx.textBaseline = 'top';
+  ctx.save(); ctx.translate(0, top); ctx.scale(2, tall); ctx.lineWidth = 1; ctx.textBaseline = 'top';
   for (const [k, ...a] of ops) {
     const col = ink(k === 'text' ? a[4] : a[{ drawPixel: 2, drawLine: 4, drawRect: 4, fillRect: 4, drawRoundRect: 5, fillRoundRect: 5, drawCircle: 3, fillCircle: 3, drawTriangle: 6, fillTriangle: 6 }[k]]);
     ctx.fillStyle = ctx.strokeStyle = col; ctx.beginPath();
@@ -2201,7 +2237,12 @@ function drawDisplayCanvas(p, powered, r) {
   const sc = p.screen; if (!sc) return;
   if (stage?.falling) { powered = false; r = null; }       // a screen stays dark until the circuit is complete
   const ctx = sc.ctx;
-  if (MORE[p.type]?.draw) { MORE[p.type].draw(ctx, p, r); sc.tex.needsUpdate = true; return; }
+  if (MORE[p.type]?.draw) {
+    MORE[p.type].draw(ctx, p, r);
+    // this one has 32 rows of dots, and its canvas is stretched to the shape of the glass
+    if (p.type === 'oled128x32' && p.shapes && powered) { const st = DISPLAY_STYLE.oled096; ctx.fillStyle = st.bg; ctx.fillRect(0, 0, 256, 160); drawShapes(ctx, p.shapes, st, 0, 5); }
+    sc.tex.needsUpdate = true; return;
+  }
   if (DISPLAY_TYPES.has(p.type)) {
     const st = DISPLAY_STYLE[p.type];
     ctx.fillStyle = powered ? st.bg : st.dim;
@@ -2954,7 +2995,7 @@ function runSim(quick) {
       p.pinVoltages = r.pins;
     } else if (MORE[p.type] && !MORE[p.type].source) {
       if (isPot(p.type)) { r.wiper = V(p, 'wiper') - V(p, 'end2'); r.voltage = V(p, 'end1') - V(p, 'end2'); }
-      MORE[p.type].read?.(p, r, readerOf(p, res, pin => pn(p, pin)), { hz: speakerHz });
+      MORE[p.type].read?.(p, r, readerOf(p, res, pin => pn(p, pin)), { hz: speakerHz, seen: (key, on) => seen(p, key, on) });
       if (r.on && MORE[p.type].shows && ['bulb', 'bargraph'].includes(p.type)) lit++;
     } else if (SOURCES.has(p.type)) {
       r.voltage = V(p, 'pos') - V(p, 'neg');
@@ -3915,9 +3956,10 @@ function placeRotateBtn() {
     top.y += boxOf(p).max.y;
     top.project(camera);
     if (top.z > 1) { rotateBtn.style.display = 'none'; return; }
-    x = (top.x * 0.5 + 0.5) * window.innerWidth;
-    y = (-top.y * 0.5 + 0.5) * window.innerHeight - 30;
+    x = pane.x + (top.x * 0.5 + 0.5) * pane.w;
+    y = pane.y + (-top.y * 0.5 + 0.5) * pane.h - 30;
   }
+  if (split.on && (x < pane.x || x > pane.x + pane.w || y < pane.y + 6 || y > pane.y + pane.h)) { rotateBtn.style.display = 'none'; return; }      // it would lie over the schematic
   rotateBtn.style.display = 'block';
   const two = !isBreadboardType(p.type) && !p.mount;      // side by side; a part in the breadboard, or the breadboard itself, only turns flat
   rotateBtn.style.left = `${x - (two ? 36 : 18)}px`;
@@ -3936,7 +3978,7 @@ rotateBtn.addEventListener('pointerdown', e => {
   if (!p || e.button !== 0 || !canEdit()) return;
   e.preventDefault(); e.stopPropagation();
   const c = p.group.localToWorld(boxOf(p).getCenter(new THREE.Vector3())).project(camera);      // it turns about its middle, so measure from there
-  const cx = (c.x * 0.5 + 0.5) * window.innerWidth, cy = (-c.y * 0.5 + 0.5) * window.innerHeight;
+  const cx = pane.x + (c.x * 0.5 + 0.5) * pane.w, cy = pane.y + (-c.y * 0.5 + 0.5) * pane.h;
   rotating = { part: p, cx, cy, x0: e.clientX, y0: e.clientY, a: Math.atan2(e.clientY - cy, e.clientX - cx), acc: 0, startRot: p.rot, was: { rot: p.rot, x: worldPos(p).x, z: worldPos(p).z, mount: p.mount }, moved: false };
 });
 window.addEventListener('pointermove', e => {
@@ -4560,7 +4602,7 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
     const card = document.createElement('div');
     card.className = 'part-card';
     card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=20" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
+    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=22" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
     const activate = () => pickFromList(type);
     card.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
@@ -4681,7 +4723,7 @@ function listMine(tokens = searchWords()) {
   const cables = [...wires.values()].filter(w => !groupDrag?.lines?.some(l => l.w === w && groupDrag.carried)).map(w => ({ kind: 'wire', id: w.id, color: w.color, name: 'Wire', no: ++k, spec: [epLabel(w.a), epLabel(w.b)] }));
   const match = l => { const hay = plain([l.name, t(l.name), l.no, ...l.spec, ...l.spec.map(s => t(s)), l.type ?? 'jumper'].join(' ')); return tokens.every(tok => hay.includes(tok)); }, show = lines.filter(match), wired = cables.filter(match);
   const html = [[show, 'Parts'], [wired, 'Wires']].filter(([l]) => l.length).map(([l, title]) => `<div class="part-group">${title} (${l.length})</div>` + l.map(i => `<button type="button" class="mine-row" data-kind="${i.kind}" data-id="${i.id}">${
-    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=20" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
+    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=22" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
   if (html !== mineLook) {
     const at = mineEl.contains(document.activeElement) ? document.activeElement.dataset : null, back = at && { ...at };
     mineLook = mineEl.innerHTML = html;
@@ -4802,10 +4844,12 @@ function cancelModes() {
     document.body.classList.remove('placing');
     document.querySelectorAll('.part-card.active').forEach(c => c.classList.remove('active'));
   }
+  const pending = wiringFrom;
   wiringFrom = null;
   wiringJoints = [];
   preview.visible = false;
   document.body.classList.remove('wiring');
+  if (pending && split.on) schematic?.render();
   if (wireTool) {
     wireTool = false;
     document.querySelectorAll('.part-card:is([data-type="wire"], [data-type="cable"])').forEach(c => c.classList.remove('active'));
@@ -5728,16 +5772,16 @@ window.addEventListener('keydown', e => {
     if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
   }
   if (k === 'r') {
-    if (view === '2d') schematic.rotateSelected();
+    if (onSheet()) schematic.rotateSelected();
     else if (placing) { placing.rot = nextTurn(placing.rot); const pos = worldPos(placing); placePart(placing, pos.x, pos.z, false); }
     else if (selected?.kind === 'part' && e.shiftKey) tipPart(parts.get(selected.id));
     else if (selected?.kind === 'part') { pushUndo(); rotatePart(parts.get(selected.id)); runSim(); }
   }
   if (k === 'f') {
-    if (view === '2d') { schematic.rotateSelected(); schematic.rotateSelected(); }
+    if (onSheet()) { schematic.rotateSelected(); schematic.rotateSelected(); }
     else if (selected?.kind === 'part') { pushUndo(); flipPart(parts.get(selected.id)); runSim(); }
   }
-  if ((k === 'r' || k === 'f') && group.length && view !== '2d') toast('Pick one part to turn or flip it.');
+  if ((k === 'r' || k === 'f') && group.length && !onSheet()) toast('Pick one part to turn or flip it.');
   if ((k === 'delete' || k === 'backspace') && group.length && !groupDrag) { removeGroup(); return; }
   if ((k === 'delete' || k === 'backspace') && selected) {
     pushUndo();
@@ -5768,7 +5812,7 @@ function lookTick(dt) {
   if (far > 1) { want.x /= far; want.z /= far; }                       // two keys at once are not faster than one
   for (const k in want) { lookSpeed[k] += (want[k] - lookSpeed[k]) * ease; if (Math.abs(lookSpeed[k]) < 0.004) lookSpeed[k] = 0; }
   if (!lookSpeed.x && !lookSpeed.z && !lookSpeed.turn) return;
-  if (view === '2d') { schematic.slide(-lookSpeed.x * dt * 700, -lookSpeed.z * dt * 700); return; }
+  if (onSheet()) { schematic.slide(-lookSpeed.x * dt * 700, -lookSpeed.z * dt * 700); return; }
   camTween = null;
   if (stage?.on) stage.touch();
   const arm = camera.position.clone().sub(controls.target);
@@ -6104,7 +6148,7 @@ debug = createDebug({
   onOpen() { ownTutorial?.close(); if (codePanel?.isOpen?.()) codePanel.close(); const g = document.getElementById('btn-group'); if (g?.getAttribute('aria-expanded') === 'true') g.click(); },
 });
 document.getElementById('btn-clear').onclick = editOnly(() => { if (!parts.size) return; pushUndo(); clearAll(); if (mayWriteTutorial()) ownTutorial?.set(null); runSim(); toast('Workplane cleared. Ctrl+Z to undo.'); });
-const SIM_CLICKABLE = new Set([...HANDS, 'dipswitch', 'dipswitch8', 'pushbutton']);
+const SIM_CLICKABLE = new Set([...HANDS, 'dipswitch', 'dipswitch6', 'dipswitch8', 'pushbutton']);
 let flowBeforeSim = true;
 function setSimMode(on) {
   if (on === simMode) return;
@@ -6180,7 +6224,8 @@ themeSelect.addEventListener('change', () => {
 });
 
 document.getElementById('btn-view').onclick = () => {
-  if (view === '2d') { schematic.fit(); return; }
+  if (view === '2d' || split.on) schematic.fit();
+  if (view === '2d') return;
   if (view === 'flat') { camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: topPose() }; return; }
   camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone() };
 };
@@ -6213,8 +6258,12 @@ function frameAll() {
   for (const p of parts.values()) box.expandByObject(p.group);
   if (box.isEmpty()) return;
   const c = box.getCenter(new THREE.Vector3());
-  const room = window.innerWidth / Math.max(320, window.innerWidth - codeInset() - partsInset());   // step back when the panels take space
-  const k = Math.max(1, (box.max.x - box.min.x) / 52, (box.max.z - box.min.z) / 30) * Math.min(room, 2.2) * Math.max(1, 1.25 * window.innerHeight / window.innerWidth);      // an upright phone sees far less from side to side
+  const room = pane.w / Math.max(320, pane.w - codeInset() - partsInset());   // step back when the panels take space
+  let k = Math.max(1, (box.max.x - box.min.x) / 52, (box.max.z - box.min.z) / 30) * Math.min(room, 2.2) * Math.max(1, 1.25 * pane.h / pane.w);      // an upright phone sees far less from side to side
+  if (split.on) {      // a half or a third of the window has a shape of its own: come as close as the circuit allows
+    const b = box.getSize(new THREE.Vector3()), high = 2 * Math.tan(THREE.MathUtils.degToRad(LENS_3D.fov / 2));
+    k = Math.max(30, b.x * 1.3 / high / (pane.w / pane.h) + b.z * 0.4, (b.z * 0.65 + b.y * 0.8) * 1.5 / high) / 76;
+  }
   const tx = c.x;            // fitView keeps this clear of the panels
   const to = { target: new THREE.Vector3(tx, 3, c.z), pos: new THREE.Vector3(tx + 3 * k, 47 * k, c.z + 60 * k) };
   camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to };
@@ -6327,7 +6376,7 @@ function showFound(netlist, from, picture) {
   found = { netlist, from };
   document.getElementById('diagram-found-parts').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), img = document.createElement('img'), id = document.createElement('div'), val = document.createElement('div');
-    img.src = `assets/thumbs/${p.type}.png?v=20`; img.alt = '';
+    img.src = `assets/thumbs/${p.type}.png?v=22`; img.alt = '';
     id.className = 'id'; id.textContent = p.props.label;
     val.className = 'val'; val.textContent = foundValue(p);
     li.append(img, id, val);
@@ -6541,7 +6590,8 @@ stage = createAnimate({
     tipEl.classList.add('hidden'); hl.count = 0;
     guideMarks.visible = false;
     ownTutorial?.tick(false);
-    viewBefore = view;
+    viewBefore = split.on ? 'split' : view;
+    if (split.on) app.setView('3d');
     if (view !== '3d') app.setView('3d');
     camTween = null;
   },
@@ -6549,7 +6599,7 @@ stage = createAnimate({
     guideMarks.visible = true;
     controls.mouseButtons.LEFT = null;
     el.style.cursor = 'default';
-    if (viewBefore !== view) app.setView(viewBefore);
+    if (viewBefore === 'split') setSplit(true, false); else if (viewBefore !== view) app.setView(viewBefore);
   },
 });
 
@@ -6730,7 +6780,7 @@ function animate() {
   fitNear();
   composer.render();
   stage?.drawn();
-  peers?.tick(dt, view, !!stage?.on);
+  peers?.tick(dt, split.on ? 'split' : view, !!stage?.on);
   comments?.tick();
   labelRenderer.render(scene, camera);
   placeRotateBtn();
@@ -6762,7 +6812,7 @@ function topPose() {
   if (box.isEmpty()) box.setFromCenterAndSize(new THREE.Vector3(-18, 3, 0), new THREE.Vector3(70, 8, 34));
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   // fit it into the part of the window that the top bar and the side panels leave free; fitView handles left and right
-  const H = window.innerHeight, bar = topbar.offsetHeight, wide = Math.max(200, window.innerWidth - codeInset() - partsInset());
+  const H = pane.h, bar = barOver(), wide = Math.max(200, pane.w - codeInset() - partsInset());
   const half = Math.max(s.z * H / (H - bar), s.x * H / wide, 16) / 2 * 1.2;
   const dist = Math.min(LENS_FLAT.max, half / Math.tan(THREE.MathUtils.degToRad(LENS_FLAT.fov / 2)));
   const z = c.z - half * bar / H;
@@ -6797,6 +6847,110 @@ function endpointFor(ep) {
     if (h) return { kind: 'hole', board: p.mount, hole: h.key };
   }
   return { kind: 'pin', part: p.id, pin: ep.pin };
+}
+
+const onSheet = () => view === '2d' || (split.on && split.over === 'sheet');
+/** show this view; on a split screen it is what the bench shows */
+function setBench(v) {
+  if (v === view) return;
+  if (group.length && !split.on) select(null);
+  view = v;
+  cancelModes();
+  document.body.classList.toggle('view2d', v === '2d');
+  document.body.classList.toggle('flat', v === 'flat');
+  schematic.setVisible(v === '2d' || split.on);
+  camTween = null;                                 // a camera move still under way belongs to the view being left
+  sun.shadow.intensity = v === 'flat' ? 0 : 1;     // long slanted shadows would only confuse a flat drawing
+  if (v === 'flat') {
+    if (!flatPose) { savedView3d = { pos: camera.position.clone(), target: controls.target.clone() }; flatPose = true; }
+    controls.enableRotate = false;
+    controls.mouseButtons = { ...MOUSE_FLAT };
+    setLens(LENS_FLAT);
+    const to = topPose();
+    camera.position.copy(to.pos);
+    controls.target.copy(to.target);
+    controls.update();
+  } else if (flatPose) {
+    flatPose = false;
+    controls.enableRotate = true;
+    controls.mouseButtons = { ...MOUSE_3D };
+    setLens(LENS_3D);
+    const to = savedView3d ?? { pos: HOME.pos.clone(), target: HOME.target.clone() };
+    camera.position.copy(to.pos);
+    controls.target.copy(to.target);
+    controls.update();
+  }
+  freeCamera();
+  refreshWireHandles();
+  for (const fn of viewHooks) fn(v);
+  session?.setView(v);
+}
+/** share the window between the bench and the schematic, or give it back to the bench */
+function setSplit(on, frame = true) {
+  if (on === split.on) return;
+  if (on && view === '2d') setBench('3d');
+  cancelModes();
+  split.on = on;
+  split.over = 'bench';
+  document.body.classList.toggle('split', on);
+  layPanes();                            // also while the Animate screen sets its own size
+  resizeView();
+  schematic.setVisible(on);
+  if (on && frame) frameAll();
+  for (const fn of viewHooks) fn(view);
+}
+const SPLIT_KEY = 'circuitforge3d.split';
+function keepSplit() { try { localStorage.setItem(SPLIT_KEY, JSON.stringify({ dir: split.dir, sheetFirst: split.sheetFirst, at: split.at })); } catch { /* private window */ } }
+try {
+  const was = JSON.parse(localStorage.getItem(SPLIT_KEY) ?? '{}');
+  if (was.dir === 'cols') split.dir = 'cols';
+  if (was.sheetFirst === false) split.sheetFirst = false;
+  if (was.at >= 0.15 && was.at <= 0.85) split.at = was.at;
+} catch { /* an old or broken note */ }
+{
+  const bar = document.getElementById('split-bar'), grip = document.getElementById('split-grip');
+  const to = at => {
+    at = Math.min(0.85, Math.max(0.15, at));
+    for (const stop of [1 / 3, 1 / 2, 2 / 3]) if (Math.abs(at - stop) < 0.012) at = stop;      // it holds on a third, a half and two thirds
+    if (at !== split.at) { split.at = at; resizeView(); composer.render(); labelRenderer.render(scene, camera); }
+  };
+  const nudge = by => { split.at = Math.min(0.85, Math.max(0.15, split.at + by)); resizeView(); keepSplit(); };
+  grip.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    grip.focus({ preventScroll: true });
+    grip.setPointerCapture(e.pointerId);
+    const rows = splitDir() === 'rows', box = bar.getBoundingClientRect(), off = rows ? e.clientY - box.top : e.clientX - box.left;
+    const from = rows ? topbar.offsetHeight : partsWidth(), long = (rows ? window.innerHeight - from : window.innerWidth - from - codeWidth()) - SPLIT_GAP;
+    const move = ev => to(((rows ? ev.clientY : ev.clientX) - off - from) / long);
+    const done = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('lostpointercapture', done); bar.classList.remove('held'); keepSplit(); };
+    bar.classList.add('held');
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('lostpointercapture', done);
+  });
+  grip.addEventListener('dblclick', () => { split.at = 1 / 2; resizeView(); keepSplit(); });
+  grip.addEventListener('keydown', e => {
+    const by = { ArrowUp: -0.05, ArrowLeft: -0.05, ArrowDown: 0.05, ArrowRight: 0.05 }[e.key];
+    if (by) { e.preventDefault(); e.stopPropagation(); nudge(by); }
+  });
+  document.getElementById('split-bench').onclick = () => setBench(view === 'flat' ? '3d' : 'flat');
+  document.getElementById('split-swap').onclick = () => { split.sheetFirst = !split.sheetFirst; split.at = 1 - split.at; resizeView(); keepSplit(); };
+  document.getElementById('split-turn').onclick = () => { split.dir = split.dir === 'rows' ? 'cols' : 'rows'; resizeView(); frameAll(); keepSplit(); };
+  document.getElementById('split-close').onclick = () => app.setView('3d');
+  document.getElementById('btn-split').onclick = () => app.setView(split.on ? '3d' : 'split');
+  for (const type of ['pointerenter', 'pointerdown']) {
+    sheetHost.addEventListener(type, () => { split.over = 'sheet'; }, true);
+    host.addEventListener(type, () => { split.over = 'bench'; }, true);
+  }
+}
+/** something was picked in one view: bring it into sight in the other one */
+function showInOther(sel) {
+  if (!split.on || sel?.kind !== 'part' || !parts.has(sel.id)) return;
+  if (split.over !== 'sheet') { schematic.reveal(sel.id); return; }
+  const at = worldPos(parts.get(sel.id)), v = at.clone().project(camera);
+  if (v.z < 1 && Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.9) return;
+  const by = at.sub(controls.target).setY(0);
+  camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: { target: controls.target.clone().add(by), pos: camera.position.clone().add(by) } };
 }
 
 const app = {
@@ -6910,8 +7064,9 @@ const app = {
     for (const p of parts.values()) if (p.reading) out[p.id] = p.reading;
     return out;
   },
-  /** a running sketch writes these lines on every screen wired to the board's A4 (SDA) and A5 (SCL); null gives back their own text */
-  showOnScreens(id, lines, shapes = null) {
+  /** a running sketch writes these lines on every screen wired to the board's A4 (SDA) and A5 (SCL), or to the pins in `wired`, by leg of a
+   *  parallel LCD; null gives back their own text */
+  showOnScreens(id, lines, shapes = null, wired = null) {
     const board = parts.get(id);
     if (!board) return;
     if (!lines) for (const { part } of ARDUINO_LOGIC_PINS.flatMap(pin => this.attachedTo(id, pin, ['neopixel', 'ws2812']))) part.pixels = null;
@@ -6919,7 +7074,8 @@ const app = {
     for (const w of wires.values()) union(epKey(w.a), epKey(w.b));
     const on = (p, pin, to) => find(`P${p.id}:${pin}`) === find(`P${id}:${to}`);
     for (const p of parts.values()) {
-      if (!(DISPLAY_TYPES.has(p.type) || p.type === 'lcd1602_3v3' || p.type === 'lcd12864') || !on(p, 'sda', 'a4') || !on(p, 'scl', 'a5')) continue;
+      if (p.type === 'lcd1602_par') { if (lines && !(wired && Object.entries(wired).every(([leg, pin]) => on(p, leg, pin)))) continue; }
+      else if (wired || !(DISPLAY_TYPES.has(p.type) || ['lcd1602_3v3', 'lcd12864', 'oled128x32'].includes(p.type)) || !on(p, 'sda', 'a4') || !on(p, 'scl', 'a5')) continue;
       p.shown = lines ? lines.join('\n') : null;
       p.shapes = shapes;
       drawDisplayCanvas(p, !!p.reading?.powered, p.reading);
@@ -6969,39 +7125,29 @@ const app = {
   runAllCode() { codePanel?.runAll(); },
   runningBoards() { return codePanel?.runningIds ?? []; },
   cursorMoved(pos) { session?.setCursor(pos, pos ? doingNow() : ''); },
+  isSplit: () => split.on,
+  /** '3d', 'flat', '2d' or 'split'. The first three fill the window */
   setView(v) {
-    if (v === view) return;
-    if (group.length) select(null);
-    view = v;
+    if (v === 'split') { setSplit(true); return; }
+    if (split.on) setSplit(false);
+    setBench(v);
+  },
+  /** a wire being drawn on a split screen can begin in one view and end in the other */
+  wiringFrom: () => (split.on ? wiringFrom : null),
+  joinPoint(ep) {
+    if (!ep || readOnly) return;
+    if (!wiringFrom) { wiringFrom = ep; wiringJoints = []; document.body.classList.add('wiring'); blip(600, 0.04, 'sine', 0.04); schematic.render(); }
+    else if (sameEp(ep, wiringFrom)) toast('That is the same point. Pick a different endpoint, or press Esc to cancel.');
+    else { completeWire(wiringFrom, ep); schematic.render(); }
+  },
+  stopWiring() { cancelModes(); renderInspector(); },
+  /** the new part held over the bench is put down on the schematic instead; true when there was one */
+  dropOnSheet(at) {
+    if (!split.on || !placing || guide) return false;
+    const type = placing.type;
     cancelModes();
-    document.body.classList.toggle('view2d', v === '2d');
-    document.body.classList.toggle('flat', v === 'flat');
-    schematic.setVisible(v === '2d');
-    camTween = null;                                 // a camera move still under way belongs to the view being left
-    sun.shadow.intensity = v === 'flat' ? 0 : 1;     // long slanted shadows would only confuse a flat drawing
-    if (v === 'flat') {
-      if (!flatPose) { savedView3d = { pos: camera.position.clone(), target: controls.target.clone() }; flatPose = true; }
-      controls.enableRotate = false;
-      controls.mouseButtons = { ...MOUSE_FLAT };
-      setLens(LENS_FLAT);
-      const to = topPose();
-      camera.position.copy(to.pos);
-      controls.target.copy(to.target);
-      controls.update();
-    } else if (flatPose) {
-      flatPose = false;
-      controls.enableRotate = true;
-      controls.mouseButtons = { ...MOUSE_3D };
-      setLens(LENS_3D);
-      const to = savedView3d ?? { pos: HOME.pos.clone(), target: HOME.target.clone() };
-      camera.position.copy(to.pos);
-      controls.target.copy(to.target);
-      controls.update();
-    }
-    freeCamera();
-    refreshWireHandles();
-    for (const fn of viewHooks) fn(v);
-    session?.setView(v);
+    this.placeNew2d(type, at.x, at.y);
+    return true;
   },
   importFile() { document.getElementById('file-input').click(); },
   signOut() { return shell.signOut(); },
@@ -7020,15 +7166,15 @@ syncTopbar();
 
 session = createSession(app);
 shell = createShell(app, session);
-schematic = createSchematicView(app, host);
+schematic = createSchematicView(app, sheetHost);
 codePanel = createCodePanel(app, { isBoard, onToast: toast });
 document.getElementById('btn-code').addEventListener('click', () => codePanel.toggle());
 app.onChange(() => { session.touch(); schematic.render(); });
-app.onSelection(sel => { session.setSelection(sel ? { kind: sel.kind, id: sel.id } : null, selection().map(g => ({ kind: g.kind, id: g.id }))); schematic.render(); });
+app.onSelection(sel => { session.setSelection(sel ? { kind: sel.kind, id: sel.id } : null, selection().map(g => ({ kind: g.kind, id: g.id }))); schematic.render(); showInOther(sel); });
 app.onView(v => schematic.setOthers(session.others));
 
 // ---- the other people in a shared circuit
-peers = createPeers({ scene, parts, wires, host, sheetPoint: p => schematic.toScreen(p) });
+peers = createPeers({ scene, parts, wires, host: sheetHost, sheetPoint: p => schematic.toScreen(p) });
 session.onPeers(list => { peers.set(list); schematic.setOthers(list); });
 if (!EMBED_ANY) comments = createComments(app, session, {
   scene, parts, titleOf: partTitle, refresh: () => renderInspector(),
@@ -7059,12 +7205,12 @@ if (!EMBED_ANY) {
   session.on(info => ownTutorial.circuit(info));
 }
 /** the shape of the part of the window where the bench can be seen */
-const roomShape = () => Math.max(200, window.innerWidth - codeInset() - partsInset()) / Math.max(200, window.innerHeight - topbar.offsetHeight);
+const roomShape = () => Math.max(200, pane.w - codeInset() - partsInset()) / Math.max(200, pane.h - barOver());
 /** slide the camera over the table so that the bench moves up by so many pixels on screen */
 function raise(pos, target, px) {
   const arm = pos.clone().sub(target), d = arm.length(), flat = arm.clone().setY(0);
   if (flat.length() < 0.01) flat.set(0, 0, 1);
-  flat.setLength(px * 2 * Math.tan(THREE.MathUtils.degToRad(LENS_3D.fov / 2)) * d / window.innerHeight / Math.max(0.4, arm.y / d));
+  flat.setLength(px * 2 * Math.tan(THREE.MathUtils.degToRad(LENS_3D.fov / 2)) * d / pane.h / Math.max(0.4, arm.y / d));
   pos.add(flat); target.add(flat);
 }
 /** on a phone the writer sees the bench above the panel: that is the middle of the view to remember */
@@ -7078,7 +7224,7 @@ function stepView() {
 /** aim the camera for one step of a tutorial: the view that was saved with it, or else whatever it points at, or everything. card covers the bottom of the window */
 function lookAtStep(step, card) {
   if (!step) return;
-  if (view !== '3d') app.setView('3d');
+  if (view !== '3d') setBench('3d');
   if (step.cam) {
     const target = new THREE.Vector3(...step.cam.t), pos = new THREE.Vector3(...step.cam.p);
     const back = Math.max(1, Math.min(2.5, step.cam.a / roomShape()));                 // an upright phone sees less from side to side
@@ -7589,7 +7735,7 @@ function guideAim() {
   if (!guide?.ends || simMode) return null;
   let best = null, near = 24;
   for (const e of guide.ends) {
-    const v = epWorld(e.ep).project(camera), d = Math.hypot((v.x - ndc.x) * window.innerWidth, (v.y - ndc.y) * el.clientHeight) / 2;
+    const v = epWorld(e.ep).project(camera), d = Math.hypot((v.x - ndc.x) * pane.w, (v.y - ndc.y) * el.clientHeight) / 2;
     if (d < near) { near = d; best = e.ep; }
   }
   return best && endpointFor(best);
@@ -7638,15 +7784,15 @@ function guideTick() {
 function setGuideStatus(text, kind = '') { guideEls.status.textContent = text; guideEls.status.className = `guide-status ${kind}`; }
 /** the part of the window that is not under the top bar, the parts list or the guide card */
 function guideRoom(below = guideEls.wrap) {
-  const top = topbar.offsetHeight, card = below.getBoundingClientRect();
-  return { left: partsInset(), right: window.innerWidth - codeInset(), top, bottom: card.top, card };
+  const r = below.getBoundingClientRect(), card = { left: r.left - pane.x, right: r.right - pane.x, top: r.top - pane.y };      // in pixels of the bench, like the rest
+  return { left: partsInset(), right: pane.w - codeInset(), top: barOver(), bottom: Math.max(barOver() + 60, Math.min(pane.h, card.top)), card };
 }
 /** aim the camera so that a box on the bench fills the room above the guide card */
 function guideAimCamera(box, least, room = guideRoom()) {
   const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-  const high = Math.max(0.25, (room.bottom - room.top) / window.innerHeight), wide = (room.right - room.left) / window.innerWidth * camera.aspect;
+  const high = Math.max(0.25, (room.bottom - room.top) / pane.h), wide = (room.right - room.left) / pane.w * camera.aspect;
   const d = Math.max(least, size.x * 2.1 / wide, (size.z * 0.75 + size.y) * 2.1 / high);
-  const up = (0.5 - (room.top + room.bottom) / 2 / window.innerHeight) * 0.69 * d / 0.68;       // slide the bench up from behind the card
+  const up = (0.5 - (room.top + room.bottom) / 2 / pane.h) * 0.69 * d / 0.68;       // slide the bench up from behind the card
   const target = new THREE.Vector3(c.x, 2, c.z + up);
   camTween = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: { target, pos: new THREE.Vector3(target.x, 2 + d * 0.68, target.z + d * 0.73) } };
 }
@@ -7665,8 +7811,8 @@ function guideKeepInView() {
   if (!item || view !== '3d') return;
   const spot = st.kind === 'place' && guideSpot(item), room = guideRoom();
   const at = (guide.ends ? guide.ends.map(e => epWorld(e.ep)) : spot ? [new THREE.Vector3(spot.x, item.board ? layout.topY : 0, spot.z)] : [])
-    .map(p => { p.project(camera); return { x: (p.x + 1) / 2 * window.innerWidth, y: (1 - p.y) / 2 * window.innerHeight }; });
-  const hidden = p => p.x < room.left + 24 || p.x > room.right - 24 || p.y < room.top + 40 || p.y > window.innerHeight - 30
+    .map(p => { p.project(camera); return { x: (p.x + 1) / 2 * pane.w, y: (1 - p.y) / 2 * pane.h }; });
+  const hidden = p => p.x < room.left + 24 || p.x > room.right - 24 || p.y < room.top + 40 || p.y > pane.h - 30
     || (p.y > room.bottom - 16 && p.x > room.card.left - 16 && p.x < room.card.right + 16);
   if (at.some(hidden)) { if (guide.ends) guideLook(); else guideOverview(); }
   else if (at.length === 2 && Math.hypot(at[0].x - at[1].x, at[0].y - at[1].y) < 34) guideLook();
@@ -7744,7 +7890,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=20" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=22" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -7813,7 +7959,7 @@ function startTutorialGuide(tut) {
   session?.leave?.().catch(() => {});
   session?.rename?.(tut.title).catch(() => {});
   cancelModes();
-  if (view !== '3d') app.setView('3d');
+  if (view !== '3d') setBench('3d');
   const plan = planGuide(tut);
   loadState({ version: 3, parts: [], wires: [] });
   if (!plan) { toast('That tutorial could not be built.', 'warn'); return; }
@@ -7951,7 +8097,7 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=18`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=20`);
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);

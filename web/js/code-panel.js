@@ -360,7 +360,7 @@ export function createCodePanel(app, { isBoard, onToast } = {}) {
     const mine = () => runs.get(id) === run;
     const rt = run.rt = new ArduinoRuntime({
       boardId: id, boardType: b.type, pins: boardPins(b),
-      onScreen: (_, lines, shapes) => { if (mine()) app.showOnScreens?.(id, lines, shapes); },
+      onScreen: (_, lines, shapes, wired) => { if (mine()) app.showOnScreens?.(id, lines, shapes, wired); },
       getPinVoltage: (_, pin) => { flushPins(); return app.pinVoltage(id, pin); },
       onSync: flushPins,
       attached: (pin, types) => app.attachedTo?.(id, pin, types) ?? [],

@@ -527,22 +527,22 @@ def to92(p, lines, foot, dy=0.0, z0=1.05, z1=2.95):
     p.add(M["tin"], *[tube([(x * 0.5, dy, z0 + 0.1), (x * 0.5, dy, z0 - 0.12), (x, 0, z0 - 0.62), (x, 0, foot)], fillet=0.16, flat=(0.17, 0.15)) for x in (-1, 0, 1)])
 
 
-@builds("npn", "pnp", "mosfet", "ds18b20", "tmp36", "lm35", "jfet")
+@builds("npn", "pnp", "mosfet", "ds18b20", "tmp36", "lm35", "jfet", "scr")
 def transistor(k):
     p = part(k)
-    lines, foot = {"npn": (("NPN", "2N2222"), -1), "pnp": (("PNP", "2N3906"), -1), "mosfet": (("NMOS", "2N7000"), -1), "ds18b20": (("18B20", "DALLAS"), 0), "tmp36": (("TMP36", "GT9Z"), 0), "lm35": (("LM35", "DZ"), 0), "jfet": (("JFET", "2N5457"), -1)}[k]
+    lines, foot = {"npn": (("NPN", "2N2222"), -1), "pnp": (("PNP", "2N3906"), -1), "mosfet": (("NMOS", "2N7000"), -1), "ds18b20": (("18B20", "DALLAS"), 0), "tmp36": (("TMP36", "GT9Z"), 0), "lm35": (("LM35", "DZ"), 0), "jfet": (("JFET", "2N5457"), -1), "scr": (("SCR", "2N5060"), -1)}[k]
     to92(p, lines, foot)
     return p
 
 
-@builds("regulator", "lm317", "tip120", "irfz44n", "irf9540", "tip31", "tip32", "tip122", "tip127", "igbt", "lm7809", "lm7812")
+@builds("regulator", "lm317", "tip120", "irfz44n", "irf9540", "tip31", "tip32", "tip122", "tip127", "igbt", "lm7809", "lm7812", "tip41", "tip42", "irf4905", "triac", "lm7905", "lm7912", "lm337")
 def to220(k):
     p = part(k)
     tab = [(-1.36, 2.3), (1.36, 2.3), (1.36, 4.1), (1.2, 4.25), (1.2, 4.5), (1.36, 4.65), (1.36, 5.05), (1.2, 5.22), (-1.2, 5.22), (-1.36, 5.05), (-1.36, 4.65), (-1.2, 4.5), (-1.2, 4.25), (-1.36, 4.1)]
     p.add(M["tin"], move(holed(tab, (0, 4.5, 0.36), -0.42, -0.24), rx=90))
     p.add(M["epoxy"], move(prism([(-1.38, 1.35), (1.38, 1.35), (1.4, 1.5), (1.4, 3.55), (1.32, 3.8), (-1.32, 3.8), (-1.4, 3.55), (-1.4, 1.5)], -0.24, 0.5, 0.07, 2), rx=90))
     p.add(M["slot"], *[cyl(0.13, 0.01, s * 1.05, -0.505, 3.4, "Y", 14) for s in (-1, 1)])
-    lab = {"regulator": ("L7805CV", "5V 1.5A"), "lm317": ("LM317T", "ADJ 1.5A"), "irfz44n": ("IRFZ44N", "N-CH 55V"), "irf9540": ("IRF9540", "P-CH 100V"), "tip31": ("TIP31C", "NPN 3A"), "tip32": ("TIP32C", "PNP 3A"), "tip122": ("TIP122", "NPN DARL 5A"), "tip127": ("TIP127", "PNP DARL 5A"), "igbt": ("IRG4BC20U", "IGBT 600V"), "lm7809": ("L7809CV", "9V 1A"), "lm7812": ("L7812CV", "12V 1A")}.get(k, ("TIP120", "NPN DARL 5A"))
+    lab = {"regulator": ("L7805CV", "5V 1.5A"), "lm317": ("LM317T", "ADJ 1.5A"), "irfz44n": ("IRFZ44N", "N-CH 55V"), "irf9540": ("IRF9540", "P-CH 100V"), "tip31": ("TIP31C", "NPN 3A"), "tip32": ("TIP32C", "PNP 3A"), "tip122": ("TIP122", "NPN DARL 5A"), "tip127": ("TIP127", "PNP DARL 5A"), "igbt": ("IRG4BC20U", "IGBT 600V"), "lm7809": ("L7809CV", "9V 1A"), "lm7812": ("L7812CV", "12V 1A"), "tip41": ("TIP41C", "NPN 6A"), "tip42": ("TIP42C", "PNP 6A"), "irf4905": ("IRF4905", "P-CH 55V"), "triac": ("BT136", "TRIAC 600V"), "lm7905": ("L7905CV", "-5V 1A"), "lm7912": ("L7912CV", "-12V 1A"), "lm337": ("LM337T", "NEG ADJ")}.get(k, ("TIP120", "NPN DARL 5A"))
     p.add(M["laser"], text(lab[0], 0.55, 0, -0.505, 2.95, "front", wide=2.1), text(lab[1], 0.34, 0, -0.505, 2.35, "front", bold=False), text("CHN 438", 0.24, 0, -0.505, 1.85, "front", bold=False))
     for x in (-1, 0, 1):
         p.add(M["tin"], box(0.44, 0.16, 0.72, x, 0, 1.06, 0.02, 1), box(0.24, 0.15, 0.74, x, 0, 0.37, 0.02, 1))
@@ -550,7 +550,8 @@ def to220(k):
 
 
 @builds("ic14", "ic16", "dff7474", "adder7483", "l293d", "timer555", "atmega328p", "lm358", "lm393", "shift595", "counter4017", "uln2003", "lm741", "lm324", "lm386", "cd4051", "hc138",
-        "lm339", "lm311", "tl072", "tl081", "cd4052", "cd4066", "hc165", "hc245", "hc573", "uln2803", "sn754410", "mcp3008", "max232", "max485", "pcf8574", "lm3914", "op07", "ds1307", "tc4427")
+        "lm339", "lm311", "tl072", "tl081", "cd4052", "cd4066", "hc165", "hc245", "hc573", "uln2803", "sn754410", "mcp3008", "max232", "max485", "pcf8574", "lm3914", "op07", "ds1307", "tc4427",
+        "hc00", "hc04", "hc08", "hc32", "hc86", "hc151", "hc574", "hc125", "cd40106", "cd4093", "cd4013", "mcp23008", "ne5532", "tl074", "optotriac")
 def chip(k):
     p = part(k)
     n = len(p.pins)
@@ -563,7 +564,12 @@ def chip(k):
                   "hc245": ("SN74HC245N", "OCTAL TRANSCEIVER"), "hc573": ("SN74HC573N", "OCTAL LATCH"), "uln2803": ("ULN2803A", "8-CH DARLINGTON"),
                   "sn754410": ("SN754410NE", "QUAD HALF-H"), "mcp3008": ("MCP3008N", "8-CH 10-BIT ADC"), "max232": ("MAX232N", "RS-232 DRIVER"),
                   "max485": ("MAX485N", "RS-485"), "pcf8574": ("PCF8574N", "I2C I/O EXPANDER"), "lm3914": ("LM3914N", "BAR DRIVER"),
-                  "op07": ("OP07CP", "PRECISION OP-AMP"), "ds1307": ("DS1307N", "REAL-TIME CLOCK"), "tc4427": ("TC4427N", "MOSFET DRIVER")}[k]
+                  "op07": ("OP07CP", "PRECISION OP-AMP"), "ds1307": ("DS1307N", "REAL-TIME CLOCK"), "tc4427": ("TC4427N", "MOSFET DRIVER"),
+                  "hc00": ("74HC00N", "QUAD NAND"), "hc04": ("74HC04N", "HEX INVERTER"), "hc08": ("74HC08N", "QUAD AND"), "hc32": ("74HC32N", "QUAD OR"),
+                  "hc86": ("74HC86N", "QUAD XOR"), "hc151": ("SN74HC151N", "8:1 MUX"), "hc574": ("SN74HC574N", "OCTAL D F-F"), "hc125": ("SN74HC125N", "QUAD BUFFER"),
+                  "cd40106": ("CD40106BE", "HEX SCHMITT"), "cd4093": ("CD4093BE", "QUAD SCHMITT"), "cd4013": ("CD4013BE", "DUAL D F-F"),
+                  "mcp23008": ("MCP23008-E/P", "I2C I/O EXPANDER"), "ne5532": ("NE5532P", "DUAL AUDIO OP-AMP"), "tl074": ("TL074CN", "QUAD JFET OP-AMP"),
+                  "optotriac": ("MOC3021", "OPTO-TRIAC")}[k]
     old = k in ("ic14", "ic16")
     z0, z1, foot = (0.35, 1.655, -1.0) if old else (0.62, 1.92, 0.0)
     ys = sorted({round(abs(v[1]), 2) for v in p.pins.values()})
@@ -578,11 +584,11 @@ def chip(k):
     return p
 
 
-@builds("dipswitch", "dipswitch8")
+@builds("dipswitch", "dipswitch6", "dipswitch8")
 def dipswitch(k):
     p = part(k)
     n = len(p.pins) // 2
-    pre = "DIPSW4" if n == 4 else "DIPSW8"
+    pre = "DIPSW4" if n == 4 else "DIPSW6" if n == 6 else "DIPSW8"
     body = M["blue"] if n == 4 else M["red"]
     L = n - 0.4 if n == 4 else n - 0.4
     p.add(body, box(L, 2.6, 0.72, 0, 0, 0.72, 0.05, 2), *frame((L, 2.6), (L - 0.3, 1.36), 0, 1.06, 1.24, r=0.03))
@@ -1172,6 +1178,14 @@ def battery(k):
     for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         lo[la].uv = uv
     p.add(material("Battery_Label", (1, 1, 1), 0, 0.45, image="battery_label"), label)
+    # the logo of the site on both long sides, upright as it lies on the table
+    logo = bmesh.new()
+    la = logo.loops.layers.uv.new("UVMap")
+    for s in (-1, 1):
+        f = logo.faces.new([logo.verts.new((-11.9 - s * u * 4.75, Y + s * 5.006, 3.3 + v * 2.09)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            lo[la].uv = uv
+    p.add(material("Battery_Side", (1, 1, 1), 0, 0.45, image="battery_side"), logo)
 
     # the snap cap: hard black plastic with round, notched ends. It is drawn lying flat, contacts down, then stood up against the battery
     plastic = material("Snap_Plastic", (0.016, 0.016, 0.018), 0, 0.4)
@@ -2945,13 +2959,14 @@ def tl431(k):
     return p
 
 
-@builds("bd139")
+@builds("bd139", "bd140")
 def bd139(k):
     p = part(k)
-    tab = [(-1.05, 2.15), (1.05, 2.15), (1.05, 4.0), (0.92, 4.18), (0.92, 4.55), (1.05, 4.72), (1.05, 4.95), (-1.05, 4.95), (-1.05, 4.72), (-0.92, 4.55), (-0.92, 4.18), (-1.05, 4.0)]
-    p.add(M["tin"], move(holed(tab, (0, 4.52, 0.36), -0.38, -0.22), rx=90), name="Tab")
-    p.add(M["epoxy"], move(prism([(-1.1, 1.55), (1.1, 1.55), (1.12, 1.7), (1.12, 3.5), (1.02, 3.72), (-1.02, 3.72), (-1.12, 3.5), (-1.12, 1.7)], -0.24, 0.46, 0.06, 2), rx=90), name="Body")
-    p.add(M["laser"], text("BD139", 0.42, 0, -0.465, 2.95, "front"), text("NPN 1.5A", 0.26, 0, -0.465, 2.48, "front", bold=False), text("331", 0.18, 0, -0.465, 2.15, "front", bold=False))
+    # TO-126: plastic all the way up with a screw hole through it, and a small metal face at the back
+    p.add(M["epoxy"], move(holed([(-1.1, 1.55), (1.1, 1.55), (1.14, 1.7), (1.14, 4.85), (1.0, 5.0), (-1.0, 5.0), (-1.14, 4.85), (-1.14, 1.7)], (0, 4.2, 0.37), -0.24, 0.46), rx=90), name="Body")
+    p.add(M["tin"], move(holed([(-0.8, 2.6), (0.8, 2.6), (0.8, 4.8), (-0.8, 4.8)], (0, 4.2, 0.45), -0.26, -0.23), rx=90), name="Back")
+    lab = ("BD140", "PNP 1.5A", "288") if k == "bd140" else ("BD139", "NPN 1.5A", "331")
+    p.add(M["laser"], text(lab[0], 0.48, 0, -0.465, 3.1, "front"), text(lab[1], 0.28, 0, -0.465, 2.55, "front", bold=False), text(lab[2], 0.2, 0, -0.465, 2.1, "front", bold=False))
     for x in (-1, 0, 1):
         p.add(M["tin"], box(0.36, 0.15, 0.66, x, 0, 1.27, 0.02, 1), box(0.22, 0.14, 0.9, x, 0, 0.66, 0.02, 1), name="Leads")
     return p
@@ -3626,6 +3641,799 @@ def picture(p, path, aim=(0.55, -1.0, 0.78)):
     cam.data.ortho_scale = max(size.x, size.y * 4 / 3) * 1.08
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
+
+
+
+# ================================================================== 400-part catalogue builders
+@builds("tvs_array", "usba_breakout", "microusb_breakout", "sma_breakout", "bnc_breakout", "hc12", "fram", "sim7600", "e32", "mq9", "mq131",
+        "rtc_pcf8523", "mpx5010", "acs758", "ina226", "zmpt101b", "sct013", "pzem004t", "as7341", "pmw3901", "linearray8",
+        "emg", "gsr", "ld2410", "mlx90640", "usbpd", "ubec5v")
+def module400(k):
+    p = module(k)
+    z, Z = ZT, ZT
+
+    def usb_port(x, y, w, d, h, kind="A"):
+        p.add(M["steel"], box(w, d, h, x, y, Z + h / 2, 0.08, 2), name="USB")
+        p.add(M["light"], box(w * 0.8, d * 0.2, h * 0.75, x, y - d / 2 + 0.02, Z + h * 0.55, 0.03, 1), name="USB")
+        p.add(M["slot"], box(w * 0.86, 0.04, h * 0.45, x, y - d / 2 - 0.005, Z + h * 0.58), name="Port")
+        p.add(M["gold"], *[box(w * 0.08, 0.035, h * 0.25, x + a * w * 0.25, y - d / 2 - 0.02, Z + h * 0.58) for a in (-1, 0, 1)], name="Contacts")
+
+    def spring_antenna(x, y, h=1.5):
+        p.add(M["white"], box(0.42, 0.42, 0.3, x, y, Z + 0.15, 0.08, 2), name="Antenna")
+        p.add(M["nickel"], helix(0.22, Z + 0.3, Z + h, 6, 0.055, x, y), name="Antenna")
+
+    if k == "usba_breakout":
+        usb_port(0, -1.25, 3.0, 1.15, 0.82, "A")
+    elif k == "microusb_breakout":
+        usb_port(0, -1.25, 2.1, 1.0, 0.52, "micro")
+    elif k == "usbpd":
+        usb_port(0, -1.25, 1.7, 0.95, 0.55, "C")
+    elif k == "sma_breakout":
+        p.add(M["nickel"], move(cyl(0.46, 1.15, seg=24), (0, -1.85, Z + 0.56), rx=90), name="SMA")
+        p.add(M["steel"], *[move(cyl(0.52, 0.13, seg=20), (0, -1.3 - i * 0.18, Z + 0.56), rx=90) for i in range(3)], name="SMA")
+        p.add(M["gold"], move(cyl(0.16, 0.09, seg=16), (0, -1.9, Z + 0.56), rx=90), name="SMA")
+    elif k == "bnc_breakout":
+        p.add(M["nickel"], move(cyl(0.68, 1.5, seg=28), (0, -1.95, Z + 0.6), rx=90), name="BNC")
+        p.add(M["steel"], move(cyl(0.76, 0.18, seg=24), (0, -1.55, Z + 0.6), rx=90), move(cyl(0.76, 0.18, seg=24), (0, -2.15, Z + 0.6), rx=90), name="BNC")
+        p.add(M["gold"], *[box(0.16, 0.3, 0.25, sx * 0.74, -1.72, Z + 0.6, 0.04, 1) for sx in (-1, 1)], name="BNC")
+        p.add(M["slot"], move(cyl(0.45, 0.05, seg=18), (0, -2.72, Z + 0.6), rx=90), name="BNC")
+        p.add(M["gold"], move(cyl(0.12, 0.25, seg=12), (0, -2.72, Z + 0.6), rx=90), name="BNC")
+    elif k == "hc12":
+        spring_antenna(2.35, 1.25, 1.6)
+    elif k == "sim7600":
+        p.add(M["steel"], box(1.65, 1.45, 0.16, -2.1, 1.55, Z + 0.08, 0.06, 2), name="SIM")
+        p.add(M["dark"], box(1.2, 0.85, 0.05, -2.15, 1.5, Z + 0.17, 0.03, 1), name="SIM")
+        p.add(M["inkd"], text("SIM", 0.16, -2.05, 1.0, Z + 0.17))
+        spring_antenna(3.05, 1.55, 2.0)
+    elif k == "e32":
+        p.add(M["steel"], box(2.15, 1.45, 0.55, -0.45, 1.5, Z + 0.28, 0.09, 2), name="Shield")
+        p.add(M["inkd"], text("E32 433", 0.2, -0.45, 1.5, Z + 0.56), text("1W LoRa", 0.14, -0.45, 1.2, Z + 0.56, bold=False))
+        p.add(M["nickel"], cyl(0.34, 0.32, 3.15, 1.45, Z, seg=20), name="SMA")
+        p.add(M["gold"], cyl(0.12, 0.05, 3.15, 1.45, Z + 0.32, seg=12), name="SMA")
+    elif k == "rtc_pcf8523":
+        x, y = -0.25, 1.55
+        p.add(M["black"], cyl(0.92, 0.12, x, y, Z, seg=30), name="Cell")
+        p.add(M["nickel"], lathe([(0, Z + 0.12), (0.8, Z + 0.12), (0.82, Z + 0.17), (0.82, Z + 0.36), (0.76, Z + 0.42), (0, Z + 0.42)], x, y, 0, seg=30), name="Cell")
+        p.add(M["steel"], *[box(0.42, 0.36, 0.05, x + s * 0.85, y, Z + 0.06, 0.02, 1) for s in (-1, 1)], name="Cell")
+        p.add(M["inkd"], text("CR1220", 0.2, x, y, Z + 0.425))
+    elif k in ("mq9", "mq131"):
+        x, y = 0.0, -1.15
+        p.add(M["black"], cyl(1.15, 0.24, x, y, Z, seg=36, b=0.04), name="Gas")
+        p.add(M["brushed"], lathe([(1.08, Z + 0.24), (1.08, Z + 0.62), (1.02, Z + 0.68)], x, y, 0, seg=36, close=False), lathe([(1.02, Z + 1.45), (0.98, Z + 1.56), (0.88, Z + 1.64), (0.66, Z + 1.68)], x, y, 0, seg=36, close=False), name="Gas")
+        mesh = material("Wire_Mesh", (0.5, 0.5, 0.52), 0.7, 0.4, image="mesh")
+        side = lathe([(1.0, Z + 0.66), (1.0, Z + 1.46)], x, y, 0, seg=36, uv=True, close=False)
+        top = lathe([(0.7, Z + 1.66), (0, Z + 1.68)], x, y, 0, seg=36, close=False)
+        lay_over(top, (x - 1.1, y - 1.1, x + 1.1, y + 1.1))
+        la = side.loops.layers.uv.verify()
+        for f in side.faces:
+            for lo in f.loops: lo[la].uv = (lo[la].uv.x * 3, lo[la].uv.y * 0.35)
+        p.add(mesh, side, top, name="Mesh")
+        p.add(M["inkd"], text("MQ-9" if k == "mq9" else "MQ-131", 0.2, x, y - 0.2, Z + 0.005))
+    elif k == "mpx5010":
+        x, y = -0.2, 1.5
+        p.add(M["light"], box(1.65, 1.25, 0.78, x, y, Z + 0.39, 0.08, 2), name="Sensor")
+        p.add(M["white"], box(1.45, 1.05, 0.05, x, y, Z + 0.80, 0.03, 1), name="Sensor")
+        for s in (-1, 1):
+            p.add(M["white"], move(cyl(0.17, 0.55, seg=16, b=0.02), (x + s * 0.36, y + 0.6, Z + 0.56), rx=-90), name="Port")
+            p.add(M["slot"], move(cyl(0.08, 0.04, seg=12), (x + s * 0.36, y + 1.12, Z + 0.56), rx=-90), name="Port")
+        p.add(M["inkd"], text("MPX5010", 0.17, x, y - 0.3, Z + 0.834))
+    elif k == "acs758":
+        p.add(M["copper"], box(4.5, 0.95, 0.09, 0, 1.5, Z + 0.045, 0.04, 1), name="Bar")
+        for s in (-1, 1):
+            p.add(M["brass"], box(0.46, 0.72, 0.12, s * 2.25, 1.5, Z + 0.07, 0.05, 1), name="Lug")
+            p.add(M["slot"], cyl(0.16, 0.02, s * 2.25, 1.5, Z + 0.14, seg=16), name="Lug")
+        p.add(M["epoxy"], box(1.0, 1.4, 0.25, 0, 1.5, Z + 0.21, 0.05, 2), name="Chip")
+        p.add(M["inkd"], text("ACS758", 0.17, 0, 1.95, Z + 0.34))
+    elif k == "ina226":
+        p.add(M["steel"], box(0.5, 0.95, 0.07, -1.3, 1.45, Z + 0.035, 0.03, 1), name="Shunt")
+        p.add(M["solder"], *[box(0.18, 0.2, 0.04, -1.3 + s * 0.32, 1.45, Z + 0.03, 0.02, 1) for s in (-1, 1)], name="Shunt")
+        p.add(M["inkd"], text("0.002R", 0.12, -1.3, 0.86, Z + 0.07))
+    elif k == "zmpt101b":
+        x, y = -1.65, 1.5
+        p.add(M["sky"], box(1.75, 1.45, 1.05, x, y, Z + 0.525, 0.08, 2), name="Transformer")
+        p.add(M["yellow"], box(1.45, 0.18, 0.8, x, y, Z + 0.55, 0.03, 1), name="Transformer")
+        p.add(M["inkd"], text("ZMPT101B", 0.15, x, y, Z + 1.06))
+    elif k == "sct013":
+        p.add(M["black"], move(torus(1.18, 0.38, 0, 0, 0, 36, 12), (-0.9, 1.55, Z + 1.28), rx=90), name="Clamp")
+        p.add(M["slot"], move(torus(1.18, 0.16, 0, 0, 0, 30, 8), (-0.9, 1.55, Z + 1.28), rx=90), name="Clamp")
+        p.add(M["inkd"], text("SCT-013 100A", 0.14, 1.3, 1.4, Z + 0.03))
+    elif k == "pzem004t":
+        p.add(M["sky"], box(1.55, 1.25, 0.95, -1.35, 1.5, Z + 0.475, 0.08, 2), name="Transformer")
+        p.add(M["black"], move(torus(0.55, 0.2, 0, 0, 0, 28, 8), (0.0, 1.55, Z + 0.45), rx=90), name="CT")
+        p.add(M["blue"], box(1.5, 1.4, 0.7, 1.35, 1.5, Z + 0.35, 0.07, 2), name="Terminal")
+        p.add(M["steel"], *[cyl(0.2, 0.04, 1.0 + a * 0.35, 1.5, Z + 0.71, seg=14) for a in (0, 1)], name="Screws")
+        p.add(M["inkd"], text("PZEM-004T", 0.15, -1.35, 0.95, Z + 0.96))
+    elif k == "as7341":
+        x, y = 0.35, 1.5
+        p.add(M["black"], box(0.95, 0.95, 0.16, x, y, Z + 0.08, 0.04, 2), name="Sensor")
+        p.add(M["glass"], cyl(0.33, 0.07, x, y, Z + 0.16, seg=24), name="Sensor")
+        p.add(M["glass"], cyl(0.18, 0.01, x, y, Z + 0.23, seg=18), name="Sensor")
+        p.add(M["inkd"], text("AS7341", 0.14, x, y - 0.62, Z + 0.02))
+    elif k == "pmw3901":
+        x, y = 2.15, 1.5
+        p.add(M["black"], box(1.15, 1.05, 0.36, x, y, Z + 0.18, 0.08, 2), name="Camera")
+        p.add(M["slot"], cyl(0.37, 0.05, x, y, Z + 0.36, seg=22), name="Lens")
+        p.add(M["glass"], cyl(0.3, 0.035, x, y, Z + 0.39, seg=20), name="Lens")
+        p.add(M["inkd"], text("PMW3901", 0.14, x, y - 0.7, Z + 0.02))
+    elif k == "linearray8":
+        for i in range(8):
+            x = -4.2 + i * 1.2
+            p.add(M["black"], box(0.55, 0.65, 0.28, x, 1.15, Z + 0.14, 0.05, 2), name="Sensor")
+            p.add(M["clear"], cyl(0.14, 0.05, x - 0.13, 1.15, Z + 0.29, seg=12), name="IR")
+            p.add(M["smoke"], cyl(0.14, 0.05, x + 0.13, 1.15, Z + 0.29, seg=12), name="IR")
+    elif k == "emg":
+        for i, (x, col) in enumerate(((-1.8, "red"), (0.0, "black"), (1.8, "white"))):
+            p.add(M["nickel"], cyl(0.38, 0.16, x, 1.55, Z + 0.08, seg=22), name="Snap")
+            p.add(M[nickel_col(col)], cyl(0.22, 0.08, x, 1.55, Z + 0.24, seg=18), name="Snap")
+    elif k == "gsr":
+        for s in (-1, 1):
+            p.add(M["steel"], box(0.72, 1.6, 0.06, s * 1.35, 1.25, Z + 0.03, 0.04, 1), name="Pad")
+            p.add(M["gold"], *[box(0.5, 0.05, 0.015, s * 1.35, 0.65 + i * 0.3, Z + 0.06) for i in range(5)], name="Pad")
+        p.add(M["inkd"], text("GSR", 0.14, 0, 1.15, Z + 0.065))
+    elif k == "ld2410":
+        x, y = -1.45, 1.45
+        p.add(M["steel"], box(1.9, 1.55, 0.48, x, y, Z + 0.24, 0.09, 2), name="Shield")
+        p.add(M["gold"], *[box(0.12, 0.42, 0.025, 0.95 + i * 0.18, 1.45, Z + 0.02) for i in range(4)], name="Antenna")
+        p.add(M["inkd"], text("LD2410", 0.16, x, y, Z + 0.49))
+    elif k == "mlx90640":
+        x, y = 0.2, 1.48
+        p.add(M["black"], box(1.35, 1.2, 0.22, x, y, Z + 0.11, 0.06, 2), name="Window")
+        p.add(M["glass"], cyl(0.38, 0.07, x, y, Z + 0.22, seg=24), name="Window")
+        p.add(M["dark"], cyl(0.24, 0.03, x, y, Z + 0.27, seg=20), name="Window")
+    elif k == "ubec5v":
+        p.add(M["copper"], torus(0.42, 0.2, -0.65, 1.5, Z + 0.32, 24, 9), name="Inductor")
+        for i in range(8):
+            a = math.tau * i / 8
+            p.add(M["copper"], move(cyl(0.05, 0.52, seg=6), (-0.65 + 0.46 * math.cos(a), 1.5 + 0.46 * math.sin(a), Z + 0.32), rz=math.degrees(a) + 90), name="Winding")
+        p.add(M["ink"], text("5V 3A", 0.15, 1.3, 0.85, Z + 0.005))
+    return p
+
+
+def nickel_col(c):
+    return {"red": "red", "black": "black", "white": "white"}[c]
+
+
+@builds("oled128x32", "tft144", "tft18", "lcd1602_par")
+def display400(k):
+    p = stand(part(k), k)
+    W, H, cy = {
+        "oled128x32": (4.45, 1.65, 1.55),
+        "tft144": (8.35, 4.35, 2.52),
+        "tft18": (8.3, 4.9, 2.82),
+        "lcd1602_par": (15.9, 4.15, 2.88),
+    }[k]
+    sw, sh = {
+        "oled128x32": (3.8, 1.02),
+        "tft144": (4.15, 4.0),
+        "tft18": (4.15, 4.55),
+        "lcd1602_par": (14.7, 3.25),
+    }[k]
+    if k == "lcd1602_par":
+        p.add(M["blue"], box(W + 0.5, H + 0.3, 0.18, 0, cy, 0.09, 0.08, 2), name="Bezel")
+        p.add(M["black"], *frame((W, H), (sw, sh), cy, 0.12, 0.62, r=0.08), name="Bezel")
+        screen(p, sw, sh, cy, 0.52)
+        p.add(M["ink"], text("LCD 1602", 0.28, 6.8, 0.7, 0.004))
+    else:
+        p.add(M["gloss"], box(W, H, 0.3, 0, cy, 0.16, 0.05, 2), name="Bezel")
+        if k == "oled128x32":
+            p.add(M["brown"], slab(sw * 0.32, 0.3, 0.0, 0.06, 0, cy + H / 2 + 0.16))
+        screen(p, sw, sh, cy, 0.314)
+        tag = {"oled128x32": "0.91 OLED", "tft144": "1.44 TFT", "tft18": "1.8 TFT"}[k]
+        p.add(M["ink"], text(tag, 0.24, 2.8 if k != "oled128x32" else 0, 0.38, 0.004))
+    return p
+
+
+@builds("seg2")
+def seg2(k):
+    p = module(k)
+    z = ZT
+    p.add(M["gloss"], box(4.85, 2.1, 0.07, 0.95, 1.55, z + 0.035, 0.05, 2), name="Bezel")
+    screen(p, 4.45, 1.72, 1.55, z + 0.076)
+    p.add(M["ink"], text("2-DIGIT", 0.18, -3.6, 1.55, z + 0.004))
+    return p
+
+
+@builds("l9110s")
+def l9110s(k):
+    p = part(k)
+    pcb(p, k, ZT)
+    for y in (-1.5, 1.5):
+        xs = sorted(v[0] for v in p.pins.values() if abs(v[1] - y) < 0.01)
+        header(p, xs, y, ZT - 0.2)
+        joints(p, [(x, y) for x in xs], ZT)
+    return p
+
+
+@builds("drv8825")
+def drv8825(k):
+    p = dualmodule(k)
+    return p
+
+
+# ---------------------------------------------------------------- connectors
+@builds("header8", "header_female8")
+def header_socket(k):
+    p = part(k)
+    xs = sorted(v[0] for v in p.pins.values())
+    if k == "header8":
+        p.add(M["black"], box(8.4, 1.0, 0.55, 0, 0, 0.86, 0.04, 1), name="Housing")
+        for x in xs:
+            p.add(M["gold"], pin(x, 0, 0, 0.58, 0.24), box(0.24, 0.24, 0.84, x, 0, 1.55, 0.01, 1), name="Pins")
+    else:
+        p.add(M["black"], box(8.4, 1.0, 0.62, 0, 0, 0.86, 0.04, 1), name="Housing")
+        p.add(M["slot"], *[box(0.3, 0.3, 0.03, x, 0, 1.175) for x in xs], name="Sockets")
+        p.add(M["gold"], *[pin(x, 0, 0, 0.58, 0.2) for x in xs], name="Pins")
+    p.add(M["ink"], text("1", 0.24, xs[0] - 0.5, 0.52, 0.004))
+    return p
+
+
+@builds("header2x5")
+def header2x5(k):
+    p = part(k)
+    p.add(M["black"], *frame((5.7, 4.5), (4.65, 3.4), 0.0, 0.55, 1.95, r=0.08), name="Shroud")
+    p.add(M["black"], slab(5.7, 4.5, 0.45, 0.72, 0, 0, 0.06, 1), name="Shroud")
+    p.add(M["slot"], box(0.7, 0.25, 0.6, 0, -2.2, 1.45), name="Notch")
+    for n, (x, y, z) in p.pins.items():
+        p.add(M["gold"], pin(x, y, 0.0, 0.72, 0.24), box(0.24, 0.24, 0.9, x, y, 1.28, 0.01, 1), name="Pins")
+    p.add(M["ink"], text("1", 0.24, -2.55, -1.25, 1.96), text("2", 0.24, -2.55, 1.25, 1.96))
+    return p
+
+
+@builds("screwterm2", "screwterm3")
+def screwterm(k):
+    p = part(k)
+    n = len(p.pins)
+    W = n * 1.12 + 0.6
+    p.add(M["blue"], box(W, 1.7, 1.15, 0, 0, 0.95, 0.1, 2), name="Terminal")
+    for x, _, _ in p.pins.values():
+        p.add(M["slot"], cyl(0.3, 0.03, x, -0.855, 0.9, "Y", 18), name="Wire")
+        p.add(M["tin"], box(0.5, 0.12, 0.34, x, -0.87, 0.9, 0.03, 1), name="Clamp")
+        p.add(M["steel"], cyl(0.26, 0.08, x, 0, 1.52, seg=16), name="Screw")
+        p.add(M["slot"], box(0.34, 0.07, 0.015, x, 0, 1.565), name="Screw")
+        p.add(M["tin"], box(0.28, 0.72, 0.3, x, 0, 0.25, 0.02, 1), name="Legs")
+    p.add(M["ink"], text("".join(str(i + 1) for i in range(n)), 0.17, 0, -0.865, 0.34, "front"))
+    return p
+
+
+@builds("rj45")
+def rj45(k):
+    p = part(k)
+    p.add(M["steel"], box(8.2, 4.0, 1.75, 0, 0.8, 1.45, 0.12, 2), name="Shield")
+    p.add(M["slot"], box(5.8, 0.06, 0.95, 0, -1.22, 1.5), name="Port")
+    p.add(M["black"], box(5.5, 0.12, 0.78, 0, -1.16, 1.46, 0.04, 1), name="Port")
+    p.add(M["gold"], *[box(0.18, 0.35, 0.05, x, -1.22, 1.84) for x, _, _ in p.pins.values()], name="Contacts")
+    p.add(M["ink"], text("RJ45", 0.28, 0, 0.25, 2.33), text("8P8C", 0.2, 0, -0.08, 2.33, bold=False))
+    for x, _, _ in p.pins.values():
+        p.add(M["tin"], tube([(x, 0.0, 0.62), (x, -0.1, 0.4), (x, 0, 0.18), (x, 0, 0.0)], 0.055, 8, 0.05), name="Leads")
+    return p
+
+
+@builds("audiojack3")
+def audiojack3(k):
+    p = part(k)
+    p.add(M["black"], box(2.5, 2.0, 1.1, 0, 0.25, 0.88, 0.14, 2), name="Body")
+    p.add(M["nickel"], move(cyl(0.62, 1.15, seg=26), (0, -1.25, 0.95), rx=90), name="Bushing")
+    p.add(M["steel"], move(cyl(0.68, 0.18, seg=24), (0, -1.0, 0.95), rx=90), move(cyl(0.68, 0.18, seg=24), (0, -1.75, 0.95), rx=90), name="Bushing")
+    p.add(M["slot"], move(cyl(0.42, 0.08, seg=20), (0, -1.84, 0.95), rx=90), name="Hole")
+    p.add(M["gold"], move(cyl(0.12, 0.55, seg=14), (0, -1.82, 0.95), rx=90), name="Contact")
+    for name, col in (("tip", "gold"), ("ring", "tin"), ("sleeve", "steel")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube([(x * 0.4, 0.2, 0.35), (x * 0.7, 0.1, 0.18), (x, 0, 0.14), (x, 0, 0.0)], 0.07, 8, 0.08), name="Leads")
+    return p
+
+
+@builds("banana_jack")
+def banana_jack(k):
+    p = part(k)
+    p.add(M["black"], box(4.2, 2.0, 0.48, 0, 0.2, 0.26, 0.08, 2), name="Base")
+    for name, col in (("red", "red"), ("black", "black")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], cyl(0.58, 1.25, x, 0.2, 0.48, seg=28, b=0.06), name="Post")
+        p.add(M[col], cyl(0.68, 0.16, x, 0.2, 1.66, seg=28, b=0.03), name="Cap")
+        p.add(M["brass"], cyl(0.3, 0.12, x, 0.2, 1.8, seg=20), name="Cap")
+        p.add(M["slot"], cyl(0.22, 0.03, x, 0.2, 1.92, seg=18), name="Hole")
+        p.add(M[col] if col == "red" else M["black"], tube([(x * 0.8, 0.1, 0.28), (x, 0.05, 0.18), (x, 0, 0.0)], 0.08, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.28, 0.15), name="Leads")
+    return p
+
+
+# ---------------------------------------------------------------- passives
+@builds("trimpot_multi")
+def trimpot_multi(k):
+    p = part(k)
+    p.add(M["blue"], box(2.9, 2.5, 1.65, 0, 0, 1.08, 0.1, 2), name="Body")
+    p.add(M["brass"], cyl(0.62, 0.32, 0, 0, 1.9, seg=26, b=0.04), name="Screw")
+    p.add(M["slot"], box(1.0, 0.16, 0.02, 0, 0, 2.23), box(0.16, 0.82, 0.02, 0, 0, 2.23), name="Screw")
+    p.add(M["ink"], text("10K", 0.32, 0, -1.26, 1.0, "front"), text("10-TURN", 0.18, 0, -1.26, 0.7, "front", bold=False))
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], tube([(x * 0.75, 0.1, 0.35), (x, 0.05, 0.22), (x, 0, 0.0)], 0.07, 8, 0.04), name="Leads")
+    return p
+
+
+@builds("ind_power")
+def ind_power(k):
+    p = part(k)
+    body = material("Inductor_Grey", (0.12, 0.13, 0.15), 0.3, 0.5)
+    p.add(body, box(2.35, 2.35, 1.65, 0, 0.55, 1.18, 0.22, 3), name="Body")
+    p.add(M["light"], box(2.0, 2.0, 0.08, 0, 0.55, 2.02, 0.12, 2), name="Top")
+    p.add(M["slot"], cyl(0.42, 0.03, 0, 0.55, 2.04, seg=24), name="Top")
+    p.add(M["ink"], text("10uH", 0.3, 0, 0.55, 2.07))
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], box(0.32, 0.62, 0.52, x, -0.25, 0.26, 0.04, 1), name="Leads")
+    return p
+
+
+@builds("resnet_iso")
+def resnet_iso(k):
+    p = part(k)
+    for m, bm in dip_shapes(8, 4.9, 1.0, 0.62, 1.92, 0.0, "4x10K", "ISOLATED"):
+        p.add(M[m], bm)
+    return p
+
+
+@builds("pot_dual")
+def pot_dual(k):
+    p = part(k)
+    p.add(M["blue"], box(4.2, 3.4, 1.7, 0, 0, 1.05, 0.12, 2), name="Body")
+    p.add(M["slot"], *[cyl(0.52, 0.06, x, 0, 1.93, seg=20) for x in (-1.35, 1.35)], name="Body")
+    p.add(M["steel"], cyl(0.62, 1.05, 0, 0, 1.6, seg=28, b=0.04), name="Shaft")
+    p.add(M["knob"] if "knob" in M else M["black"], cyl(0.95, 0.72, 0, 0, 2.4, seg=32, b=0.08), name="Knob")
+    p.add(M["ink"], text("DUAL 10K", 0.3, 0, -1.72, 1.05, "front"))
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], tube([(x * 0.7, y * 0.72, 0.38), (x * 0.9, y * 0.85, 0.2), (x, y, 0.12), (x, y, 0.0)], 0.07, 8, 0.05), name="Leads")
+    return p
+
+
+@builds("shunt_50a")
+def shunt_50a(k):
+    p = part(k)
+    p.add(M["black"], box(2.6, 1.25, 0.34, 0, 0, 0.82, 0.08, 2), name="Base")
+    p.add(M["ink"], text("0.001 ohm 50A", 0.19, 0, 0, 0.996))
+    p.add(M["brass"], box(2.25, 0.7, 0.1, 0, -0.05, 1.42, 0.03, 1), box(0.2, 0.7, 0.72, -1.05, -0.05, 1.1, 0.04, 1), box(0.2, 0.7, 0.72, 1.05, -0.05, 1.1, 0.04, 1), name="Shunt")
+    p.add(M["tin"], box(0.62, 0.95, 0.13, -1.28, -0.05, 1.46, 0.05, 1), box(0.62, 0.95, 0.13, 1.28, -0.05, 1.46, 0.05, 1), name="Terminals")
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["copper"], pin(x, 0, 0.0, 0.74, 0.26), name="Leads")
+        p.add(M["tin"], tube([(x * 0.85, 0, 0.95), (x, 0, 0.9), (x, 0, 0.66)], 0.1, 8, 0.05), name="Leads")
+    return p
+
+
+@builds("capacitor_film")
+def capacitor_film(k):
+    p = part(k)
+    body = material("Film_Cap", (0.52, 0.1, 0.05), 0, 0.38)
+    p.add(body, box(2.7, 1.15, 1.35, 0, 0, 1.05, 0.14, 3), name="Body")
+    p.add(M["ink"], text("1uF 63V", 0.3, 0, 0, 1.735))
+    p.add(M["ink"], text("K  +", 0.2, 0, -0.585, 0.95, "front"))
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], tube([(x * 0.82, 0, 1.0), (x * 0.94, 0, 0.95), (x, 0, 0.5), (x, 0, 0.0)], 0.085, 8, 0.11), name="Leads")
+    return p
+
+
+@builds("mov_275")
+def mov_275(k):
+    p = part(k)
+    body = material("MOV_275", (0.86, 0.45, 0.08), 0, 0.42)
+    p.add(body, lathe([(0, -0.24), (1.12, -0.24), (1.2, -0.14), (1.2, 0.14), (1.12, 0.24), (0, 0.24)], 0, 0, 1.35, "Y", 34), name="Disc")
+    p.add(M["inkd"], text("275V", 0.36, 0, -0.25, 1.48, "front"), text("14D", 0.24, 0, -0.25, 1.15, "front", bold=False))
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], tube([(x * 0.35, 0, 1.1), (x * 0.55, 0, 0.8), (x, 0, 0.38), (x, 0, 0.0)], 0.085, 8, 0.12), name="Leads")
+    return p
+
+
+@builds("inductor_axial")
+def inductor_axial(k):
+    p = part(k)
+    p.add(M["enamel"], lathe([(0, -1.25), (0.34, -1.25), (0.42, -1.12), (0.42, 1.12), (0.34, 1.25), (0, 1.25)], 0, 0, 0.95, "X", 24), name="Body")
+    for i, x in enumerate((-0.8, -0.45, 0.1, 0.7)):
+        p.add(M[f"band{i + 1}"], lathe([(0.395, x - 0.16), (0.43, x - 0.13), (0.43, x + 0.13), (0.395, x + 0.16)], 0, 0, 0.95, "X", 24), name="Bands")
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], tube([(x * 0.6, 0, 0.95), (x * 0.84, 0, 0.95), (x, 0, 0.55), (x, 0, 0.0)], 0.08, 8, 0.1), name="Leads")
+    return p
+
+
+# ---------------------------------------------------------------- more diodes and LEDs
+@builds("rgbled_cc")
+def rgbled_cc(k):
+    p = part(k)
+    r = 0.72
+    p.add(M["lens_rgb"], lathe([(0, 1.25), (r, 1.25), (r, 1.78)] + [(r * math.cos(math.radians(a)), 1.78 + r * 1.02 * math.sin(math.radians(a))) for a in (18, 36, 54, 72)] + [(0, 1.78 + r * 1.02)], 0.05, 0, 0, seg=32), name="Lens")
+    rim = [(1.05 * r * math.cos(math.radians(a)), 1.05 * r * math.sin(math.radians(a))) for a in range(-145, 146, 10)]
+    p.add(M["lens_rgb"], prism(rim, 1.12, 1.34, 0.045, 2), name="Lens")
+    for nm, col, x in (("r", (0.8, 0.08, 0.05), -0.28), ("g", (0.08, 0.65, 0.16), 0.0), ("b", (0.08, 0.2, 0.82), 0.28)):
+        p.add(material("RGBCC_" + nm, col, 0, 0.3), box(0.18, 0.2, 0.1, x, 0, 1.28, 0.02, 1), name="Die")
+    for name in ("r", "g", "b", "k"):
+        x, y, _ = p.pins[name]
+        sx = x * 0.26
+        p.add(M["tin"], tube([(sx, 0, 1.2), (sx, 0, 0.8), (x, 0, 0.32), (x, 0, 0.0)], 0.06, 8, 0.14), name="Leads")
+    return p
+
+
+@builds("diode_4148")
+def diode_4148(k):
+    p = part(k)
+    body = material("Glass_4148", (0.68, 0.28, 0.05), 0, 0.12, 0.86)
+    p.add(body, lathe([(0, -0.66), (0.25, -0.66), (0.31, -0.54), (0.31, 0.54), (0.25, 0.66), (0, 0.66)], 0, 0, 0.82, "X", 24), name="Body")
+    p.add(M["black"], lathe([(0.315, 0.28), (0.325, 0.31), (0.325, 0.43), (0.315, 0.46)], 0, 0, 0.82, "X", 24), name="Band")
+    for name, (x, y, _) in p.pins.items():
+        sx = -1 if x < 0 else 1
+        p.add(M["tin"], tube([(sx * 0.58, 0, 0.82), (sx * 0.85, 0, 0.82), (x, 0, 0.38), (x, 0, 0.0)], 0.065, 8, 0.12), name="Leads")
+    return p
+
+
+@builds("diode_power")
+def diode_power(k):
+    p = part(k)
+    z = 1.0
+    p.add(M["epoxy"], lathe([(0, -0.95), (0.48, -0.95), (0.55, -0.82), (0.55, 0.82), (0.48, 0.95), (0, 0.95)], 0, 0, z, "X", 28), name="Body")
+    p.add(M["grey"], lathe([(0.558, 0.38), (0.565, 0.42), (0.565, 0.68), (0.558, 0.72)], 0, 0, z, "X", 28), name="Band")
+    p.add(M["ink"], text("1N5408", 0.2, 0, 0.56, z, "front"), text("3A 1000V", 0.14, 0, 0.56, z + 0.22, "front", bold=False))
+    for name, (x, y, _) in p.pins.items():
+        sx = -1 if x < 0 else 1
+        p.add(M["tin"], tube([(sx * 0.87, 0, z), (sx * 1.05, 0, z), (x, 0, 0.55), (x, 0, 0.0)], 0.095, 8, 0.12), name="Leads")
+    return p
+
+
+@builds("tvs_unidir")
+def tvs_unidir(k):
+    p = part(k)
+    z = 0.95
+    p.add(M["epoxy"], box(1.65, 0.95, 0.62, 0, 0, z, 0.09, 2), name="Body")
+    p.add(M["tin"], box(0.28, 0.98, 0.64, -0.83, 0, z, 0.06, 1), box(0.28, 0.98, 0.64, 0.83, 0, z, 0.06, 1), name="Caps")
+    p.add(M["grey"], box(0.22, 0.99, 0.65, -0.52, 0, z, 0.03, 1), name="Band")      # its cathode is the left leg
+    p.add(M["ink"], text("SMBJ15A", 0.17, 0.13, 0.05, z + 0.315), text("15V UNI", 0.14, 0.13, -0.22, z + 0.315, bold=False))
+    for name, (x, y, _) in p.pins.items():
+        sx = -1 if x < 0 else 1
+        p.add(M["tin"], tube([(sx * 0.45, 0, z), (sx * 0.84, 0, z), (x, 0, 0.55), (x, 0, 0.0)], 0.075, 8, 0.12), name="Leads")
+    return p
+
+
+@builds("fuse_blade")
+def fuse_blade(k):
+    p = part(k)
+    body = material("Blade_Fuse", (0.88, 0.45, 0.04), 0, 0.3, 0.72)
+    p.add(body, box(3.15, 0.62, 1.55, 0, 0.15, 1.52, 0.16, 2), name="Body")
+    p.add(M["ink"], text("10A", 0.42, 0, 0.15, 2.31), text("32V", 0.24, 0, 0.15, 1.95, bold=False))
+    for name, (x, y, _) in p.pins.items():
+        p.add(M["tin"], box(0.42, 0.11, 0.95, x, 0, 0.48, 0.04, 1), name="Blades")
+        p.add(M["tin"], box(0.52, 0.2, 0.12, x, 0, 0.2, 0.03, 1), name="Blades")
+    p.add(M["red"], box(1.9, 0.52, 0.35, 0, 0.15, 0.88, 0.08, 1), name="Element")
+    return p
+
+
+@builds("tvs_5v")
+def tvs_5v(k):
+    p = part(k)
+    p.add(M["epoxy"], box(0.95, 0.55, 0.42, 0, 0, 0.82, 0.08, 2), name="Body")
+    p.add(M["grey"], box(0.16, 0.56, 0.43, -0.3, 0, 0.82, 0.03, 1), name="Band")
+    p.add(M["ink"], text("5V", 0.18, 0.1, 0, 1.04))
+    for name, (x, y, _) in p.pins.items():
+        sx = -1 if x < 0 else 1
+        p.add(M["tin"], tube([(sx * 0.35, 0, 0.82), (sx * 0.6, 0, 0.78), (x, 0, 0.35), (x, 0, 0.0)], 0.065, 8, 0.1), name="Leads")
+    return p
+
+
+# ---------------------------------------------------------------- switches
+@builds("rocker")
+def rocker(k):
+    p = part(k)
+    p.add(M["black"], box(2.4, 2.1, 0.72, 0, 0.15, 0.72, 0.1, 2), name="Frame")
+    rk = p.node("Rocker_Knob", (0, 0.15, 1.1), role="tumbler")
+    p.add(M["black"], box(1.95, 1.65, 0.42, 0, 0.15, 1.1, 0.08, 2), on=rk, name="Rocker")
+    p.add(M["red"], box(0.3, 0.45, 0.06, 0, 0.62, 1.335, 0.03, 1), on=rk, name="Mark")
+    p.add(M["ink"], text("I", 0.28, 0.0, 0.62, 1.37), text("O", 0.28, 0.0, -0.53, 1.322), on=rk)
+    for name, col in (("p1", "black"), ("p2", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube([(x * 0.6, 0.5, 0.38), (x * 0.85, 0.25, 0.25), (x, 0.05, 0.16), (x, 0, 0.0)], 0.07, 8, 0.05), name="Leads")
+        p.add(M["tin"], box(0.26, 0.42, 0.16, x, 0, 0.1, 0.03, 1), name="Leads")
+    return p
+
+
+@builds("pushbutton_latch")
+def pushbutton_latch(k):
+    p = part(k)
+    z0 = 0.62
+    p.add(M["nickel"], lathe([(0, z0), (0.88, z0), (0.94, z0 + 0.08), (0.94, z0 + 0.28), (0.84, z0 + 0.36), (0.68, z0 + 0.36), (0.68, z0 + 0.28), (0, z0 + 0.28)], 0, 0, 0, seg=32), name="Bezel")
+    btn = p.node("Latch_Button", (0, 0, z0 + 0.32), role="plunger")
+    p.add(M["black"], lathe([(0, z0 + 0.32), (0.62, z0 + 0.32), (0.64, z0 + 0.38), (0.64, z0 + 0.64), (0.56, z0 + 0.72), (0, z0 + 0.75)], 0, 0, 0, seg=28), on=btn, name="Button")
+    p.add(M["red"], cyl(0.14, 0.04, 0, 0, z0 + 0.76, seg=14), on=btn, name="LED")
+    p.add(M["black"], box(1.7, 1.7, 0.42, 0, 0, 0.3, 0.12, 2), name="Base")
+    for name, col in (("p1", "black"), ("p2", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube([(x * 0.45, 0.5, 0.32), (x * 0.8, 0.25, 0.22), (x, 0.05, 0.15), (x, 0, 0.0)], 0.07, 8, 0.05), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.22, 0.15), name="Leads")
+    return p
+
+
+@builds("microswitch")
+def microswitch(k):
+    p = part(k)
+    p.add(M["black"], box(2.1, 1.25, 1.05, 0, 0.45, 0.72, 0.12, 2), name="Body")
+    p.add(M["light"], box(1.75, 1.05, 0.08, 0, 0.45, 1.26, 0.08, 1), name="Cover")
+    p.add(M["red"], cyl(0.18, 0.12, 0.45, 0.45, 1.3, seg=14), name="Plunger")
+    lev = p.node("Micro_Lever", (0.1, 0.45, 1.5), role="tumbler")
+    p.add(M["steel"], box(2.2, 0.26, 0.07, 0.85, 0.45, 1.5, 0.03, 1), on=lev, name="Lever")
+    p.add(M["steel"], *[box(0.16, 0.16, 0.05, 1.45, 0.45, 1.55, 0.02, 1)], on=lev, name="Lever")
+    for name, col, x0 in (("com", "green", -1), ("nc", "black", 0), ("no", "red", 1)):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube([(x * 0.7, 0.62, 0.42), (x * 0.9, 0.32, 0.28), (x, 0.05, 0.16), (x, 0, 0.0)], 0.065, 8, 0.05), name="Leads")
+        p.add(M["tin"], box(0.2, 0.34, 0.12, x, 0, 0.08, 0.02, 1), name="Leads")
+    p.add(M["ink"], text("COM  NC  NO", 0.11, 0, -0.18, 1.305, bold=False))
+    return p
+
+
+@builds("slide_spdt")
+def slide_spdt(k):
+    p = part(k)
+    p.add(M["black"], box(2.9, 1.25, 0.62, 0, 0.1, 0.62, 0.1, 2), name="Body")
+    p.add(M["steel"], box(2.72, 1.1, 0.06, 0, 0.1, 0.95, 0.05, 1), name="Cover")
+    p.add(M["slot"], box(1.75, 0.32, 0.06, 0, 0.1, 0.985), name="Slot")
+    sl = p.node("Slide_Knob", (0, 0.1, 1.13), role="slider")
+    p.add(M["black"], box(0.66, 0.56, 0.38, 0, 0.1, 1.13, 0.08, 2), on=sl, name="Knob")
+    p.add(M["light"], box(0.28, 0.12, 0.02, 0, 0.1, 1.33, 0.02, 1), on=sl, name="Knob")
+    for name, col, x0 in (("1", "black", -1), ("2", "red", 0), ("3", "black", 1)):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube([(x * 0.65, 0.55, 0.38), (x * 0.88, 0.28, 0.24), (x, 0.05, 0.16), (x, 0, 0.0)], 0.065, 8, 0.05), name="Leads")
+        p.add(M["tin"], box(0.2, 0.34, 0.12, x, 0, 0.08, 0.02, 1), name="Leads")
+    return p
+
+
+# ---------------------------------------------------------------- motors and outputs
+@builds("servo_large")
+def servo_large(k):
+    p = part(k)
+    body = material("Servo_Large_Body", (0.025, 0.035, 0.04), 0, 0.42)
+    p.add(body, box(5.2, 7.8, 4.2, 0, 3.8, 2.775, 0.18, 2), box(5.1, 7.7, 0.14, 0, 3.8, 4.92), box(5.2, 7.8, 0.72, 0, 3.8, 5.34, 0.15, 2), name="Case")
+    for s in (-1, 1):
+        p.add(body, box(1.5, 2.6, 0.32, s * 3.25, 3.8, 4.3, 0.07, 2), name="Tabs")
+        p.add(M["slot"], *[cyl(0.22, 0.02, s * 3.5, 3.8 + t * 0.75, 4.455, seg=16) for t in (-1, 1)], name="Holes")
+    p.add(M["black"], cyl(2.15, 2.4, 0, 3.8, 5.55, seg=40, b=0.1), name="Gearbox")
+    p.add(M["steel"], *[cyl(0.16, 0.05, 1.55 * math.cos(a), 3.8 + 1.55 * math.sin(a), 7.94, seg=12) for a in [math.tau * i / 4 for i in range(4)]], name="Screws")
+    horn = p.node("Servo_Horn", (0, 3.8, 8.2), role="horn")
+    p.add(M["nickel"], cyl(0.28, 0.95, 0, 3.8, 7.95, seg=18), on=horn, name="Shaft")
+    p.add(material("Servo_Horn", (0.82, 0.82, 0.8), 0.8, 0.32), cyl(1.2, 0.18, 0, 3.8, 8.78, seg=30), box(4.8, 0.62, 0.16, 0, 3.8, 8.78, 0.08, 2), on=horn, name="Horn")
+    p.add(M["ink"], text("SERVO", 0.95, 0, -0.106, 3.25, "front"), text("20 kg cm", 0.6, 0, -0.106, 2.2, "front", bold=False), name="Print")
+    for name, col in (("gnd", "brown"), ("sig", "orange"), ("vcc", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube([(x * 0.35, 1.4, 1.2), (x * 0.75, 0.65, 0.75), (x, 0.15, 0.35), (x, 0, 0.0)], 0.09, 9, 0.05), name="Leads")
+        p.add(M["tin"], box(0.18, 0.28, 0.15, x, 0, 0.08, 0.03, 1), name="Leads")
+    return p
+
+
+@builds("blower")
+def blower(k):
+    p = part(k)
+    z, cy = 1.0, 2.25
+    grey = material("Blower_Grey", (0.12, 0.13, 0.14), 0, 0.42)
+    p.add(grey, move(cyl(1.95, 1.45, seg=44, b=0.12), (0, cy, z + 0.78), rx=90), name="Volute")
+    p.add(grey, box(1.7, 1.45, 2.2, -1.75, cy, z + 1.65, 0.12, 2), name="Outlet")
+    p.add(M["slot"], box(1.15, 0.08, 1.65, -1.75, 1.51, z + 1.65, 0.04, 1), name="Outlet")
+    p.add(M["black"], box(4.7, 0.45, 0.5, 0, cy, 0.35, 0.08, 2), name="Base")
+    ro = p.node("Blower_Rotor", (0, cy, z + 0.8), role="rotor")
+    p.add(M["light"], move(cyl(1.38, 0.35, seg=36, b=0.05), (0, cy, z + 1.34), rx=90), on=ro, name="Rotor")
+    p.add(M["dark"], move(cyl(0.38, 0.55, seg=24, b=0.04), (0, cy, z + 1.48), rx=90), on=ro, name="Hub")
+    for i in range(11):
+        a = math.tau * i / 11
+        p.add(M["dark"], move(box(0.5, 0.12, 0.055, 0.7, 0, 0), (0, cy, z + 1.18), rx=32, rz=i * 33), on=ro, name="Vane")
+    for name, col in (("pos", "red"), ("neg", "black")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.4, 1.5, 0.55), (x * 0.8, 0.7, 0.35), (x, 0.15, 0.2), (x, 0, 0.0)], 7), 0.085, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.26, 0.14), name="Leads")
+    return p
+
+
+@builds("electromagnet")
+def electromagnet(k):
+    p = part(k)
+    z = 0.45
+    p.add(M["black"], cyl(1.8, 1.25, 0, 2.0, z, seg=40, b=0.1), name="Coil")
+    p.add(M["red"], cyl(1.82, 0.38, 0, 2.0, z + 0.35, seg=40, b=0.04), name="Tape")
+    p.add(M["steel"], cyl(0.9, 0.28, 0, 2.0, z + 1.23, seg=30, b=0.05), name="Pole")
+    p.add(M["nickel"], cyl(0.42, 0.32, 0, 2.0, z + 1.47, seg=24, b=0.05), name="Pole")
+    p.add(M["brass"], cyl(0.16, 0.2, 0, 2.0, z + 1.74, seg=16), name="Bolt")
+    p.add(M["ink"], text("12V HOLD", 0.22, 0, 2.8, z + 0.88), text("LIFTING MAGNET", 0.16, 0, 2.8, z + 0.62, bold=False))
+    for name, col in (("pos", "red"), ("neg", "black")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.5, 1.8, 0.7), (x * 0.9, 1.0, 0.45), (x, 0.2, 0.22), (x, 0, 0.0)], 7), 0.085, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.25, 0.14), name="Leads")
+    return p
+
+
+@builds("peltier")
+def peltier(k):
+    p = part(k)
+    z = 1.0
+    p.add(M["white"], box(2.9, 2.9, 0.16, 0, 2.2, z + 0.08, 0.05, 2), name="Plate")
+    p.add(M["white"], box(2.9, 2.9, 0.16, 0, 2.2, z + 1.22, 0.05, 2), name="Plate")
+    p.add(M["black"], box(2.55, 2.55, 0.92, 0, 2.2, z + 0.66, 0.06, 2), name="Element")
+    p.add(M["sky"], *[box(0.28, 0.28, 0.12, x, y, z + 0.22 + (i % 2) * 0.08) for i, (x, y) in enumerate([(a, 2.2 + b) for a in (-0.85, -0.3, 0.3, 0.85) for b in (-0.85, -0.3, 0.3, 0.85)])], name="Pellets")
+    p.add(M["ink"], text("TEC1-12706", 0.3, 0, 2.2, z + 1.305))
+    p.add(M["red"], box(0.75, 0.05, 0.04, 0, 3.5, z + 0.72, 0.02, 1), name="Label")
+    p.add(M["inkd"], text("COLD", 0.18, 0, 3.5, z + 0.745), text("HOT", 0.18, 0, 0.9, z + 0.745))
+    for name, col in (("pos", "red"), ("neg", "black")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.6, 1.0, 0.75), (x * 0.9, 0.6, 0.4), (x, 0.15, 0.2), (x, 0, 0.0)], 7), 0.085, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.25, 0.14), name="Leads")
+    return p
+
+
+@builds("lock_solenoid")
+def lock_solenoid(k):
+    p = part(k)
+    body = material("Lock_Metal", (0.2, 0.22, 0.24), 0.8, 0.35)
+    p.add(body, box(2.8, 2.3, 2.4, 0, 2.55, 1.4, 0.2, 3), name="Lock")
+    p.add(M["black"], box(2.9, 0.35, 2.0, 0, 3.7, 1.4, 0.1, 2), name="Coil")
+    p.add(M["ink"], text("12V LOCK", 0.24, 0, 2.55, 2.615), text("FAIL-SECURE", 0.16, 0, 2.55, 2.3, bold=False))
+    bolt = p.node("Lock_Bolt", (0, 1.55, 1.45), role="plunger")
+    p.add(M["steel"], box(0.75, 1.35, 0.62, 0, 1.15, 1.45, 0.08, 2), on=bolt, name="Bolt")
+    p.add(M["nickel"], box(0.5, 0.25, 0.42, 0, 0.55, 1.45, 0.05, 2), on=bolt, name="Bolt")
+    p.add(M["slots"] if "slots" in M else M["slot"], box(0.85, 0.2, 0.2, 0, 1.83, 1.45, 0.05, 1), name="Slot")
+    for name, col in (("pos", "red"), ("neg", "black")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.5, 1.5, 0.65), (x * 0.9, 0.7, 0.4), (x, 0.15, 0.2), (x, 0, 0.0)], 7), 0.085, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.25, 0.14), name="Leads")
+    return p
+
+
+# ---------------------------------------------------------------- power
+@builds("solar12")
+def solar12(k):
+    p = part(k)
+    p.at = Matrix.Translation((0, 2.8, 1.75)) @ Matrix.Rotation(math.radians(42), 4, "X")
+    p.add(M["black"], box(5.2, 4.0, 0.24, 0, 0, -0.12, 0.1, 2), name="Frame")
+    p.add(M["white"], slab(4.94, 3.74, -0.04, 0.01, 0, 0, 0.05, 2), name="Backsheet")
+    cw, ch, gap = (4.7 - 0.2) / 2, (3.5 - 0.2) / 3, 0.1
+    for c in range(2):
+        for r in range(3):
+            x = (c - 0.5) * (cw + gap); y = (r - 1) * (ch + gap)
+            p.add(M["cell"], slab(cw, ch, 0.01, 0.05, x, y, 0.03, 2), name="Cells")
+            p.add(M["tin"], *[slab(0.035, ch, 0.05, 0.06, x + a, y, 0.0, 1) for a in (-cw * 0.28, cw * 0.28)], name="Bus")
+    p.at = Matrix.Identity(4)
+    for s in (-1, 1):
+        p.add(M["steel"], move(tube([(s * 1.8, 1.8, 1.0), (s * 2.0, 3.0, 1.15), (s * 2.1, 4.4, 1.1)], 0.07, 8, 0.1), (0, 0, 0)), name="Stand")
+    for name, col in (("neg", "black"), ("pos", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 1.2, 3.5, 0.25), (x * 1.1, 1.5, 0.2), (x, 0.3, 0.16), (x, 0, 0.0)], 7), 0.08, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.24, 0.14), name="Leads")
+    return p
+
+
+@builds("lifepo4")
+def lifepo4(k):
+    p = part(k)
+    blue = material("LiFePO4_Blue", (0.04, 0.2, 0.46), 0, 0.36)
+    p.add(blue, box(3.3, 4.6, 2.1, 0, 2.75, 1.2, 0.18, 3), name="Cell")
+    p.add(M["light"], box(2.9, 0.07, 1.55, 0, 0.4, 1.22, 0.03, 1), name="Label")
+    p.add(M["inkd"], text("LiFePO4", 0.36, 0, 0.445, 1.48, "front"), text("3.2V  6Ah", 0.24, 0, 0.445, 1.15, "front", bold=False))
+    for x, col in ((-1.0, "black"), (1.0, "red")):
+        p.add(M["tin"], cyl(0.24, 0.22, x, 2.1, 2.3, seg=18), name="Terminal")
+        p.add(M[col], tube(curve([(x, 2.1, 2.4), (x * 1.1, 1.0, 1.2), (x, 0.25, 0.28), (x, 0, 0.0)], 7), 0.085, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.24, 0.14), name="Leads")
+    return p
+
+
+@builds("nimh_pack")
+def nimh_pack(k):
+    p = part(k)
+    blue = material("NiMH_Blue", (0.04, 0.3, 0.2), 0, 0.4)
+    p.add(M["black"], box(4.2, 5.0, 1.75, 0, 3.1, 1.25, 0.16, 3), name="Wrap")
+    for i in range(4):
+        y = 1.35 + i * 1.15
+        p.add(blue, move(cyl(0.52, 3.7, seg=28, b=0.06), (-1.85, y, 1.25), ry=90), name="Cells")
+        p.add(M["nickel"], move(cyl(0.48, 0.18, seg=24), (1.85, y, 1.25), ry=90), name="Cells")
+        p.add(M["slot"], move(cyl(0.28, 0.03, seg=16), (2.04, y, 1.25), ry=90), name="Cells")
+    p.add(material("NiMH_Label", (0.86, 0.68, 0.08), 0, 0.36), box(2.7, 3.1, 0.05, 0, 3.0, 2.14, 0.1, 1), name="Label")
+    p.add(M["inkd"], text("NiMH 4.8V", 0.32, 0, 3.2, 2.17), text("2000mAh", 0.22, 0, 2.7, 2.17, bold=False))
+    for name, col in (("neg", "black"), ("pos", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.6, 1.2, 0.55), (x * 0.9, 0.65, 0.35), (x, 0.15, 0.2), (x, 0, 0.0)], 7), 0.085, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.25, 0.14), name="Leads")
+    return p
+
+
+@builds("powerbank")
+def powerbank(k):
+    p = part(k)
+    body = material("PowerBank_Body", (0.035, 0.08, 0.14), 0, 0.34)
+    p.add(body, box(4.4, 2.5, 1.2, 0, 2.55, 0.95, 0.3, 4), name="Case")
+    p.add(M["steel"], box(1.5, 0.08, 0.5, -0.9, 1.28, 0.95, 0.04, 1), name="USB-A")
+    p.add(M["slot"], box(1.2, 0.05, 0.25, -0.9, 1.23, 0.95), name="USB-A")
+    p.add(M["steel"], box(0.75, 0.08, 0.3, 0.75, 1.28, 0.95, 0.04, 1), name="USB-C")
+    p.add(M["ink"], text("10000mAh", 0.22, 0, 2.0, 1.56), text("5V 2.4A", 0.16, 0, 2.0, 1.32, bold=False))
+    p.add(M["red"], box(0.9, 0.45, 0.025, 1.15, 1.55, 1.56, 0.02, 1), name="Button")
+    p.add(M["led_g"], *[cyl(0.055, 0.012, x, 1.55, 1.56, seg=10) for x in (-1.4, -1.15, -0.9, -0.65)], name="LEDs")
+    for name, col in (("neg", "black"), ("pos", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.5, 1.6, 0.5), (x * 0.9, 0.8, 0.32), (x, 0.15, 0.2), (x, 0, 0.0)], 7), 0.075, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.22, 0.13), name="Leads")
+    return p
+
+
+# ---------------------------------------------------------------- probes, vane and weather sensors
+@builds("ds18b20_probe")
+def ds18b20_probe(k):
+    p = part(k)
+    p.add(M["nickel"], move(cyl(0.34, 3.6, seg=24, b=0.06), (0, 1.15, 1.15), rx=-90), name="Probe")
+    p.add(M["brushed"], ball(0.34, 0, 4.78, 1.15, (1, 1, 1), 18), name="Probe")
+    p.add(M["black"], move(cyl(0.38, 0.55, seg=22, b=0.04), (0, 0.85, 1.15), rx=-90), name="Heat")
+    for name, col in (("vcc", "red"), ("gnd", "black"), ("data", "yellow")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.4, 1.1, 1.05), (x * 0.8, 0.45, 0.65), (x, 0.12, 0.25), (x, 0, 0.0)], 7), 0.06, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.22, 0.13), name="Leads")
+    p.add(M["white"], box(1.15, 0.42, 0.2, 0, 2.3, 1.5, 0.04, 1), name="Tag")
+    p.add(M["inkd"], text("DS18B20", 0.13, 0, 2.3, 1.61))
+    return p
+
+
+@builds("pt100")
+def pt100(k):
+    p = part(k)
+    p.add(M["nickel"], move(cyl(0.26, 3.2, seg=20, b=0.05), (0, 1.2, 1.0), rx=-90), name="Probe")
+    p.add(M["white"], move(cyl(0.3, 0.28, seg=18), (0, 0.95, 1.0), rx=-90), name="Insulator")
+    for name, col in (("p1", "red"), ("p2", "red")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.4, 1.0, 0.9), (x * 0.8, 0.35, 0.5), (x, 0.12, 0.22), (x, 0, 0.0)], 7), 0.06, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.22, 0.12), name="Leads")
+    p.add(M["white"], box(1.0, 0.36, 0.16, 0, 2.2, 1.3, 0.03, 1), name="Tag")
+    p.add(M["inkd"], text("PT100", 0.14, 0, 2.2, 1.385))
+    return p
+
+
+@builds("hall_linear")
+def hall_linear(k):
+    p = part(k)
+    to92(p, ("49E", "HALL"), 0)
+    return p
+
+
+@builds("anemometer")
+def anemometer(k):
+    p = part(k)
+    p.add(M["white"], box(1.45, 1.0, 0.36, 0, 1.1, 0.4, 0.06, 2), name="Base")
+    p.add(M["steel"], cyl(0.16, 2.1, 0, 1.1, 0.58, seg=16), name="Mast")
+    for name, col in (("vcc", "red"), ("gnd", "black"), ("out", "yellow")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.4, 1.15, 0.38), (x * 0.8, 0.55, 0.25), (x, 0.1, 0.16), (x, 0, 0.0)], 7), 0.06, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.2, 0.12), name="Leads")
+    ro = p.node("Anemometer_Rotor", (0, 1.1, 2.7), role="rotor")
+    p.add(M["black"], cyl(0.28, 0.55, 0, 1.1, 2.48, seg=20, b=0.04), on=ro, name="Hub")
+    for i in range(3):
+        a = math.tau * i / 3
+        x, y = 1.55 * math.cos(a), 1.1 + 1.55 * math.sin(a)
+        p.add(M["steel"], tube([(0, 1.1, 2.75), (x * 0.5, 1.1 + (y - 1.1) * 0.5, 2.75), (x, y, 2.75)], 0.05, 6, 0), on=ro, name="Arm")
+        p.add(M["black"], move(lathe([(0, 0), (0.26, 0), (0.34, 0.2), (0.3, 0.45), (0.18, 0.55), (0, 0.57)], seg=18, close=False), (x, y, 2.45), rx=90, rz=math.degrees(a)), on=ro, name="Cup")
+    return p
+
+
+@builds("windvane")
+def windvane(k):
+    p = part(k)
+    p.add(M["white"], box(1.45, 1.0, 0.36, 0, 1.1, 0.4, 0.06, 2), name="Base")
+    p.add(M["steel"], cyl(0.14, 1.9, 0, 1.1, 0.58, seg=16), name="Mast")
+    for name, col in (("vcc", "red"), ("gnd", "black"), ("out", "yellow")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.4, 1.15, 0.38), (x * 0.8, 0.55, 0.25), (x, 0.1, 0.16), (x, 0, 0.0)], 7), 0.06, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.2, 0.12), name="Leads")
+    ro = p.node("Windvane_Rotor", (0, 1.1, 2.58), role="rotor")
+    p.add(M["black"], cyl(0.3, 0.4, 0, 1.1, 2.42, seg=20, b=0.04), on=ro, name="Hub")
+    p.add(M["steel"], box(3.6, 0.12, 0.12, 0, 1.1, 2.62, 0.04, 1), on=ro, name="Arm")
+    p.add(M["red"], move(prism([(1.1, 0.15), (2.35, 0.15), (2.35, -0.15), (1.1, -0.15), (0.6, -0.42), (0.6, 0.42)], 2.48, 2.78, 0.04, 2), (0.0, 1.1, 0.0)), on=ro, name="Fin")
+    p.add(M["light"], move(prism([(-1.85, -0.28), (-0.65, -0.28), (-0.65, 0.28), (-1.85, 0.28), (-2.35, 0.0)], 2.48, 2.78, 0.04, 2), (0.0, 1.1, 0.0)), on=ro, name="Tail")
+    return p
+
+
+@builds("raingauge")
+def raingauge(k):
+    p = part(k)
+    p.add(M["black"], lathe([(0, 0.35), (1.8, 0.35), (1.95, 0.48), (1.95, 1.15), (1.75, 1.3), (0, 1.3)], 0, 2.4, 0, seg=40), name="Body")
+    p.add(M["white"], lathe([(0, 1.3), (1.75, 1.3), (1.95, 1.5), (1.95, 2.8), (1.8, 2.95), (1.55, 2.95), (1.5, 2.2), (1.2, 1.65), (0, 1.55)], 0, 2.4, 0, seg=40), name="Funnel")
+    p.add(M["slot"], lathe([(1.48, 2.96), (0, 2.96)], 0, 2.4, 0, seg=36, close=False), name="Opening")
+    p.add(M["steel"], box(2.05, 2.0, 0.16, 0, 2.4, 2.96, 0.07, 2), name="Mesh")
+    p.add(M["ink"], text("RAIN 0.2mm", 0.22, 0, 2.4, 1.98, "front"))
+    for name, col in (("vcc", "red"), ("gnd", "black"), ("out", "blue")):
+        x, y, _ = p.pins[name]
+        p.add(M[col], tube(curve([(x * 0.5, 1.1, 0.55), (x * 0.85, 0.55, 0.3), (x, 0.1, 0.18), (x, 0, 0.0)], 7), 0.065, 8, 0), name="Leads")
+        p.add(M["tin"], pin(x, 0, 0, 0.2, 0.12), name="Leads")
+    return p
 
 
 # the editor colours these lenses and draws on these screens itself, so the model has neither. In the picture they look as they do when they are on.

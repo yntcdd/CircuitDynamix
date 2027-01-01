@@ -453,10 +453,6 @@ body:has(:is(#guide, #walk):not(.hidden)):not(.guide-lost) #wire-bar { display: 
 #select-area { position: fixed; z-index: 1; pointer-events: none; border: 1.5px solid #1e88e5; background: rgba(30, 136, 229, .12); border-radius: 2px; }
 #select-area[hidden] { display: none; }
 /* GitHub link in the top bar; on narrower screens it is only in the settings menu */
-.star-link { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 5px; color: inherit; font: 600 14px/1 var(--body); text-decoration: none; white-space: nowrap; }
-@media (hover: hover) { .star-link:hover { background: var(--blue-soft); } }
-@media (max-width: 1500px) { .star-link { width: 40px; padding: 0; justify-content: center; } .star-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-@media (max-width: 1000px) { .star-link { display: none; } }
 
 /* the Animate screen: only the circuit and one row of buttons */
 body.animating > *:not(#viewport):not(#animate-bar):not(#toasts):not(script) { display: none !important; }
@@ -746,7 +742,7 @@ body.view2d #project-show { top: calc(var(--topbar-h) + 68px); }
 #btn-tutorial.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
 body.walking #copy-bar { display: none; }
 /* room for its button in the top bar: the name of the site goes first, then the button moves to the gear menu */
-@media (max-width: 1180px) { .brand-name, .star-link { display: none; } }
+@media (max-width: 1180px) { .brand-name { display: none; } }
 @media (max-width: 1015px) { #btn-tutorial { display: none; } #settings-menu #menu-tutorial:not([hidden]) { display: flex; } }
 /* on a tablet the gear itself would be pushed off the screen, so more buttons move into its menu, as on a phone */
 @media (max-width: 970px) { #btn-animate, #btn-robot, #btn-diagram, #btn-tidy, #btn-debug { display: none; } #settings-menu :is([data-press="btn-animate"], [data-press="btn-robot"], [data-press="btn-diagram"], [data-press="btn-tidy"], [data-press="btn-debug"]) { display: flex; } }
@@ -829,3 +825,26 @@ body.tutor-open #inspector { display: none; }
 p.real-life { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 #settings-menu p.real-life { grid-column: 1 / -1; margin: 0; padding: 4px 10px; }
 @media (max-width: 760px) { #real-life { max-width: calc(100% - 24px); width: auto; left: 12px; right: 12px; transform: none; flex-direction: column; align-items: stretch; gap: 10px; } }
+
+/* ---- split screen: the schematic and the bench at the same time, with a bar between them to drag */
+#split-bar { display: none; position: fixed; z-index: 3; background: var(--line, #c9ced1); }
+body.split:not(.animating) #split-bar { display: block; }
+#split-grip { position: absolute; inset: -5px 0; display: grid; place-items: center; cursor: row-resize; touch-action: none; }
+#split-grip i { width: 44px; height: 4px; border-radius: 2px; background: #6f777c; }
+#split-bar.cols #split-grip { inset: 0 -5px; cursor: col-resize; }
+#split-bar.cols #split-grip i { width: 4px; height: 44px; }
+#split-grip:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
+#split-bar.held #split-grip i, #split-grip:hover i { background: var(--blue); }
+.split-tools { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--panel); box-shadow: var(--shadow); }
+#split-bar.cols .split-tools { left: 50%; top: 12px; transform: translateX(-50%); flex-direction: column; }
+.split-tools button, body.dark .split-tools button { width: 32px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: 700 12px/1 var(--body); }
+@media (hover: hover) { .split-tools button:hover, body.dark .split-tools button:hover { background: var(--blue-soft); } }
+@media (pointer: coarse) { #split-grip { inset: -14px 0; } #split-bar.cols #split-grip { inset: 0 -14px; } .split-tools button, body.dark .split-tools button { width: 40px; height: 40px; } }
+#split-bar:not(.cols) #split-turn svg { transform: none; }
+#split-bar.cols #split-turn svg, #split-bar.cols #split-swap svg { transform: rotate(90deg); }
+@media (max-width: 760px) { #split-turn { display: none !important; } }
+#btn-split.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+@media (max-width: 1060px) { #btn-split { display: none; } }
+body.dark #split-bar { background: #3a4044; }
+body.dark #split-grip i { background: #b6bdc0; }
+body.split #empty { display: none !important; }

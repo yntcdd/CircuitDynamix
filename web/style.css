@@ -119,6 +119,8 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #e9eff6; color: var(--text);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif; user-select: none; }
 #viewport { position: fixed; inset: 0; }
+#sheet { position: fixed; inset: 0; display: none; }
+body.view2d #sheet, body.split #sheet { display: block; }
 #viewport canvas { display: block; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
 

@@ -218,7 +218,7 @@ Take limits from the datasheet and leave a little room, so a sensible circuit ne
 
 ## Every part
 
-The tables list all 300 parts in the order of the Components panel. **Pins** are the ones the editor uses, in the order explained under “Pin order”. **Size** is the finished model in millimeters, legs included: width × depth × height. What each pin does is in `web/js/pinouts.js` and on the [Parts page](https://circuitforge-3d.web.app/parts.html).
+The tables list all 400 parts in the order of the Components panel. **Pins** are the ones the editor uses, in the order explained under “Pin order”. **Size** is the finished model in millimeters, legs included: width × depth × height. What each pin does is in `web/js/pinouts.js` and on the [Parts page](https://circuitforge-3d.web.app/parts.html).
 
 Datasheet links are for the part or the main chip on the module. No link means none was checked; look one up for your exact version.
 
@@ -260,6 +260,19 @@ ATmega328P pins 1–28: RESET, PD0, PD1, PD2, PD3, PD4, VCC, GND, XTAL1, XTAL2, 
 | JST-XH 2-Pin Cable `jst2` | 2-pin JST-XH plug to socket lead | P1, P2, Q1, Q2 | 9.5 x 3.8 x 3.8 | P1 passes to Q1 and P2 to Q2 through red and black wires, metal pins at the ends |
 | Alligator Test Leads `alligator` | Two clip test leads, red and black | R1, R2, K1, K2 | 9.4 x 2.9 x 2.8 | Two flat spring clips per lead on a flexible wire, coloured boots, steel jaws |
 | Inline Fuse Holder `fuseholder` | Inline 5 x 20 mm fuse holder, 5 A fuse | P1, P2 | 8.1 x 2.3 x 3.6 | Black capsule holder, clear glass fuse with metal caps and wire element |
+| 8-Pin Male Header `header8` | 2.54 mm pin header, 1 x 8 male | 1, 2, 3, 4, 5, 6, 7, 8 | 21.3 x 2.7 x 5.0 | Black 1 x 8 pin strip, eight square gold pins |
+| 8-Pin Female Socket `header_female8` | 2.54 mm socket header, 1 x 8 female | 1, 2, 3, 4, 5, 6, 7, 8 | 21.3 x 2.7 x 3.0 | Black 1 x 8 socket strip with eight round holes and gold legs |
+| 2-Pin Screw Terminal `screwterm2` | 5.08 mm pitch 2-way PCB screw terminal block | 1, 2 | 7.2 x 4.5 x 3.8 | Blue two-way terminal block with two steel screws and clamp plates |
+| 3-Pin Screw Terminal `screwterm3` | 5.08 mm pitch 3-way PCB screw terminal block | 1, 2, 3 | 10.1 x 4.5 x 3.8 | Blue three-way terminal block with three steel screws |
+| RJ45 Ethernet Jack `rj45` | 8P8C shielded RJ45 socket with 8 breakout pins | 1, 2, 3, 4, 5, 6, 7, 8 | 20.8 x 10.7 x 5.9 | Shielded steel RJ45 jack with eight gold contacts at the front |
+| 3.5mm Audio Jack `audiojack3` | TRS stereo 3.5 mm jack breakout, 3 pins | TIP, RING, SLEEVE | 6.3 x 9.3 x 4.1 | Black body with nickel 3.5 mm barrel and three solder legs |
+| USB-A Female Breakout `usba_breakout` | USB-A socket to 4 solder pins | VBUS, D-, DP, GND | 16.3 x 10.2 x 6.2 | Blue board with steel USB-A socket, capacitors and four header pins |
+| Micro-USB Breakout `microusb_breakout` | Micro-USB B female socket to 5 solder pads | VBUS, D-, DP, ID, GND | 17.3 x 10.2 x 5.5 | Blue board with small steel Micro-USB socket and capacitors |
+| SMA Connector Breakout `sma_breakout` | Female SMA edge connector to signal and ground pins | SIG, GND | 11.7 x 12.4 x 6.9 | Blue board with threaded nickel SMA barrel and ceramic capacitors |
+| BNC Connector Breakout `bnc_breakout` | Female BNC socket to signal and ground pins | SIG, GND | 12.7 x 14.1 x 7.6 | Blue board with nickel BNC bayonet barrel and two lugs |
+| 2x5 Box Header `header2x5` | 10-pin 2x5 IDC box header, 2.54 mm | 1, 3, 5, 7, 9, 2, 4, 6, 8, 10 | 14.5 x 11.6 x 5.0 | Black 2x5 shrouded IDC box header with notch and gold pins |
+| Banana Socket Pair `banana_jack` | Red and black 4 mm binding posts | +, - | 11.1 x 5.1 x 5.0 | Black base with red and black 4 mm binding posts |
+
 
 ### Passives
 
@@ -283,6 +296,14 @@ ATmega328P pins 1–28: RESET, PD0, PD1, PD2, PD3, PD4, VCC, GND, XTAL1, XTAL2, 
 | Resistor Network 8x10k `resnet` | Eight 10 kohm resistors in a 9-pin SIP package | 1, 2, 3, 4, 5, 6, 7, 8, 9 | 23.9 x 3.2 x 4.4 | Orange body, row of legs, pin 1 dot and printed value |
 | 32.768 kHz Crystal `crystal32` | 32.768 kHz watch crystal | P1, P2 | 5.4 x 2.7 x 6.3 | Small metal can on two leads, printed frequency on top |
 | Common-Mode Choke `choke` | Common-mode choke, 2 x 10 mH, 1 A | 1, 2, 3, 4 | 11.9 x 7.0 x 7.2 | Ferrite ring with copper windings on both sides and four leads |
+| 10-Turn Trimmer 10k `trimpot_multi` | 10 kΩ multi-turn cermet trimmer potentiometer | E1, WIPER, E2 | 7.4 x 6.4 x 5.7 | Blue cermet trimmer block with brass screw and three legs |
+| 10uH Power Inductor `ind_power` | 10 µH shielded power inductor, 3 A | 1, 2 | 6.0 x 6.0 x 5.3 | Grey shielded inductor cube with black top and two leads |
+| 4x10k Isolated Network `resnet_iso` | 8-pin isolated resistor array, four 10 kΩ resistors | 1, 2, 3, 4, 5, 6, 7, 8 | 9.2 x 12.7 x 4.9 | Orange 8-pin isolated resistor network with four 10k elements |
+| Dual Gang Potentiometer `pot_dual` | 10 kΩ dual-gang rotary potentiometer, 6 pins | E1, W1, E2, E3, W2, E4 | 10.7 x 8.7 x 7.9 | Blue dual-gang pot with two sections sharing one fluted knob |
+| 50A Current Shunt `shunt_50a` | 0.001 Ω · 10 W metal-strip current shunt | 1, 2 | 8.3 x 3.2 x 3.9 | Black base with brass strip shunt and two heavy terminals |
+| 1uF Film Capacitor `capacitor_film` | 1 µF 63 V metallized film capacitor | 1, 2 | 8.1 x 2.9 x 4.4 | Red box film capacitor with printed value and two legs |
+| 275VAC MOV `mov_275` | 14 mm metal-oxide varistor, 275 V AC | 1, 2 | 6.1 x 1.2 x 6.5 | Yellow 14 mm varistor disc with printed 275V and two wire legs |
+| 1mH Axial Choke `inductor_axial` | 1 mH axial inductor, 20 mA | 1, 2 | 10.6 x 2.2 x 3.5 | Brown axial choke with four colour bands and bent leads |
 
 
 ### Diodes, LEDs and fuses
@@ -310,6 +331,13 @@ ATmega328P pins 1–28: RESET, PD0, PD1, PD2, PD3, PD4, VCC, GND, XTAL1, XTAL2, 
 | WS2812B RGB LED `ws2812` | Single addressable RGB LED on a 4-pin breakout | VCC, GND, DIN, DOUT | 13.2 x 10.1 x 5.6 | Black board, white 5050 LED package and milky lens |  |
 | Bidirectional TVS 15V `tvsbidir` | Bidirectional 15 V TVS, 600 W surge | P1, P2 | 10.5 x 2.5 x 3.2 | Black SMB body with metal end caps and printed SMBJ15CA |  |
 | RGB LED Common Anode `rgbled_ca` | 4-pin RGB LED with common anode | r, g, b, a | 7.9 x 3.8 x 6.4 | Milky lens with three visible dies and four separate legs |  |
+| RGB LED Common Cathode `rgbled_cc` | 4-pin red/green/blue LED with shared negative leg | r, G, B, K | 7.9 x 3.8 x 6.4 | Clear 4-leg RGB LED lens with three visible colour dies |  |
+| 1N4148 Signal Diode `diode_4148` | Small-signal fast diode · 100 V · 200 mA | A, K | 10.5 x 1.7 x 2.9 | Orange glass axial diode with black band and two leads |  |
+| 1N5408 Power Diode `diode_power` | 3 A 1000 V silicon rectifier diode | A, K | 11.7 x 2.9 x 4.0 | Black plastic axial power diode with silver band and heavy leads |  |
+| Unidirectional TVS 15V `tvs_unidir` | SMBJ15A · 600 W unidirectional surge diode | K, A | 10.5 x 2.5 x 3.2 | Black SMB TVS body with metal end caps and printed SMBJ15A |  |
+| Blade Fuse 10A `fuse_blade` | Standard automotive blade fuse · 10 A | 1, 2 | 8.9 x 1.6 x 5.9 | Yellow automotive blade fuse with clear window and two metal blades |  |
+| 5V ESD Protection Diode `tvs_5v` | PESD5V0S1UL · 5 V unidirectional ESD diode | 1, 2 | 8.0 x 1.4 x 2.6 | Small black axial ESD diode with metal end caps |  |
+| 4-Channel ESD Array `tvs_array` | USBLC6-4SC6 · 4-channel 5 V ESD protection array | IO1, GND, IO2, IO3, VCC, IO4 | 22.9 x 9.7 x 4.9 | Purple board with 6-pin SOT-23-6 protection array and passives |  |
 
 
 ### Sensors
@@ -403,6 +431,27 @@ Most are modules: a small printed board on a pin strip, with one recognizable se
 | TF-Luna LiDAR `tfmini` | TF-Luna single-point LiDAR | VCC, GND, TXD, RXD | 17.3 x 12.3 x 5.9 | Blue board with steel two-lens optical housing |  |
 | Load Cell 20kg `loadcell` | 20 kg bar load cell, four-wire bridge | E+, E-, A+, A- | 8.2 x 15.2 x 5.1 | Aluminium bar with mounting holes, four strain gauges and coloured wires |  |
 | LCD 16x2 3.3V `lcd1602_3v3` | 16 x 2 LCD for 3.3 V boards | VCC, GND, SDA, SCL | 21.3 x 2.3 x 14.0 | Green upright board, black bezel and screen area |  |
+| DS18B20 Waterproof Probe `ds18b20_probe` | Stainless steel DS18B20 1-Wire temperature probe · 1 m cable | VCC, GND, DATA | 5.4 x 19.2 x 4.2 | Stainless steel probe on a white tag with three coloured leads |  |
+| PT100 RTD Probe `pt100` | PT100 platinum resistance thermometer · 2-wire probe | 1, 2 | 5.4 x 11.1 x 3.8 | Stainless steel RTD probe on a white tag with two red leads |  |
+| MQ-9 CO / Gas Sensor `mq9` | Carbon monoxide and combustible gas sensor · analog + digital | VCC, GND, DO, AO | 14.7 x 12.7 x 8.4 | Blue board with steel-mesh gas sensor, trimmer and four pins |  |
+| MQ-131 Ozone Sensor `mq131` | Ozone (O3) gas sensor · analog + digital | VCC, GND, DO, AO | 14.7 x 12.7 x 8.4 | Blue board with steel-mesh ozone sensor, trimmer and four pins |  |
+| MPX5010 Pressure Sensor `mpx5010` | 0-10 kPa differential pressure sensor · 0.2-4.7 V output | VCC, GND, OUT | 16.3 x 12.5 x 6.3 | Blue board with white two-port pressure sensor and three pins |  |
+| ACS758 50A Current Sensor `acs758` | ACS758LCB-050B Hall current sensor · 50 A bidirectional | VCC, GND, OUT | 22.9 x 13.2 x 5.0 | Blue board with copper current bar, sensor chip and three pins |  |
+| INA226 Current Monitor `ina226` | INA226 36 V 16-bit I2C current/power monitor with shunt | VCC, GND, SDA, SCL, IN+, IN-, ALERT | 23.9 x 12.2 x 4.9 | Purple board with green shunt terminal, monitor chip and seven pins |  |
+| ZMPT101B AC Voltage `zmpt101b` | ZMPT101B AC voltage sensor module · 0-250 V AC | VCC, GND, OUT | 17.3 x 12.2 x 6.9 | Blue board with blue transformer, trimmer and three pins |  |
+| SCT-013 AC Current Clamp `sct013` | SCT-013-000 100 A split-core current transformer with burden board | VCC, GND, OUT | 16.3 x 11.2 x 11.4 | Blue burden board with black split-core current transformer and three pins |  |
+| PZEM-004T AC Energy Meter `pzem004t` | PZEM-004T V3 AC energy meter module · 100 A · UART | VCC, GND, TXD, RXD | 19.8 x 14.2 x 7.2 | Black board with transformer, CT coil, terminal block and four pins |  |
+| AS7341 11-Channel Spectrometer `as7341` | AS7341 11-channel visible + near-IR spectral sensor · I2C | VCC, GND, SDA, SCL, INT | 16.3 x 11.2 x 4.8 | Purple board with black optical sensor window and five pins |  |
+| PMW3901 Optical Flow `pmw3901` | PMW3901 optical flow sensor module · SPI · drone position hold | VCC, GND, CS, SCK, MOSI, MISO, INT | 21.8 x 11.2 x 5.2 | Blue board with black optical-flow camera lens and seven pins |  |
+| 8-Channel Line Array `linearray8` | 8-channel infrared line tracking sensor array · digital outputs | VCC, GND, S1, S2, S3, S4, S5, S6, S7, S8 | 32.5 x 9.7 x 5.0 | Black board with row of eight IR emitter-receiver pairs and ten pins |  |
+| 49E Linear Hall Sensor `hall_linear` | SS49E ratiometric linear Hall-effect sensor · TO-92 | VCC, GND, OUT | 5.6 x 4.4 x 11.6 | TO-92 plastic case, printed 49E and HALL |  |
+| EMG Muscle Sensor `emg` | MyoWare-compatible electromyography muscle sensor module | VCC, GND, OUT | 16.3 x 11.2 x 5.0 | Red board with three round snap electrode pads, amplifier chip and three pins |  |
+| GSR Skin Response Sensor `gsr` | Galvanic skin response sensor module · 3.3-5 V | VCC, GND, OUT | 16.3 x 12.1 x 4.9 | Blue board with two steel finger pads with gold traces and three pins |  |
+| LD2410 24GHz Radar `ld2410` | HLK-LD2410 24 GHz human presence radar module · UART | VCC, GND, TXD, RXD, OUT | 16.8 x 12.2 x 5.4 | Blue board with steel radar shield can, antenna trace and five pins |  |
+| Wind Speed Anemometer `anemometer` | 3-cup wind speed sensor · 0-60 m/s · analog output | VCC, GND, OUT | 8.2 x 8.6 x 7.8 | White base with steel mast and spinning three-cup rotor, three pins |  |
+| Wind Direction Vane `windvane` | Wind direction vane sensor · 0-360 degrees · analog output | VCC, GND, OUT | 11.9 x 4.8 x 7.2 | White base with steel mast, red fin, white tail and three pins |  |
+| Tipping Bucket Rain Gauge `raingauge` | Rain gauge with tipping bucket · 0.2 mm per tip · analog output | VCC, GND, OUT | 9.9 x 11.2 x 7.8 | White and black tipping-bucket gauge with funnel and three pins |  |
+| MLX90640 Thermal Camera `mlx90640` | MLX90640 32x24 IR thermal array · I2C | VCC, GND, SDA, SCL, INT | 16.8 x 11.7 x 4.9 | Purple board with black thermal camera window and five pins |  |
 
 
 ### Transistors
@@ -423,7 +472,14 @@ Most are modules: a small printed board on a pin strip, with one recognizable se
 | TIP127 Darlington `tip127` | PNP Darlington, 60 V, 5 A | b, c, e | 7.1 x 2.3 x 13.3 | Same case, printed TIP127 and PNP DARL 5A |  |
 | IGBT 20A 600V `igbt` | N-channel IGBT, 20 A, 600 V | g, c, e | 7.1 x 2.3 x 13.3 | TO-220 case, printed IRG4BC20U and IGBT 600V |  |
 | JFET 2N5457 `jfet` | N-channel JFET, 2N5457 | d, g, s | 5.9 x 4.6 x 10.0 | TO-92 case with flat printed face and three bent legs |  |
-| BD139 NPN Transistor `bd139` | Medium-power NPN, 80 V, 1.5 A | b, c, e | 6.0 x 2.1 x 12.0 | Smaller plastic TO-126 case with metal tab and hole |  |
+| BD139 NPN Transistor `bd139` | Medium-power NPN, 80 V, 1.5 A | e, c, b | 6.0 x 2.1 x 11.5 | Smaller plastic TO-126 case with a screw hole through the body |  |
+| TIP41 NPN Transistor `tip41` | NPN power transistor · 100 V, 6 A · TO-220 | B, C, E | 7.1 x 2.3 x 13.3 | TO-220 case with metal tab, printed TIP41C and NPN 6A |  |
+| TIP42 PNP Transistor `tip42` | PNP power transistor · 100 V, 6 A · TO-220 | B, C, E | 7.1 x 2.3 x 13.3 | TO-220 case with metal tab, printed TIP42C and PNP 6A |  |
+| BD140 PNP Transistor `bd140` | Medium-power PNP transistor · 80 V, 1.5 A · TO-126 | E, C, B | 6.0 x 2.1 x 11.5 | Plastic TO-126 case with a screw hole through the body, printed BD140 and PNP 1.5A |  |
+| IRF4905 P-MOSFET `irf4905` | P-channel power MOSFET · -55 V · -74 A · TO-220 | G, D, S | 7.1 x 2.3 x 13.3 | TO-220 case with metal tab, printed IRF4905 and P-CH 55V |  |
+| BT136 Triac `triac` | 600 V 4 A triac · TO-220 | MT1, MT2, G | 7.1 x 2.3 x 13.3 | TO-220 case with metal tab, printed BT136 and TRIAC 600V |  |
+| 2N5060 SCR `scr` | Sensitive-gate silicon controlled rectifier · TO-92 | K, G, A | 5.9 x 4.6 x 10.0 | TO-92 plastic case with flat printed face and three bent legs |  |
+| MOC3021 Opto-Triac `optotriac` | Optoisolated triac driver · DIP-6 | 1 to 6 | 6.7 x 7.8 x 4.9 | DIP-6 black case with notch, pin 1 dot and printed MOC3021 |  |
 
 
 ### Logic and analog chips
@@ -473,6 +529,22 @@ All use `dip_shapes`: a matte black case with slightly sloped sides, a notch, a 
 | OP07 Precision Op-Amp `op07` | Precision low-offset op-amp. Model: DIP-8 case, printed OP07CP | 1 to 8 | 9.2 x 7.8 x 4.9 |  |
 | DS1307 RTC `ds1307` | I2C real-time clock with backup input. Model: DIP-8 case, printed DS1307N | 1 to 8 | 9.2 x 7.8 x 4.9 |  |
 | TC4427 MOSFET Driver `tc4427` | Dual 1.5 A MOSFET gate driver. Model: DIP-8 case, printed TC4427N | 1 to 8 | 9.2 x 7.8 x 4.9 |  |
+| 74HC00 Quad NAND `hc00` | Four 2-input NAND gates · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| 74HC04 Hex Inverter `hc04` | Six independent inverters · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| 74HC08 Quad AND `hc08` | Four 2-input AND gates · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| 74HC32 Quad OR `hc32` | Four 2-input OR gates · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| 74HC86 Quad XOR `hc86` | Four 2-input XOR gates · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| 74HC151 8:1 Mux `hc151` | 8-to-1 digital multiplexer · DIP-16 | 1 to 16 | 19.4 x 7.8 x 4.9 |  |
+| 74HC574 Octal D Flip-Flop `hc574` | Octal D-type flip-flop with 3-state outputs · DIP-20 | 1 to 20 | 24.4 x 7.8 x 4.9 |  |
+| 74HC125 Quad Buffer `hc125` | Four 3-state buffers, active-low enable · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| CD40106 Schmitt Inverter `cd40106` | Hex Schmitt-trigger inverter · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| CD4093 Schmitt NAND `cd4093` | Quad 2-input Schmitt NAND · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| CD4013 Dual D Flip-Flop `cd4013` | Dual D flip-flop with set and reset · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| MCP23008 I/O Expander `mcp23008` | 8-bit I2C GPIO expander with interrupt · DIP-18 | 1 to 18 | 21.9 x 7.8 x 4.9 |  |
+| NE5532 Dual Op-Amp `ne5532` | Low-noise dual audio op-amp · DIP-8 | 1 to 8 | 9.2 x 7.8 x 4.9 |  |
+| TL074 Quad Op-Amp `tl074` | Quad JFET-input op-amp · DIP-14 | 1 to 14 | 16.8 x 7.8 x 4.9 |  |
+| L9110S Motor Driver `l9110s` | Dual H-bridge motor driver module - 800 mA per channel | VCC, GND, IA1, IB1, IA2, IB2, OA1, OB1, OA2, OB2 | 21.3 x 14.7 x 4.9 |  |
+| DRV8825 Stepper Driver `drv8825` | Bipolar stepper driver module · 2.5 A · 8.2-45 V | 16 pins, two rows | 23.9 x 12.2 x 5.7 |  |
 
 
 ### Displays
@@ -501,6 +573,11 @@ Except for the 7-segment digit and the two panel meters, displays stand upright 
 | HT16K33 14-Seg Display `ht16k33` | 4-character 14-segment display over I2C | VCC, GND, SDA, SCL | 15.7 x 12.1 x 4.9 | Black board, glossy bezel and screen area |  |
 | TM1638 8-Digit Display `tm1638` | 8-digit 7-segment display with keys | VCC, GND, STB, CLK, DIO | 27.4 x 14.0 x 5.1 | Long black board, display window and three tactile keys |  |
 | LCD 16x2 3.3V `lcd1602_3v3` | 16 x 2 character LCD made for 3.3 V | VCC, GND, SDA, SCL | 21.3 x 2.3 x 14.0 | Green upright board, black bezel and screen area |  |
+| 128x32 I2C OLED `oled128x32` | 0.91 inch 128x32 monochrome OLED module · I2C | VCC, GND, SDA, SCL | 12.2 x 2.3 x 8.9 | Blue upright board with 0.91 inch OLED glass, bezel and four pins |  |
+| 1.44in TFT ST7735 `tft144` | 1.44 inch 128x128 colour TFT module · SPI | VCC, GND, CS, RST, DC, MOSI, SCK, LED | 22.4 x 2.3 x 13.5 | Blue upright board with square 1.44 inch TFT glass, black bezel and eight pins |  |
+| 1.8in TFT ST7735 `tft18` | 1.8 inch 128x160 colour TFT module · SPI | VCC, GND, CS, RST, DC, MOSI, SCK, LED | 22.4 x 2.3 x 15.0 | Red upright board with 1.8 inch TFT glass, black bezel and eight pins |  |
+| 1602 LCD Parallel `lcd1602_par` | 16x2 character LCD · 16-pin parallel interface | VSS, VDD, V0, RS, RW, E, D0, D1, D2, D3, D4, D5, D6, D7, A, K | 45.7 x 2.3 x 15.5 | Green upright board with large blue-bezel 16x2 LCD and 16 pins |  |
+| 2-Digit 7-Segment Display `seg2` | Two-digit red seven-segment LED display, common cathode | A, B, C, D, E, f, G, DP, COM1, COM2 | 30.0 x 12.2 x 4.9 | Black board with two red seven-segment digits and ten pins |  |
 
 
 ### Switches and inputs
@@ -526,6 +603,11 @@ Except for the 7-segment digit and the two panel meters, displays stand upright 
 | Foot Switch `footswitch` | Momentary foot pedal, normally open | P1, P2 | 13.0 x 9.1 x 4.8 | Cast base, hinged steel pedal and ribbed rubber grip |
 | Key Switch `keyswitch` | 2-position key switch | P1, P2 | 5.6 x 4.9 x 4.4 | Round metal lock cylinder with slot and a black key |
 | Illuminated Pushbutton `pushbutton_illum` | Panel pushbutton with green LED ring | 1A, 1B, 2A, 2B, LEDP, LEDN | 8.0 x 8.0 x 3.3 | Metal bezel, LED ring, black plunger and six solder lugs |
+| Rocker Switch `rocker` | SPST 2-pin panel rocker switch, 10 A | 1, 2 | 6.1 x 6.4 x 3.5 | Black rectangular panel rocker with red mark and two legs |
+| Latching Pushbutton `pushbutton_latch` | Panel pushbutton with push-on/push-off latching action | 1, 2 | 5.5 x 4.8 x 3.7 | Black round latching button in a nickel bezel with red centre |
+| Microswitch `microswitch` | SPDT lever microswitch · 5 A 125 V | COM, NC, NO | 7.7 x 3.3 x 4.0 | Black switch body with steel lever, three terminals and mounting holes |
+| SPDT Slide Switch `slide_spdt` | 3-pin SPDT slide switch, 0.3 A | 1, 2, 3 | 7.4 x 3.2 x 3.5 | Black slide switch with steel cover, black knob and three legs |
+| 6-Way DIP Switch `dipswitch6` | 6-position SPST DIP switch, red, 12 pins | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | 14.2 x 7.8 x 6.4 | Red 6-position DIP switch with six white levers and 12 pins |
 
 
 ### Motors and outputs
@@ -559,6 +641,11 @@ Except for the 7-segment digit and the two panel meters, displays stand upright 
 | NEMA 17 Stepper `stepper_nema17` | Bipolar NEMA 17 stepper, 1.8 degree steps | A1, A2, B1, B2 | 10.7 x 12.8 x 17.4 | Black square motor with steel end plates, brass boss and shaft |  |
 | Peristaltic Pump `peristalticpump` | 12 V peristaltic pump, 100 ml/min | +, - | 13.8 x 11.2 x 6.1 | Motor can, round clear pump head with three rollers and tube loop |  |
 | Alarm Siren 12V `siren` | 12 V electronic alarm siren, 110 dB | +, - | 8.7 x 10.0 x 8.7 | Red round horn with black grille and base |  |
+| High-Torque Servo `servo_large` | 20 kg·cm metal-gear servo · 4.8-6.8 V | GND, SIG, VCC | 20.8 x 19.9 x 22.8 | Large blue servo case with gearbox, metal horn and three leads |  |
+| Centrifugal Blower `blower` | 12 V 75 mm centrifugal blower fan | +, - | 12.6 x 8.3 x 10.0 | Grey centrifugal volute with side outlet, spinning rotor and two leads |  |
+| 12V Electromagnet `electromagnet` | Small 12 V lifting electromagnet · 5 W | +, - | 9.2 x 9.9 x 6.2 | 12 V coil cylinder with copper windings, steel pole and two leads |  |
+| Peltier Cooler `peltier` | TEC1-12706 thermoelectric cooler · 12 V 6 A | +, - | 7.4 x 9.4 x 6.0 | Two white ceramic plates with blue pellets between and red and black leads |  |
+| Cabinet Lock Solenoid `lock_solenoid` | 12 V solenoid cabinet lock · 0.8 A | +, - | 7.4 x 10.0 x 6.8 | Black lock body with steel bolt, coil and two leads |  |
 
 
 ### Power
@@ -594,6 +681,15 @@ The Breadboard Power Supply is listed here too; it is described under Breadboard
 | 12V SLA Battery `sla12` | Sealed lead-acid battery, 12 V 7 Ah | -, + | 14.2 x 11.8 x 8.5 | Grey-black box with light label and two brass terminals |  |
 | 12V Wall Adapter `wall12v` | 12 V 2 A DC wall adapter | -, + | 11.9 x 15.6 x 6.2 | Black brick with white label, two mains prongs and cable to barrel plug |  |
 | Buck-Boost Converter `buckboost` | XL6009 adjustable buck-boost converter | IN+, IN-, OUT-, OUT+ | 21.8 x 12.5 x 6.8 | Purple board, two capacitors, toroidal inductor, trimmer and terminal pins |  |
+| 7905 -5V Regulator `lm7905` | -5 V 1 A linear voltage regulator · TO-220 | GND, IN, OUT | 7.1 x 2.3 x 13.3 | TO-220 case, printed L7905CV and -5V 1A |  |
+| 7912 -12V Regulator `lm7912` | -12 V 1 A linear voltage regulator · TO-220 | GND, IN, OUT | 7.1 x 2.3 x 13.3 | TO-220 case, printed L7912CV and -12V 1A |  |
+| LM337 Negative Adj Reg `lm337` | Adjustable negative 1.5 A regulator · TO-220 | ADJ, IN, OUT | 7.1 x 2.3 x 13.3 | TO-220 case, printed LM337T and NEG ADJ |  |
+| 12V Solar Panel `solar12` | 10 W 12 V solar panel · 18 V open circuit | -, + | 13.2 x 11.4 x 7.9 | Tilted solar panel with six dark-blue cells, frame and two leads |  |
+| USB-C PD Trigger `usbpd` | USB-C PD voltage trigger module · 5/9/12/15/20 V | +, - | 15.7 x 10.7 x 5.6 | Blue USB-C PD trigger board with steel USB-C socket and two pins |  |
+| 5V 3A UBEC `ubec5v` | 5 V 3 A switch-mode BEC / buck regulator module | IN+, IN-, OUT+, OUT- | 18.8 x 11.7 x 6.7 | Blue board with copper toroid, regulator chip, capacitors and four pins |  |
+| LiFePO4 3.2V 6Ah `lifepo4` | 3.2 V 6000 mAh lithium iron phosphate cell | -, + | 8.4 x 13.0 x 6.5 | Blue prismatic LiFePO4 cell with white label and two leads |  |
+| 4xAA NiMH 4.8V `nimh_pack` | 4.8 V 2000 mAh rechargeable NiMH battery pack | -, + | 10.7 x 14.4 x 5.6 | Black shrink pack with four green NiMH cells and two leads |  |
+| USB Power Bank 5V `powerbank` | 5 V 10000 mAh USB power bank with USB-A and USB-C | -, + | 11.2 x 9.8 x 4.1 | Dark blue power bank with USB sockets, LED row and two leads |  |
 
 
 ### Communication and storage
@@ -620,6 +716,11 @@ All are modules: start with `module(key)`.
 | SX1278 LoRa 433MHz `lora` | SX1278 LoRa 433 MHz transceiver | VCC, GND, NSS, SCK, MOSI, MISO, DIO0, RST | 20.3 x 12.2 x 5.2 | Blue board with shield can, crystal and U.FL socket |  |
 | R307 Fingerprint Sensor `fingerprint` | R307 optical fingerprint sensor | VCC, GND, TXD, RXD | 15.7 x 16.8 x 6.1 | Black board with round fingerprint window, bezel and red LED |  |
 | W25Q64 SPI Flash `flash` | W25Q64 8 MB SPI flash module | VCC, GND, CS, CLK, MOSI, MISO, WP, HOLD | 20.3 x 11.7 x 4.9 | Purple board with SOIC flash chip and 8 pins |  |
+| HC-12 433MHz Serial `hc12` | HC-12 long-range 433 MHz serial module · 100 mW | VCC, GND, TXD, RXD | 16.8 x 10.7 x 8.4 | Green board with shielded radio module, spring antenna and four pins |  |
+| FRAM 256Kbit I2C `fram` | MB85RC256V 256 Kbit ferroelectric RAM module | VCC, GND, SDA, SCL, WP | 17.3 x 11.2 x 4.9 | Purple board with SOIC memory chip, passives and five pins |  |
+| SIM7600 4G LTE Module `sim7600` | SIM7600E 4G LTE/GNSS module · UART · 5 V logic | VCC, GND, TXD, RXD, PWR, RI | 18.8 x 14.2 x 9.4 | Red board with SIM holder, shielded module, SMA socket and six pins |  |
+| E32 LoRa UART 433MHz `e32` | EBYTE E32 433 MHz UART transceiver module · 1 W | VCC, GND, TXD, RXD, M0, M1, AUX | 21.8 x 12.2 x 5.6 | Blue board with shielded transceiver can, SMA socket and seven pins |  |
+| PCF8523 RTC Module `rtc_pcf8523` | PCF8523 I2C real-time clock with backup battery | VCC, GND, SDA, SCL, INT | 16.8 x 11.8 x 5.2 | Purple board with CR1220 coin cell, RTC chip and five pins |  |
 
 
 ## Checklist before a part is done

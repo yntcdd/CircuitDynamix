@@ -90,7 +90,7 @@ function sevenText(g, text, x, y, w, h, gap, on, off) {
   const add = (a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
   g.lineCap = 'round'; g.lineWidth = t;
   [...text].forEach((ch, i) => {
-    const xx = x + i * (w + gap), lit = SEG7[ch] ?? '';
+    const xx = x + i * (w + gap), lit = typeof text === 'string' ? SEG7[ch] ?? '' : ch;      // the characters, or a list of the segments that are lit in each digit
     const segs = {
       a: [xx + l, y + t / 2, xx + w - l, y + t / 2], b: [xx + w - t / 2, y + l, xx + w - t / 2, y + m - l * .45],
       c: [xx + w - t / 2, y + m + l * .45, xx + w - t / 2, y + h - l], d: [xx + l, y + h - t / 2, xx + w - l, y + h - t / 2],
@@ -187,7 +187,110 @@ function jfetChannel(vgs, vds) {
   return { g, push: way * (i - g * v) };
 }
 
+
+// ---------------------------------------------------------------- 400-part catalogue helpers
+Object.assign(SEG7, {
+  A: 'abcefg', b: 'cdefg', C: 'adef', d: 'bcdeg', E: 'adefg', F: 'aefg', H: 'bcefg', L: 'def',
+  n: 'ceg', o: 'cdeg', P: 'abefg', r: 'eg', t: 'defg', U: 'bcdef', y: 'bcdfg',
+});
+
+const conn100 = (rows, text, meter) => ({
+  props: {}, base: () => [], needs: [],
+  read: () => ({ voltage: 0, current: 0 }),
+  panel: (p, r, u) => rows.map(([k, v]) => u.row(k, v)).join('') + note(text),
+  meter: () => [meter],
+});
+
+const diode100 = ({ vf, rs, maxA, maxV, label, text }) => ({
+  props: {}, needs: [['anode'], ['cathode']], base: () => [['', 'anode', 'cathode', rs, vf, true]],
+  read: (p, r, m) => { r.voltage = m.d('anode', 'cathode'); r.current = m.i(''); r.on = r.current > 1e-5 && !p.burnt; },
+  panel: (p, r, u) => u.row('State', r.on ? 'Conducting' : 'Blocking') + u.row('Forward voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0)))
+    + u.row('Ratings', label) + note(text),
+  meter: (p, r, u) => (r.on ? [`ON · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['blocking']),
+  burn: m => over('amps', Math.abs(m.I('p')), maxA) ?? over('volts', Math.max(0, m.V('cathode') - m.V('anode')), maxV),
+});
+
+const tvs100 = ({ vbr, hi, lo, maxA, label, text }) => ({
+  props: {}, needs: [[hi], [lo]],
+  base: () => [['fwd', lo, hi, 0.08, 0.7, true], ['clamp', hi, lo, 0.4, vbr, true]],
+  read: (p, r, m) => {
+    r.voltage = m.d(hi, lo); r.current = Math.abs(m.i('clamp')); r.clamping = m.i('clamp') > 1e-4; r.on = r.clamping;
+  },
+  panel: (p, r, u) => u.row('State', r.clamping ? 'Clamping the surge' : 'Stand-off (open)') + u.row('Voltage', u.V(r.voltage)) + u.row('Clamp current', u.I(r.current ?? 0))
+    + u.row('Breakdown', `${vbr} V`) + u.row('Part', label) + note(text),
+  meter: (p, r, u) => (r.clamping ? [`clamp ${u.V(r.voltage ?? 0)}`, 'on'] : [`standoff · ${label}`, undefined]),
+  burn: m => over('amps', Math.abs(m.I('z', '_clamp')), maxA),
+});
+
+/** `schmitt`: an input switches at 60 % of the supply on its way up and at 40 % on its way down, instead of halfway both ways */
+/** the old list when the new one says the same, so that the solver sees that nothing changed */
+const same100 = (was, now) => (JSON.stringify(was) === JSON.stringify(now) ? was : now);
+const gateChip100 = ({ vp, vn, gates, fn, text, title = 'Gate', max = 7, schmitt = false }) => ({
+  ...powered(vp, vn, max), props: {}, needs: [[vp], [vn]], state0: () => ({ on: false, vcc: 5, out: gates.map(() => false), ins: gates.map(() => []) }),
+  base: () => [['p', vp, vn, 20000, 0]],
+  live: (p, s) => (s.on ? gates.map((g, i) => [`o${i}`, g.out, vn, 200, s.out[i] ? s.vcc : 0.05]) : []),
+  next: (p, s, m) => {
+    const v = m.d(vp, vn), on = v > 2;
+    if (!on) return s.on ? { on: false, vcc: 5, out: gates.map(() => false), ins: gates.map(() => []) } : s;
+    const ins = gates.map((g, i) => g.ins.map((pin, k) => m.d(pin, vn) > v * (!schmitt ? 0.5 : s.ins[i][k] ? 0.4 : 0.6)));
+    return { on, vcc: v, ins: same100(s.ins, ins), out: same100(s.out, ins.map(x => !!fn(x))) };
+  },
+  read: (p, r, m) => {
+    r.powered = p.state.on; r.voltage = m.d(vp, vn); r.out = p.state.out.slice();
+    r.outV = gates.map(g => m.d(g.out, vn));
+  },
+  panel: (p, r, u) => u.supply(r) + (r.powered ? gates.map((g, i) => u.row(`${title} ${i + 1}`, `${r.out[i] ? 'HIGH' : 'LOW'} · ${u.V((r.outV ?? [])[i] ?? 0)}`)).join('') : '')
+    + note(text),
+  meter: (p, r) => (!r.powered ? noPower : [r.out.map(v => (v ? '1' : '0')).join(' '), r.out.some(Boolean) ? 'on' : undefined]),
+});
+
+/** Q7 first, as a binary number is written */
+const bits100 = q => (q ?? []).map(v => (v ? '1' : '0')).reverse().join('');
+
+const quadOpamp14 = text => ({
+  ...powered('4', '11', 36), props: {}, needs: [['4'], ['11']], state0: () => ({ on: false, out1: 0, out2: 0, out3: 0, out4: 0 }),
+  base: () => [['p', '4', '11', 5000, 0]],
+  live: (p, s) => (s.on ? [['o1', '1', '11', 50, s.out1], ['o2', '7', '11', 50, s.out2], ['o3', '8', '11', 50, s.out3], ['o4', '14', '11', 50, s.out4]] : []),
+  next: (p, s, m) => {
+    const v = m.d('4', '11'), on = v > 3;
+    if (!on) return { on: false, out1: 0, out2: 0, out3: 0, out4: 0 };
+    return { on, ...opamp(s, 1, m.d('3', '2'), v), ...opamp(s, 2, m.d('5', '6'), v), ...opamp(s, 3, m.d('10', '9'), v), ...opamp(s, 4, m.d('12', '13'), v) };
+  },
+  read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.d('4', '11'); r.out = ['1', '7', '8', '14'].map(pin => m.d(pin, '11')); },
+  panel: (p, r, u) => u.supply(r) + [1, 2, 3, 4].map(i => u.row(`Amp ${i} output`, u.V((r.out ?? [])[i - 1] ?? 0))).join('') + note(text),
+  meter: (p, r, u) => (r.powered ? [`out1 ${u.V(r.out?.[0] ?? 0)}`, 'on'] : noPower),
+});
+
+/** what a regulator takes from its input: it follows the current its output gives, in steps small enough to settle */
+const drawn100 = (s, want) => { const d = s.on ? s.draw + (want - s.draw) * 0.7 : want; return Math.abs(d - s.draw) < 2e-4 ? s.draw : d; };
+const negReg100 = ({ volts, drop, maxv, text }) => ({
+  props: {}, needs: [['in'], ['gnd'], ['out']], state0: () => ({ on: false, draw: 0 }),
+  live: (p, s) => (s.on ? [['', 'out', 'gnd', 0.08, -volts], ['in', 'gnd', 'in', 1e5, 0, false, Math.max(0.001, s.draw)]] : [['pass', 'out', 'in', 0.4, 0.7, true]]),
+  next: (p, s, m) => (m.d('in', 'gnd') < -(volts + drop) ? { on: true, draw: drawn100(s, clamp(Math.abs(m.i('')), 0, 2)) } : { on: false, draw: 0 }),
+  read: (p, r, m) => {
+    r.vin = m.d('in', 'gnd'); r.voltage = m.d('out', 'gnd'); r.regulated = p.state.on;
+    r.current = p.state.on ? Math.abs(m.i('')) : Math.abs(m.i('pass')); r.input = p.state.on ? Math.max(0.001, p.state.draw) : r.current;
+  },
+  panel: (p, r, u) => u.row('Input', u.V(r.vin)) + u.row('Output', u.V(r.voltage)) + u.row('State', r.regulated ? `Regulated at -${volts} V` : 'Dropout (input not negative enough)')
+    + u.row('Load current', u.I(r.current ?? 0)) + u.row('Input current', u.I(r.input ?? 0)) + note(text),
+  meter: (p, r, u) => (r.regulated ? [`-${volts} V · ${u.I(r.current ?? 0)}`, 'on'] : [`dropout ${u.V(r.vin ?? 0)}`, 'bad']),
+  burn: m => back(m.V('gnd') - m.V('in')) ?? over('volts', m.V('gnd') - m.V('in'), maxv) ?? over('amps', Math.abs(m.I('p')), 1.0),
+});
+
+const LEGS2 = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
+/** the character that a digit with these segments lit looks like */
+const digit2 = lit => { const k = lit.filter(s => s !== 'dp').join(''); return (Object.keys(SEG7).find(c => SEG7[c] === k) ?? '?') + (lit.includes('dp') ? '.' : ''); };
+/** microsteps per step of a DRV8825, by MS1 + 2 × MS2 + 4 × MS3 */
+const STEPS8825 = [1, 2, 4, 8, 16, 32, 32, 32];
+
+const screen100 = ({ props, draw, meter: text, panel, min = 2.7, max = 6, ohms = 5000 }) => ({
+  ...screenBase({ props, min, max, ohms }), draw,
+  meter: (p, r) => (!r?.powered ? ['off'] : [{ oled128x32: '128x32 OLED', tft144: '1.44 TFT', tft18: '1.8 TFT', lcd1602_par: 'LCD 1602' }[p.type] ?? 'display', 'on']),
+  panel: panel ?? ((p, r, u) => textPanel(p, r, u, 'Text to show', text)),
+});
+
 export const MORE = {
+
   // ---------------------------------------------------------------- power
   coincell: cell(3, 15, 0.12, 'A CR2032 gives <b>3 V</b> but only a little current. It is enough for one LED, a clock or a small sensor.'),
   lipo: cell(3.7, 0.1, 10, 'A rechargeable <b>3.7 V</b> cell that can push out a lot of current. A real one needs a charger board and must never be shorted.'),
@@ -1924,6 +2027,959 @@ export const MORE = {
     meter: (p, r) => [`${(r.weight ?? 0).toFixed(1)} kg · ${(r.voltage ?? 0).toFixed(1)} mV`],
   },
 
+
+  // ================================================================ 400-part catalogue: connectors
+  header8: conn100([['Contacts', '8 independent pins'], ['Pin 1', 'At the marked end']], 'A row of eight 2.54 mm male pins. Each pin is its own connection point, so wire any of them to the board or to a mating socket.', '8-pin header'),
+  header_female8: conn100([['Sockets', '8 independent contacts'], ['Pin 1', 'At the marked end']], 'A row of eight 2.54 mm female sockets. Each socket is independent; a male header plugged into it makes a removable connection.', '8-pin socket'),
+  screwterm2: conn100([['Terminals', '2 independent screws'], ['Pitch', '5.08 mm']], 'A two-way PCB screw terminal. Loosen each screw, insert a stripped wire and tighten it. The two terminals are separate unless your board joins them.', '2-way terminal'),
+  screwterm3: conn100([['Terminals', '3 independent screws'], ['Pitch', '5.08 mm']], 'A three-way PCB screw terminal. Each screw clamps one stripped wire and is electrically separate from the others.', '3-way terminal'),
+  rj45: conn100([['Contacts', '8 pins, pin 1 on the left'], ['Use', 'Ethernet or breakout wiring']], 'An 8P8C RJ45 jack with its eight contacts brought out to pins. Use it with an Ethernet PHY or magnetics module to communicate.', 'RJ45 8P8C'),
+  audiojack3: conn100([['Tip', 'Left audio channel'], ['Ring', 'Right audio channel'], ['Sleeve', 'Ground']], 'A 3.5 mm stereo TRS jack breakout. Tip is the left channel, ring the right and sleeve is ground.', 'TRS jack'),
+  usba_breakout: conn100([['VBUS', '+5 V from the USB socket'], ['D- / D+', 'USB data lines'], ['GND', 'Ground']], 'A USB-A socket broken out to four solder pins. Most projects only need VBUS and GND; data needs a USB-capable microcontroller.', 'USB-A breakout'),
+  microusb_breakout: conn100([['VBUS', '+5 V from the socket'], ['D- / D+', 'USB data lines'], ['ID', 'OTG mode selection'], ['GND', 'Ground']], 'A Micro-USB B socket broken out to five pads. VBUS and GND give 5 V; D+/D- are 3.3 V USB data signals.', 'Micro-USB breakout'),
+  sma_breakout: conn100([['SIG', 'Centre pin'], ['GND', 'Outer shield']], 'A female SMA edge connector on a small breakout board. Keep the signal lead short in radio-frequency circuits.', 'SMA breakout'),
+  bnc_breakout: conn100([['SIG', 'Centre pin'], ['GND', 'Outer shield']], 'A female BNC socket on a breakout board. Twist a BNC plug until it locks; the centre pin carries the signal and the shell is ground.', 'BNC breakout'),
+  header2x5: conn100([['Pins', '10 independent pins in two rows'], ['Pin 1', 'At the notch']], 'A 10-pin 2x5 IDC box header. Odd pins run along one row and even pins along the other; pin 1 is at the notch.', '2x5 box header'),
+  banana_jack: conn100([['Red', 'Positive terminal'], ['Black', 'Negative / ground terminal']], 'A pair of 4 mm banana sockets on a small base. Wire them to your circuit so a multimeter or bench supply can plug in.', 'banana pair'),
+
+  // ================================================================ 400-part catalogue: passives
+  trimpot_multi: {
+    props: { ohms: 10000, setting: 50 }, needs: [['e1'], ['e2'], ['wiper']],
+    base: p => {
+      const t = clamp(num(p.props.setting, 50), 0, 100) / 100, ohms = num(p.props.ohms, 10000), r1 = Math.max(1, ohms * t), r2 = Math.max(1, ohms * (1 - t));
+      return [['a', 'e1', 'wiper', r1, 0], ['b', 'wiper', 'e2', r2, 0]];
+    },
+    read: (p, r, m) => { r.voltage = m.d('e1', 'e2'); r.wiper = m.d('wiper', 'e2'); r.position = clamp(num(p.props.setting, 50), 0, 100); },
+    panel: (p, r, u) => u.slider('setting', 'Screw position', ' %', 0, 100, Math.round(clamp(num(p.props.setting, 50), 0, 100))) + u.row('End to end', u.R(num(p.props.ohms, 10000))) + u.row('Wiper from E2', u.V(r.wiper)) + note('A 10-turn 10 kΩ cermet trimmer. The total resistance from E1 to E2 is 10 kΩ; the wiper divides it just like a normal potentiometer. The screw needs many turns for a full sweep, so fine adjustments are easy.'),
+    meter: (p, r, u) => [`${Math.round(r.position ?? 0)}% · ${u.V(r.wiper ?? 0)}`],
+  },
+  ind_power: {
+    props: {}, needs: [['p1'], ['p2']], base: () => [['', 'p1', 'p2', 0.05, 0]],
+    read: (p, r, m) => { r.voltage = m.d('p1', 'p2'); r.current = m.i(''); },
+    panel: (p, r, u) => u.row('Inductance', '10 µH') + u.row('DC resistance', '0.05 Ω') + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0))) + note('A shielded 10 µH power inductor for switching converters. At DC it behaves like a 0.05 Ω resistor; its 3 A rating is the current it can carry before the core saturates.'),
+    meter: (p, r, u) => [`10 µH · ${u.I(Math.abs(r.current ?? 0))}`, Math.abs(r.current ?? 0) > 0.2 ? 'on' : undefined],
+    burn: m => over('amps', Math.abs(m.I('p')), 3.2) ?? over('watts', Math.abs(m.I('p') * (m.V('p1') - m.V('p2'))), 2),
+  },
+  resnet_iso: {
+    props: {}, needs: [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8']],
+    base: () => [['r1', '1', '2', 10000, 0], ['r2', '3', '4', 10000, 0], ['r3', '5', '6', 10000, 0], ['r4', '7', '8', 10000, 0]],
+    read: (p, r, m) => { r.voltage = m.d('1', '2'); r.current = m.i('r1'); },
+    panel: (p, r, u) => u.row('Resistor 1', 'pins 1-2 · 10 kΩ',) + u.row('Resistor 2', 'pins 3-4 · 10 kΩ') + u.row('Resistor 3', 'pins 5-6 · 10 kΩ') + u.row('Resistor 4', 'pins 7-8 · 10 kΩ') + u.row('Current in R1', u.I(Math.abs(r.current ?? 0))) + note('An 8-pin isolated resistor network in a single-row (SIP) package, with four separate 10 kΩ resistors: 1-2, 3-4, 5-6 and 7-8. None of the pins are joined together inside.'),
+    meter: () => ['4x 10kΩ'],
+  },
+  pot_dual: {
+    props: { ohms: 10000, setting: 50 }, needs: [['e1'], ['e2'], ['w1'], ['e3'], ['e4'], ['w2']],
+    base: p => {
+      const t = clamp(num(p.props.setting, 50), 0, 100) / 100, ohms = num(p.props.ohms, 10000), r1 = Math.max(1, ohms * t), r2 = Math.max(1, ohms * (1 - t));
+      return [['a', 'e1', 'w1', r1, 0], ['b', 'w1', 'e2', r2, 0], ['c', 'e3', 'w2', r1, 0], ['d', 'w2', 'e4', r2, 0]];
+    },
+    read: (p, r, m) => {
+      r.voltage = m.d('e1', 'e2'); r.wiper = m.d('w1', 'e2'); r.w1 = r.wiper;
+      r.w2 = m.d('w2', 'e4'); r.position = clamp(num(p.props.setting, 50), 0, 100);
+    },
+    panel: (p, r, u) => u.slider('setting', 'Both wipers', ' %', 0, 100, Math.round(clamp(num(p.props.setting, 50), 0, 100)))
+      + u.row('Gang 1 wiper (from E2)', u.V(r.w1)) + u.row('Gang 2 wiper (from E4)', u.V(r.w2)) + u.row('End to end', u.R(num(p.props.ohms, 10000))) + note('Two 10 kΩ potentiometers on one shaft. They are electrically separate but turn together: connect the first as E1/W1/E2 and the second as E3/W2/E4, for example for a stereo volume or balance control.'),
+    meter: (p, r, u) => [`${Math.round(r.position ?? 0)}% · ${u.V(r.w1 ?? 0)} / ${u.V(r.w2 ?? 0)}`],
+  },
+  shunt_50a: {
+    props: {}, needs: [['p1'], ['p2']], base: () => [['', 'p1', 'p2', 0.001, 0]],
+    read: (p, r, m) => { r.voltage = m.d('p1', 'p2'); r.current = m.i(''); r.power = Math.abs(r.current * r.voltage); },
+    panel: (p, r, u) => u.row('Resistance', '0.001 Ω') + u.row('Current', u.I(Math.abs(r.current ?? 0))) + u.row('Voltage drop', u.V(Math.abs(r.voltage ?? 0))) + u.row('Heat', `${(r.power ?? 0).toFixed(2)} W`)
+      + note('A 0.001 Ω metal-strip current shunt rated about 10 W. Put it in series with the current to measure; at 50 A it drops 50 mV. Connect a millivolt meter or current-sense amplifier across its two large terminals.'),
+    meter: (p, r, u) => [`${u.I(Math.abs(r.current ?? 0))} · ${u.V(Math.abs(r.voltage ?? 0))}`, Math.abs(r.current ?? 0) > 1 ? 'on' : undefined],
+    burn: m => over('watts', Math.abs(m.I('p') * (m.V('p1') - m.V('p2'))), 10),
+  },
+  capacitor_film: {
+    props: {}, needs: [['p1'], ['p2']], base: () => [['', 'p1', 'p2', 1e9, 0]],
+    read: (p, r, m) => { r.voltage = m.d('p1', 'p2'); },
+    panel: (p, r, u) => u.row('Value', '1 µF') + u.row('Voltage rating', '63 V DC') + u.row('Voltage across', u.V(r.voltage)) + note('A 1 µF metallized film capacitor. It blocks steady DC and passes changing signals. In this editor it behaves as an open circuit at DC; in a real circuit it couples audio and filters power rails.'),
+    meter: (p, r, u) => [`1 µF · ${u.V(r.voltage ?? 0)}`],
+    burn: m => over('volts', Math.abs((m.V('p1') - m.V('p2'))), 63),
+  },
+  mov_275: {
+    props: {}, needs: [['p1'], ['p2']], base: () => [['', 'p1', 'p2', 1e9, 0]],
+    read: (p, r, m) => { r.voltage = m.d('p1', 'p2'); },
+    panel: (p, r, u) => u.row('State', 'Open at normal voltages') + u.row('AC rating', '275 V RMS') + u.row('Voltage across', u.V(r.voltage)) + note('A 14 mm metal-oxide varistor for 275 V AC. At normal low voltages it is an open circuit; in a real mains circuit it conducts hard during a surge to protect the equipment after the fuse. It does not protect a mains circuit in this editor.'),
+    meter: (p, r, u) => [`275 V AC · ${u.V(r.voltage ?? 0)}`],
+  },
+  inductor_axial: {
+    props: {}, needs: [['p1'], ['p2']], base: () => [['', 'p1', 'p2', 8, 0]],
+    read: (p, r, m) => { r.voltage = m.d('p1', 'p2'); r.current = m.i(''); },
+    panel: (p, r, u) => u.row('Inductance', '1 mH') + u.row('DC resistance', '8 Ω') + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0))) + note('A 1 mH axial choke rated 20 mA. At DC it has about 8 Ω of series resistance; for radio frequencies it blocks current and passes only slow changes.'),
+    meter: (p, r, u) => [`1 mH · ${u.I(Math.abs(r.current ?? 0))}`, Math.abs(r.current ?? 0) > 0.005 ? 'on' : undefined],
+    burn: m => over('amps', Math.abs(m.I('p')), 0.05),
+  },
+
+  // ================================================================ 400-part catalogue: diodes, LEDs and fuses
+  rgbled_cc: {
+    shows: true, props: {}, needs: [['r'], ['g'], ['b'], ['k']],
+    base: (p, u) => [['r', 'r', 'k', u.ledOhms, u.ledVolts('red'), true], ['g', 'g', 'k', u.ledOhms, u.ledVolts('green'), true], ['b', 'b', 'k', u.ledOhms, u.ledVolts('blue'), true]],
+    read: (p, r, m) => {
+      r.redOn = m.on('r') && !p.burnt; r.greenOn = m.on('g') && !p.burnt; r.blueOn = m.on('b') && !p.burnt;
+      r.redI = Math.max(0, m.i('r')); r.greenI = Math.max(0, m.i('g')); r.blueI = Math.max(0, m.i('b'));
+      r.current = r.redI + r.greenI + r.blueI; r.on = r.redOn || r.greenOn || r.blueOn;
+    },
+    panel: (p, r, u) => u.row('Red', `${u.I(r.redI ?? 0)}${r.redOn ? '' : ' · off'}`) + u.row('Green', `${u.I(r.greenI ?? 0)}${r.greenOn ? '' : ' · off'}`) + u.row('Blue', `${u.I(r.blueI ?? 0)}${r.blueOn ? '' : ' · off'}`)
+      + note('A common-cathode RGB LED. The long K leg goes to GND; feed R, G and B through their own resistors from board pins. High on a pin lights that colour.'),
+    meter: p => { const r = p.reading ?? {}; const lit = [r.redOn && 'R', r.greenOn && 'G', r.blueOn && 'B'].filter(Boolean).join('+'); return [lit || 'off', lit ? 'on' : undefined]; },
+    burn: m => over('amps', Math.max(Math.abs(m.I('z', '_r')), Math.abs(m.I('z', '_g')), Math.abs(m.I('z', '_b'))), 0.05),
+    pose(p, k, r) {
+      const q = c => r?.[c + 'On'] ? Math.min(1, (r[c + 'I'] ?? 0) / 0.012) : 0, rr = q('red'), gg = q('green'), bb = q('blue');
+      for (const m of p.lensMats) { const a = Math.max(rr, gg, bb); m.color.setRGB(0.55 + 0.35 * rr, 0.55 + 0.35 * gg, 0.55 + 0.35 * bb); m.emissive.setRGB(rr, gg, bb); m.emissiveIntensity = a > 0.01 ? 1.8 : 0; }
+    },
+  },
+  diode_4148: diode100({ vf: 0.7, rs: 0.08, maxA: 0.2, maxV: 100, label: '1N4148 · 200 mA · 100 V', text: 'A small-signal fast switching diode. Current flows from anode to cathode and it drops about 0.7 V; put the banded cathode towards the negative side.' }),
+  diode_power: diode100({ vf: 0.85, rs: 0.03, maxA: 3, maxV: 1000, label: '1N5408 · 3 A · 1000 V', text: 'A 3 A 1000 V silicon rectifier diode. It drops about 0.85 V when conducting; keep the leads short in high-current paths.' }),
+  tvs_unidir: tvs100({ vbr: 17, hi: 'cathode', lo: 'anode', maxA: 8, label: 'SMBJ15A', text: 'A 15 V unidirectional transient-voltage suppressor. Cathode goes to the positive line and anode to ground. Up to 15 V it is open; above about 17 V it breaks down, conducts hard and clamps the line.' }),
+  fuse_blade: {
+    props: {}, needs: [['p1'], ['p2']], base: () => [['', 'p1', 'p2', 0.004, 0]],
+    read: (p, r, m) => { r.voltage = m.d('p1', 'p2'); r.current = m.i(''); },
+    panel: (p, r, u) => u.row('Fuse', '10 A automotive blade') + u.row('Current', u.I(Math.abs(r.current ?? 0))) + u.row('Voltage drop', u.V(Math.abs(r.voltage ?? 0))) + note('A standard 10 A automotive blade fuse. Plug it into a blade fuse holder in series with the positive lead; above 10 A its element melts and opens the circuit.'),
+    meter: (p, r, u) => (p.burnt ? ['blown', 'bad'] : [`10 A · ${u.I(Math.abs(r.current ?? 0))}`, Math.abs(r.current ?? 0) > 5 ? 'on' : undefined]),
+    burn: m => over('amps', Math.abs(m.I('p')), 10),
+  },
+  tvs_5v: tvs100({ vbr: 6.8, hi: 'p1', lo: 'p2', maxA: 3, label: 'PESD5V0S1UL', text: 'A 5 V unidirectional ESD protection diode. Pin 1 is the cathode, at the marked end: wire it to the protected line, and pin 2 to ground. Up to 5 V it is open; above about 6.8 V it breaks down and clamps the line.' }),
+  tvs_array: {
+    props: {}, needs: [['gnd'], ['vcc']],
+    base: () => ['io1', 'io2', 'io3', 'io4'].flatMap((io, k) => [
+      [`lo${k}`, 'gnd', io, 0.5, 0.8, true], [`hi${k}`, io, 'vcc', 0.5, 0.8, true],
+    ]).concat([['z', 'vcc', 'gnd', 0.5, 6.2, true]]),
+    read: (p, r, m) => {
+      r.io = ['io1', 'io2', 'io3', 'io4'].map(io => m.d(io, 'gnd'));
+      r.clamp = ['io1', 'io2', 'io3', 'io4'].reduce((sum, io, k) => sum + Math.abs(m.i(`lo${k}`)) + Math.abs(m.i(`hi${k}`)), Math.abs(m.i('z')));
+    },
+    panel: (p, r, u) => u.row('Protected lines', 'IO1 · IO2 · IO3 · IO4') + u.row('IO1', u.V((r.io ?? [])[0] ?? 0)) + u.row('IO2', u.V((r.io ?? [])[1] ?? 0)) + u.row('IO3', u.V((r.io ?? [])[2] ?? 0)) + u.row('IO4', u.V((r.io ?? [])[3] ?? 0))
+      + u.row('Clamp current', u.I(r.clamp ?? 0)) + note('A four-channel 5 V ESD protection array. Wire GND to ground and VCC to the 5 V rail; put IO1-IO4 on the four signal lines. Normal signals between 0 and 5 V pass unchanged, while the internal diodes clamp spikes to the rails, and the part between VCC and GND clamps the rail itself at about 6 V.'),
+    meter: (p, r, u) => (r.clamp > 1e-4 ? [`clamping · ${u.I(r.clamp)}`, 'on'] : ['4 lines protected']),
+    burn: m => over('amps', Math.max(Math.abs(m.I('z', '_z')), ...[0, 1, 2, 3].flatMap(k => [Math.abs(m.I('z', `_lo${k}`)), Math.abs(m.I('z', `_hi${k}`))])), 1),
+  },
+
+  // ================================================================ 400-part catalogue: transistors and thyristors
+  tip41: {
+    shows: false, props: {}, needs: [['b'], ['c'], ['e']], state0: () => ({ on: false }),
+    base: () => [['b', 'b', 'e', 10, 0.8, true]], live: (p, s) => (s.on ? [['', 'c', 'e', 0.08, 0.2, true]] : []),
+    next: (p, s, m) => ({ on: m.i('b') > 2e-4 }), read: (p, r, m) => { r.on = p.state.on; r.voltage = m.d('c', 'e'); r.ib = m.i('b'); },
+    panel: (p, r, u) => u.row('State', r.on ? 'On' : 'Off') + u.row('Base current', u.I(Math.abs(r.ib ?? 0))) + u.row('Collector current', u.I(Math.abs(r.current ?? 0))) + u.row('Collector to emitter', u.V(r.voltage))
+      + note('A TIP41C NPN power transistor rated 100 V and 6 A in a TO-220 case. A small base current lets a much larger current flow from collector to emitter, dropping about 0.2 V when saturated. Feed the base through a resistor.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('p')), 6) ?? over('amps', Math.abs(m.I('z', '_b')), 1),
+  },
+  tip42: {
+    gnd: 'e', props: {}, needs: [['b'], ['c'], ['e']], state0: () => ({ on: false }),
+    base: () => [['b', 'e', 'b', 10, 0.8, true]], live: (p, s) => (s.on ? [['', 'e', 'c', 0.08, 0.2, true]] : []),
+    next: (p, s, m) => ({ on: m.i('b') > 2e-4 }), read: (p, r, m) => { r.on = p.state.on; r.voltage = m.d('e', 'c'); r.ib = m.i('b'); },
+    panel: (p, r, u) => u.row('State', r.on ? 'On' : 'Off') + u.row('Base current', u.I(Math.abs(r.ib ?? 0))) + u.row('Collector current', u.I(Math.abs(r.current ?? 0))) + u.row('Emitter to collector', u.V(r.voltage))
+      + note('A TIP42C PNP power transistor rated 100 V and 6 A in a TO-220 case. The emitter goes to the positive supply; pulling the base LOW through a resistor lets current flow from emitter to collector and out to the load.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('p')), 6) ?? over('amps', Math.abs(m.I('z', '_b')), 1),
+  },
+  bd140: {
+    shows: false, props: {}, needs: [['b'], ['c'], ['e']], state0: () => ({ on: false }),
+    base: () => [['b', 'e', 'b', 10, 0.8, true]], live: (p, s) => (s.on ? [['', 'e', 'c', 0.12, 0.25, true]] : []),
+    next: (p, s, m) => ({ on: m.i('b') > 2e-4 }), read: (p, r, m) => { r.on = p.state.on; r.voltage = m.d('e', 'c'); r.ib = m.i('b'); },
+    panel: (p, r, u) => u.row('State', r.on ? 'On' : 'Off') + u.row('Base current', u.I(Math.abs(r.ib ?? 0))) + u.row('Collector current', u.I(Math.abs(r.current ?? 0))) + u.row('Emitter to collector', u.V(r.voltage))
+      + note('A BD140 medium-power PNP transistor in a TO-126 case, rated 80 V and 1.5 A. Wire the emitter to the positive supply, the collector to the load and pull the base LOW through about 470 Ω to turn it on.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('p')), 1.5) ?? over('amps', Math.abs(m.I('z', '_b')), 0.5),
+  },
+  irf4905: {
+    props: {}, needs: [['g'], ['d'], ['s']], state0: () => ({ on: false }),
+    base: () => [['gs', 'g', 's', 1e7, 0], ['body', 'd', 's', 0.1, 0.8, true]],
+    live: (p, s) => (s.on ? [['', 's', 'd', 0.02, 0]] : []),
+    next: (p, s, m) => ({ on: m.d('g', 's') < -2.0 }),
+    read: (p, r, m) => { r.on = p.state.on; r.vgs = m.d('g', 's'); r.voltage = m.d('s', 'd'); r.current = Math.abs(r.current ?? 0); },
+    panel: (p, r, u) => u.row('Gate to source', u.V(r.vgs)) + u.row('State', r.on ? 'Conducting (ON)' : 'Blocking (off)') + u.row('Load current', u.I(Math.abs(r.current ?? 0))) + u.row('Source to drain', u.V(r.voltage))
+      + note('An IRF4905 P-channel power MOSFET rated -55 V and -74 A. The source goes to the positive supply and the drain to the load. Pull the gate below the source to turn it on; it needs about -10 V for full conduction in real life.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('p')), 74) ?? over('volts', Math.abs(m.V('s') - m.V('d')), 55) ?? over('volts', Math.abs(m.V('g') - m.V('s')), 20),
+  },
+  triac: {
+    props: {}, needs: [['mt1'], ['mt2'], ['g']], state0: () => ({ on: false }),
+    base: () => [['g', 'g', 'mt1', 200, 0.8, true], ['gn', 'mt1', 'g', 200, 0.8, true]],
+    live: (p, s) => (s.on ? [['', 'mt2', 'mt1', 0.05, 0]] : []),
+    next: (p, s, m) => {
+      const trig = Math.max(m.i('g'), m.i('gn')) > 2.5e-3;      // either way round
+      return { on: trig || (s.on && Math.abs(m.i('')) > 0.002) };
+    },
+    read: (p, r, m) => { r.on = p.state.on; r.voltage = m.d('mt2', 'mt1'); r.current = Math.abs(m.i('')); r.gate = m.i('g') - m.i('gn'); },
+    panel: (p, r, u) => u.row('State', r.on ? 'Latched ON' : 'Off (blocking)') + u.row('MT2 to MT1', u.V(r.voltage)) + u.row('Load current', u.I(r.current ?? 0)) + u.row('Gate current', u.I(Math.abs(r.gate ?? 0)))
+      + note('A BT136 600 V 4 A triac. A gate pulse of a few milliamps, positive or negative, triggers it. Then it stays on until the current through MT2-MT1 falls to zero. Use an opto-triac for safe mains isolation.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(r.current ?? 0)}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('p')), 4) ?? over('volts', Math.abs((m.V('mt2') - m.V('mt1'))), 600),
+  },
+  scr: {
+    props: {}, needs: [['k'], ['g'], ['a']], state0: () => ({ on: false }),
+    base: () => [['g', 'g', 'k', 200, 0.8, true]],
+    live: (p, s) => (s.on ? [['', 'a', 'k', 0.12, 0.8, true]] : []),
+    next: (p, s, m) => {
+      const trig = m.i('g') > 1e-4 || m.d('g', 'k') > 1.1;
+      return { on: trig || (s.on && Math.abs(m.i('')) > 0.003) };
+    },
+    read: (p, r, m) => { r.on = p.state.on; r.voltage = m.d('a', 'k'); r.current = Math.abs(m.i('')); r.gate = m.i('g'); },
+    panel: (p, r, u) => u.row('State', r.on ? 'Latched ON' : 'Off (blocking)') + u.row('Anode to cathode', u.V(r.voltage)) + u.row('Anode current', u.I(r.current ?? 0)) + u.row('Gate current', u.I(Math.abs(r.gate ?? 0)))
+      + note('A 2N5060 sensitive-gate SCR. A brief positive pulse on the gate latches it on; it stays on while current flows and turns off when the current is removed. Anode goes to the load positive side, cathode to GND.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(r.current ?? 0)}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('p')), 0.8) ?? over('volts', Math.abs((m.V('a') - m.V('k'))), 30),
+  },
+  optotriac: {
+    props: {}, needs: [['1'], ['2'], ['4'], ['6']], state0: () => ({ on: false }),
+    base: () => [['led', '1', '2', 15, 1.15, true]],
+    live: (p, s) => (s.on ? [['sw', '4', '6', 20, 0]] : []),
+    next: (p, s, m) => ({ on: m.i('led') > 8e-3 || (s.on && Math.abs(m.i('sw')) > 1e-4) }),
+    read: (p, r, m) => { r.on = p.state.on; r.led = m.i('led'); r.current = m.i('sw'); r.voltage = m.d('4', '6'); },
+    panel: (p, r, u) => u.row('State', r.on ? 'Output conducting' : 'Off') + u.row('Input LED current', u.I(Math.abs(r.led ?? 0))) + u.row('Output current', u.I(Math.abs(r.current ?? 0)))
+      + note('A MOC3021 opto-triac driver in a DIP-6 package. Drive the input LED through a resistor on pin 1 (anode) and pin 2 (cathode); pins 4 and 6 then act as an isolated triac switch to trigger a mains triac. Give the LED about 10 to 15 mA. Once on, the output stays on until its own current stops.'),
+    meter: (p, r, u) => (r.on ? [`ON · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('amps', Math.abs(m.I('z', '_led')), 0.06) ?? over('amps', Math.abs(m.I('z', '_sw')), 0.1),
+  },
+
+  // ================================================================ 400-part catalogue: logic and analog chips
+  hc00: gateChip100({
+    vp: '14', vn: '7', fn: ([a, b]) => !(a && b), text: 'A 74HC00 quad 2-input NAND gate. Power pin 14 to +5 V and pin 7 to GND. Gates are 1A/1B/1Y = pins 1/2/3, 2 = 4/5/6, 3 = 9/10/8 and 4 = 12/13/11.',
+    gates: [{ ins: ['1', '2'], out: '3' }, { ins: ['4', '5'], out: '6' }, { ins: ['9', '10'], out: '8' }, { ins: ['12', '13'], out: '11' }],
+  }),
+  hc04: gateChip100({
+    vp: '14', vn: '7', fn: ([a]) => !a, title: 'Inverter', text: 'A 74HC04 hex inverter. Power pin 14 to +5 V and pin 7 to GND. Each input 1A-6A on pins 1, 3, 5, 9, 11, 13 gives the opposite level on its output 1Y-6Y on pins 2, 4, 6, 8, 10, 12.',
+    gates: [{ ins: ['1'], out: '2' }, { ins: ['3'], out: '4' }, { ins: ['5'], out: '6' }, { ins: ['9'], out: '8' }, { ins: ['11'], out: '10' }, { ins: ['13'], out: '12' }],
+  }),
+  hc08: gateChip100({
+    vp: '14', vn: '7', fn: ([a, b]) => a && b, text: 'A 74HC08 quad 2-input AND gate. Power pin 14 to +5 V and pin 7 to GND. Gates are 1 = pins 1/2/3, 2 = 4/5/6, 3 = 9/10/8 and 4 = 12/13/11. The output is HIGH only when both inputs are HIGH.',
+    gates: [{ ins: ['1', '2'], out: '3' }, { ins: ['4', '5'], out: '6' }, { ins: ['9', '10'], out: '8' }, { ins: ['12', '13'], out: '11' }],
+  }),
+  hc32: gateChip100({
+    vp: '14', vn: '7', fn: ([a, b]) => a || b, text: 'A 74HC32 quad 2-input OR gate. Power pin 14 to +5 V and pin 7 to GND. Gates are 1 = pins 1/2/3, 2 = 4/5/6, 3 = 9/10/8 and 4 = 12/13/11. The output is HIGH when either input is HIGH.',
+    gates: [{ ins: ['1', '2'], out: '3' }, { ins: ['4', '5'], out: '6' }, { ins: ['9', '10'], out: '8' }, { ins: ['12', '13'], out: '11' }],
+  }),
+  hc86: gateChip100({
+    vp: '14', vn: '7', fn: ([a, b]) => a !== b, text: 'A 74HC86 quad 2-input XOR gate. Power pin 14 to +5 V and pin 7 to GND. Gates are 1 = pins 1/2/3, 2 = 4/5/6, 3 = 9/10/8 and 4 = 12/13/11. The output is HIGH when the inputs are different.',
+    gates: [{ ins: ['1', '2'], out: '3' }, { ins: ['4', '5'], out: '6' }, { ins: ['9', '10'], out: '8' }, { ins: ['12', '13'], out: '11' }],
+  }),
+  hc151: {
+    ...powered('16', '8', 7), props: {}, needs: [['16'], ['8']], state0: () => ({ on: false, vcc: 5, sel: 0, en: false, y: false, w: false }),
+    base: () => [['p', '16', '8', 20000, 0]],
+    live: (p, s) => (s.on ? [['y', '5', '8', 200, s.y ? s.vcc : 0.05], ['w', '6', '8', 200, s.w ? s.vcc : 0.05]] : []),
+    next: (p, s, m) => {
+      const v = m.d('16', '8'), on = v > 2;
+      if (!on) return { on: false, vcc: 5, sel: 0, en: false, y: false, w: false };
+      const hi = pin => m.d(pin, '8') > v / 2;
+      const sel = (hi('11') ? 1 : 0) | (hi('10') ? 2 : 0) | (hi('9') ? 4 : 0);
+      const en = m.d('7', '8') < v / 2;
+      const levels = { D0: hi('4'), D1: hi('3'), D2: hi('2'), D3: hi('1'), D4: hi('15'), D5: hi('14'), D6: hi('13'), D7: hi('12') };
+      const picked = levels['D' + sel];
+      return { on, vcc: v, sel, en, y: en && picked, w: !(en && picked) };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.d('16', '8'); r.sel = p.state.sel; r.en = p.state.en;
+      r.y = m.d('5', '8'); r.w = m.d('6', '8');
+    },
+    panel: (p, r, u) => u.supply(r) + u.row('Strobe (pin 7)', r.en ? 'Enabled' : r.powered ? 'Disabled (HIGH)' : '-') + u.row('Selected data input', `D${r.sel ?? 0}`)
+      + u.row('Y (pin 5)', !r.powered ? '-' : r.en ? (p.state.y ? 'HIGH' : 'LOW') : 'low') + u.row('W (pin 6)', !r.powered ? '-' : r.en ? (p.state.w ? 'HIGH' : 'LOW') : 'high')
+      + note('A 74HC151 8-to-1 digital multiplexer. Address pins A, B and C (pins 11, 10, 9) select D0-D7 (pins 4, 3, 2, 1, 15, 14, 13, 12). Y is pin 5 and its inverse W is pin 6. Pull strobe G (pin 7) LOW to enable the output.'),
+    meter: (p, r) => (!r.powered ? noPower : [r.en ? `D${r.sel ?? 0} → Y ${p.state.y ? 1 : 0}` : 'disabled', r.en ? 'on' : undefined]),
+  },
+  hc574: {
+    ...powered('20', '10', 7), props: {}, needs: [['20'], ['10']], state0: () => ({ on: false, vcc: 5, en: false, prevClk: false, q: Array(8).fill(false) }),
+    base: () => [['p', '20', '10', 20000, 0]],
+    live: (p, s) => (s.on && s.en ? s.q.map((hi, k) => [`q${k}`, String(19 - k), '10', 200, hi ? s.vcc : 0.05]) : []),
+    next: (p, s, m) => {
+      const v = m.d('20', '10'), on = v > 2;
+      if (!on) return !s.on ? s : { on: false, vcc: 5, en: false, prevClk: false, q: Array(8).fill(false) };
+      const clk = m.d('11', '10') > v / 2, q = s.q.slice();
+      if (clk && !s.prevClk) for (let k = 0; k < 8; k++) q[k] = m.d(String(2 + k), '10') > v / 2;
+      return { on, vcc: v, en: m.d('1', '10') < v / 2, prevClk: clk, q: same100(s.q, q) };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.d('20', '10'); r.en = p.state.en; r.q = p.state.q.slice();
+      r.outV = p.state.q.map((_, k) => m.d(String(19 - k), '10'));
+    },
+    panel: (p, r, u) => u.supply(r) + u.row('Outputs (OE pin 1)', r.en ? 'Enabled' : 'High-Z (disabled)') + u.row('Latched Q7…Q0', !r.powered ? '-' : bits100(r.q))
+      + note('A 74HC574 octal D-type flip-flop with 3-state outputs. D0-D7 are pins 2-9 and Q0-Q7 are pins 19-12; a LOW-to-HIGH edge on CLK (pin 11) copies D to Q. OE (pin 1) LOW enables the outputs; HIGH floats them.'),
+    meter: (p, r) => (!r.powered ? noPower : [r.en ? bits100(r.q) : 'high-Z', r.en ? 'on' : undefined]),
+  },
+  hc125: {
+    ...powered('14', '7', 7), props: {}, needs: [['14'], ['7']], state0: () => ({ on: false, vcc: 5, en: [false, false, false, false], inp: [false, false, false, false], out: [false, false, false, false] }),
+    base: () => [['p', '14', '7', 20000, 0]],
+    live: (p, s) => {
+      if (!s.on) return [];
+      const ch = [['3', '1'], ['6', '4'], ['8', '10'], ['11', '13']];
+      return s.out.map((hi, k) => (s.en[k] ? [[`y${k}`, ch[k][0], '7', 200, hi ? s.vcc : 0.05]] : [])).flat();
+    },
+    next: (p, s, m) => {
+      const v = m.d('14', '7'), on = v > 2;
+      if (!on) return !s.on ? s : { on: false, vcc: 5, en: [false, false, false, false], inp: [false, false, false, false], out: [false, false, false, false] };
+      const oe = ['1', '4', '10', '13'], a = ['2', '5', '9', '12'], en = oe.map(pin => m.d(pin, '7') < v / 2), inp = a.map(pin => m.d(pin, '7') > v / 2);
+      return { on, vcc: v, en: same100(s.en, en), inp: same100(s.inp, inp), out: same100(s.out, inp) };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.d('14', '7'); r.en = p.state.en.slice(); r.inp = p.state.inp.slice();
+      r.out = ['3', '6', '8', '11'].map((pin, k) => p.state.en[k] ? m.d(pin, '7') : null);
+    },
+    panel: (p, r, u) => u.supply(r) + [0, 1, 2, 3].map(k => u.row(`Buffer ${k + 1}`, !r.powered || !r.en?.[k] ? 'High-Z (disabled)' : r.out?.[k] > r.voltage / 2 ? 'Output HIGH' : 'Output LOW')).join('')
+      + note('A 74HC125 quad 3-state buffer with active-low enables. Channel 1 is A=pin 2, OE=pin 1, Y=pin 3; channel 2 is 5/4/6; channel 3 is 9/10/8; channel 4 is 12/13/11. The output follows the input when enabled and floats when disabled.'),
+    meter: (p, r) => (!r.powered ? noPower : [`${(r.en ?? []).filter(Boolean).length} on`, (r.en ?? []).some(Boolean) ? 'on' : undefined]),
+  },
+  cd40106: gateChip100({
+    vp: '14', vn: '7', fn: ([a]) => !a, max: 20, schmitt: true, title: 'Inverter', text: 'A CD40106 hex Schmitt-trigger inverter. Power pin 14 to +5 V and pin 7 to GND. Inputs 1A-6A are pins 1, 3, 5, 9, 11, 13 and outputs 1Y-6Y are pins 2, 4, 6, 8, 10, 12. Schmitt inputs clean up slow or noisy signals.',
+    gates: [{ ins: ['1'], out: '2' }, { ins: ['3'], out: '4' }, { ins: ['5'], out: '6' }, { ins: ['9'], out: '8' }, { ins: ['11'], out: '10' }, { ins: ['13'], out: '12' }],
+  }),
+  cd4093: gateChip100({
+    vp: '14', vn: '7', fn: ([a, b]) => !(a && b), max: 20, schmitt: true, text: 'A CD4093 quad 2-input Schmitt-trigger NAND gate. Power pin 14 to +5 V and pin 7 to GND. Gates are 1 = pins 1/2/3, 2 = 5/6/4, 3 = 8/9/10 and 4 = 12/13/11.',
+    gates: [{ ins: ['1', '2'], out: '3' }, { ins: ['5', '6'], out: '4' }, { ins: ['8', '9'], out: '10' }, { ins: ['12', '13'], out: '11' }],
+  }),
+  cd4013: {
+    ...powered('14', '7', 20), props: {}, needs: [['14'], ['7']], state0: () => ({ on: false, vcc: 5, q1: false, q2: false, b1: true, b2: true, c1: false, c2: false }),
+    base: () => [['p', '14', '7', 20000, 0]],
+    live: (p, s) => {
+      if (!s.on) return [];
+      return [
+        ['q1', '1', '7', 200, s.q1 ? s.vcc : 0.05], ['q1b', '2', '7', 200, s.b1 ? s.vcc : 0.05],
+        ['q2', '13', '7', 200, s.q2 ? s.vcc : 0.05], ['q2b', '12', '7', 200, s.b2 ? s.vcc : 0.05],
+      ];
+    },
+    next: (p, s, m) => {
+      const v = m.d('14', '7'), on = v > 2;
+      if (!on) return { on: false, vcc: 5, q1: false, q2: false, b1: true, b2: true, c1: false, c2: false };
+      const hi = pin => m.d(pin, '7') > v / 2, c1 = hi('3'), c2 = hi('11');
+      let q1 = s.q1, q2 = s.q2;
+      if (hi('6')) q1 = true; else if (hi('4')) q1 = false; else if (c1 && !s.c1) q1 = hi('5');
+      if (hi('8')) q2 = true; else if (hi('10')) q2 = false; else if (c2 && !s.c2) q2 = hi('9');
+      return { on, vcc: v, q1, q2, b1: !q1 || (hi('6') && hi('4')), b2: !q2 || (hi('8') && hi('10')), c1, c2 };      // SET and RESET together: both outputs HIGH
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.d('14', '7'); r.q1 = p.state.q1; r.q2 = p.state.q2;
+      r.out = [m.d('1', '7'), m.d('13', '7')];
+    },
+    panel: (p, r, u) => u.supply(r) + u.row('Flip-flop 1', !r.powered ? '-' : `Q ${r.q1 ? 'HIGH' : 'LOW'} · Q-bar ${p.state.b1 ? 'HIGH' : 'LOW'}`) + u.row('Flip-flop 2', !r.powered ? '-' : `Q ${r.q2 ? 'HIGH' : 'LOW'} · Q-bar ${p.state.b2 ? 'HIGH' : 'LOW'}`)
+      + note('A CD4013 dual D flip-flop. Power pin 14 and pin 7 ground. Flip-flop 1 has D pin 5, CLK pin 3, SET pin 6, RESET pin 4, Q pin 1 and Q-bar pin 2; flip-flop 2 has D pin 9, CLK pin 11, SET pin 8, RESET pin 10, Q pin 13 and Q-bar pin 12. A rising clock edge copies D to Q; SET and RESET are active HIGH.'),
+    meter: (p, r) => (!r.powered ? noPower : [`Q1 ${r.q1 ? 1 : 0} · Q2 ${r.q2 ? 1 : 0}`, r.q1 || r.q2 ? 'on' : undefined]),
+  },
+  mcp23008: {
+    ...powered('18', '9', 7), props: { o0: true, o1: true, o2: true, o3: true, o4: true, o5: true, o6: true, o7: true }, needs: [['18'], ['9']],
+    state0: () => ({ on: false, vcc: 5, intLow: false }),
+    base: p => {
+      const pins = ['10', '11', '12', '13', '14', '15', '16', '17'];
+      return [['p', '18', '9', 20000, 0], ['ur', '18', '6', 100000, 0], ['uint', '18', '8', 100000, 0],
+        ...pins.flatMap((pin, i) => p.props['o' + i] ? [[`u${i}`, '18', pin, 100000, 0]] : [[`l${i}`, pin, '9', 50, 0]])];
+    },
+    live: (p, s) => (s.on && s.intLow ? [['i', '8', '9', 200, 0.05]] : []),
+    next: (p, s, m) => {
+      const v = m.d('18', '9'), on = v > 2.4 && m.d('6', '9') > v / 2;
+      const pins = ['10', '11', '12', '13', '14', '15', '16', '17']; let low = false;
+      if (on) for (let i = 0; i < 8; i++) if (p.props['o' + i] && m.d(pins[i], '9') < v / 2) low = true;
+      return { on, vcc: on ? v : 5, intLow: on && low };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.d('18', '9'); r.intLow = p.state.intLow;
+      r.in = ['10', '11', '12', '13', '14', '15', '16', '17'].map(pin => m.d(pin, '9') > r.voltage / 2);
+    },
+    panel: (p, r, u) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => u.toggle('o' + i, `GP${i}`, 'HIGH', 'LOW')).join('') + u.supply(r)
+      + u.row('INT (pin 8)', r.intLow ? 'LOW - input changed' : 'HIGH') + note('An MCP23008 8-bit I2C I/O expander in a DIP-18 package. VDD is pin 18, VSS is pin 9, SCL pin 1, SDA pin 2, address A2/A1/A0 pins 3-5, RESET pin 6, INT pin 8 and GP0-GP7 pins 10-17. A pin set HIGH is weakly pulled up and can be pulled low by a button; a pin set LOW is strongly driven low. INT pulls LOW when a HIGH pin is pulled low.'),
+    meter: (p, r) => (!r.powered ? noPower : [r.intLow ? 'INT LOW' : 'I/O ok', r.intLow ? 'on' : undefined]),
+  },
+  ne5532: dualOpamp100('An NE5532 low-noise dual audio op-amp in a DIP-8 package. Power pin 8 to +5 V or higher and pin 4 to GND or a negative supply. Amplifier 1 is pins 1 (out), 2 (IN-), 3 (IN+); amplifier 2 is pins 7 (out), 6 (IN-), 5 (IN+). Add feedback from each output to its IN-.'),
+  tl074: quadOpamp14('A TL074 quad JFET-input op-amp in a DIP-14 package. Power pins 4 (V+) and 11 (V-). Amp 1: out 1, IN- 2, IN+ 3; amp 2: out 7, IN- 6, IN+ 5; amp 3: out 8, IN- 9, IN+ 10; amp 4: out 14, IN- 13, IN+ 12. Add negative feedback from each output to its IN-.'),
+  l9110s: {
+    ...powered('vcc', 'gnd', 12), props: {}, needs: [['vcc'], ['gnd'], ['ia1', 'ib1', 'ia2', 'ib2']],
+    state0: () => ({ on: false, vcc: 12, a: 'Z', b: 'Z', draw: 0 }),
+    base: () => [['p', 'vcc', 'gnd', 20000, 0], ...['ia1', 'ib1', 'ia2', 'ib2'].map(pin => [`d_${pin}`, pin, 'gnd', 100000, 0])],
+    live: (p, s) => {
+      if (!s.on) return [];
+      const out = [], drive = (pins, code) => {
+        if (code === 'F') out.push([pins[0], 'gnd', 2, s.vcc], [pins[1], 'gnd', 2, 0.05]);
+        else if (code === 'R') out.push([pins[0], 'gnd', 2, 0.05], [pins[1], 'gnd', 2, s.vcc]);
+        else if (code === 'B') out.push([pins[0], 'gnd', 2, 0.05], [pins[1], 'gnd', 2, 0.05]);
+      };
+      drive(['oa1', 'oa2'], s.a); drive(['ob1', 'ob2'], s.b);
+      return out.map(([pin, ref, ohms, volts], i) => [`o${i}`, pin, ref, ohms, clamp(volts, 0, 15)]).concat([['m', 'vcc', 'gnd', 1e5, 0, false, s.draw]]);      // what the motors take comes out of VCC
+    },
+    next: (p, s, m) => {
+      const v = m.d('vcc', 'gnd'), on = v > 2;
+      if (!on) return { on: false, vcc: 12, a: 'Z', b: 'Z', draw: 0 };
+      const hi = pin => m.d(pin, 'gnd') > 2;
+      const code = (i1, i2) => (i1 && !i2 ? 'F' : !i1 && i2 ? 'R' : i1 && i2 ? 'B' : 'Z');
+      return { on, vcc: v, a: code(hi('ia1'), hi('ib1')), b: code(hi('ia2'), hi('ib2')), draw: drawn100(s, clamp([0, 1, 2, 3].reduce((sum, i) => sum + Math.max(0, -m.i('o' + i)), 0), 0, 4)) };
+    },
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.d('vcc', 'gnd'); r.a = p.state.a; r.b = p.state.b; r.current = p.state.draw; },
+    panel: (p, r, u) => u.supply(r) + u.row('Current to the motors', u.I(r.current ?? 0)) + u.row('Motor A', r.a === 'F' ? 'Forward' : r.a === 'R' ? 'Reverse' : r.a === 'B' ? 'Brake' : 'Off (coast)') + u.row('Motor B', r.b === 'F' ? 'Forward' : r.b === 'R' ? 'Reverse' : r.b === 'B' ? 'Brake' : 'Off (coast)')
+      + note('An L9110S dual H-bridge module. Power VCC from 2.5-12 V and connect GND. IA1/IB1 control motor A and drive OA1/OA2; IA2/IB2 control motor B and drive OB1/OB2. Opposite inputs run one way; equal HIGH inputs brake and equal LOW inputs let it coast.'),
+    meter: (p, r) => (!r.powered ? noPower : [`A ${r.a} · B ${r.b}`, r.a !== 'Z' || r.b !== 'Z' ? 'on' : undefined]),
+    burn: m => (m.joined('vcc', 'gnd') ? back(m.V('vcc') - m.V('gnd')) ?? over('volts', Math.abs(m.V('vcc') - m.V('gnd')), 12) : null),
+  },
+  drv8825: {
+    ...powered('vmot', 'gnd', 45), props: { jog: false }, needs: [['vmot'], ['gnd', 'gnd2']],
+    state0: () => ({ on: false, vcc: 12, vmot: 0, enabled: false, steps: 0, prevStep: false, ms: 0, angle: 0, dir: 1 }),
+    // its logic runs on a 3.3 V regulator of its own, so there is no logic supply pin; FAULT is high while all is well
+    base: () => [['p', 'vmot', 'gnd', 20000, 0], ['g2', 'gnd2', 'gnd', 0.01, 0],
+      ...['step', 'dir', 'ms1', 'ms2', 'ms3', 'en', 'rst', 'slp'].map(pin => ['pd_' + pin, pin, 'gnd', 100000, 0])],
+    live: (p, s) => (s.on ? [['f', 'fault', 'gnd', 10000, 3.3], ...(s.enabled ? [['ca', '1a', '1b', 1.5, s.vmot * Math.cos(s.angle ?? 0)], ['cb', '2a', '2b', 1.5, s.vmot * Math.sin(s.angle ?? 0)]] : [])] : []),
+    next: (p, s, m) => {
+      const n = supplyState(s, m, 8, 'vmot'), vmot = Math.max(0, m.d('vmot', 'gnd')), hi = pin => m.v(pin) > 1.5;
+      const enabled = n.on && !hi('en') && hi('slp') && hi('rst'), dir = hi('dir') ? 1 : -1, stepHigh = hi('step') || !!p.props.jog;
+      const ms = ['ms1', 'ms2', 'ms3'].reduce((sum, pin, i) => sum + (hi(pin) ? 1 << i : 0), 0), move = enabled && stepHigh && !s.prevStep;
+      return { ...s, ...n, vmot, enabled, steps: (s.steps ?? 0) + (move ? 1 : 0), prevStep: stepHigh, ms, dir, angle: (s.angle ?? 0) + (move ? dir * (Math.PI / 100) / STEPS8825[ms] : 0) };
+    },
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.v('vmot'); r.vmot = p.state.vmot; r.enabled = p.state.enabled; r.steps = p.state.steps; r.ms = p.state.ms; r.angle = p.state.angle ?? 0; r.dir = p.state.dir ?? 1; r.fault = m.v('fault'); },
+    panel: (p, r, u) => u.supply(r) + u.row('Motor supply', u.V(r.vmot)) + u.row('Driver', r.enabled ? 'Enabled' : 'Disabled') + u.row('Microstep', r.ms ? `1/${STEPS8825[r.ms]}` : 'full') + u.row('FAULT', !r.powered ? '-' : 'HIGH - no fault')
+      + u.row('STEP pulses counted', r.steps ?? 0) + u.row('Rotor angle', `${Math.round((r.angle ?? 0) * 180 / Math.PI) % 360} deg`) + u.toggle('jog', 'STEP pulse (test)', 'High', 'Low')
+      + note('A DRV8825 bipolar stepper driver carrier rated 2.5 A and 8.2-45 V. Connect VMOT to 8.2-45 V with a 100 µF capacitor and both GND pins to ground. It makes its own logic supply, so unlike an A4988 it has no VDD pin: that place is FAULT, which goes LOW when the driver gets too hot or is shorted. Pull EN LOW and RST and SLP HIGH (3.3 or 5 V), set microstepping with MS1-MS3 (up to 1/32) and pulse STEP with DIR set. Wire 1A/1B and 2A/2B to the two stepper coils.'),
+    meter: (p, r) => (!r.powered ? noPower : [r.enabled ? `steps ${r.steps}` : 'disabled', r.enabled ? 'on' : undefined]),
+  },
+
+  // ================================================================ 400-part catalogue: displays
+  oled128x32: screen100({
+    props: { text: 'CircuitForge\n128 x 32' }, meter: 'A 0.91 inch 128x32 monochrome OLED module. Wire VCC to 3.3-5 V, GND to GND, SDA to A4 and SCL to A5. Type up to four short lines to preview the display.',
+    draw(g, p, r) {
+      const on = !!r?.powered;
+      g.fillStyle = on ? '#03070c' : '#0a0d10'; g.fillRect(0, 0, 256, 160);
+      g.strokeStyle = on ? '#1d5d86' : '#14212a'; g.lineWidth = 5; g.strokeRect(3, 3, 250, 154);
+      g.fillStyle = on ? '#7fe7ff' : '#17313a'; g.font = 'bold 19px ui-monospace, Consolas, monospace'; g.textBaseline = 'top';
+      g.save(); g.scale(1, 1.8);      // the glass is four times as wide as it is high
+      String(p.shown ?? p.props.text ?? '').split('\n').slice(0, 4).forEach((ln, i) => g.fillText(ln.slice(0, 21), 12, 6 + i * 20));
+      g.restore();
+    },
+    panel: (p, r, u) => `<div class="label">Text to show</div><div class="chips"><textarea data-textprop="text" maxlength="60" rows="2" style="width:100%">${String(p.props.text ?? '').replace(/</g, '&lt;')}</textarea></div>`
+      + u.supply(r) + u.row('State', r.powered ? 'Showing' : 'Off') + note('A 0.91 inch 128x32 monochrome I2C OLED module. Wire VCC to 3.3-5 V, GND to GND, SDA to A4 and SCL to A5. Type a few short lines to preview it.'),
+  }),
+  tft144: screen100({
+    props: { text: 'TFT 1.44\n128 x 128\nColour' }, meter: 'A 1.44 inch 128x128 colour TFT module on SPI. Wire VCC and LED to 3.3-5 V, GND to GND, and CS, RST, DC, MOSI and SCK to five board pins. Type a few short lines to preview the screen.',
+    draw(g, p, r) {
+      const on = !!r?.powered;
+      g.fillStyle = on ? '#0c2a57' : '#07111f'; g.fillRect(0, 0, 256, 160);
+      if (on) { for (let y = 0; y < 160; y += 8) { g.fillStyle = `rgba(60,150,255,${0.05 + 0.12 * y / 160})`; g.fillRect(0, y, 256, 8); } }
+      g.strokeStyle = on ? '#6cb6ff' : '#1a2c44'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 154);
+      g.fillStyle = on ? '#fff6b0' : '#26364a'; g.font = 'bold 27px ui-monospace, Consolas, monospace'; g.textBaseline = 'top';
+      String(p.shown ?? p.props.text ?? '').split('\n').slice(0, 3).forEach((ln, i) => g.fillText(ln.slice(0, 16), 14, 16 + i * 40));
+    },
+    panel: (p, r, u) => `<div class="label">Text to show</div><div class="chips"><textarea data-textprop="text" maxlength="60" rows="3" style="width:100%">${String(p.props.text ?? '').replace(/</g, '&lt;')}</textarea></div>`
+      + u.supply(r) + u.row('Backlight', r.powered ? 'On' : 'Off') + note('A 1.44 inch 128x128 colour TFT on SPI. Wire VCC to 3.3-5 V, GND to GND, LED to the backlight supply and CS, RST, DC, MOSI and SCK to five board pins. Type a few lines to preview the screen.'),
+  }),
+  tft18: screen100({
+    props: { text: 'TFT 1.8\n128 x 160\nReady!' }, meter: 'A 1.8 inch 128x160 colour TFT module on SPI. Wire VCC and LED to 3.3-5 V, GND to GND, and CS, RST, DC, MOSI and SCK to a board. Type a few short lines to preview the screen.',
+    draw(g, p, r) {
+      const on = !!r?.powered;
+      g.fillStyle = on ? '#102b10' : '#08110a'; g.fillRect(0, 0, 256, 160);
+      if (on) { for (let x = 0; x < 256; x += 16) { g.fillStyle = `rgba(70,220,100,${0.04 + 0.09 * x / 256})`; g.fillRect(x, 0, 16, 160); } }
+      g.strokeStyle = on ? '#78e08a' : '#1d3320'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 154);
+      g.fillStyle = on ? '#eaffd8' : '#243a26'; g.font = 'bold 27px ui-monospace, Consolas, monospace'; g.textBaseline = 'top';
+      String(p.shown ?? p.props.text ?? '').split('\n').slice(0, 3).forEach((ln, i) => g.fillText(ln.slice(0, 16), 14, 15 + i * 41));
+    },
+    panel: (p, r, u) => `<div class="label">Text to show</div><div class="chips"><textarea data-textprop="text" maxlength="60" rows="3" style="width:100%">${String(p.props.text ?? '').replace(/</g, '&lt;')}</textarea></div>`
+      + u.supply(r) + u.row('Backlight', r.powered ? 'On' : 'Off') + note('A 1.8 inch 128x160 colour TFT on SPI. Wire VCC to 3.3-5 V, GND to GND, LED to 3.3-5 V, and CS, RST, DC, MOSI and SCK to a board. Type a few lines to preview the screen.'),
+  }),
+  lcd1602_par: screen100({
+    props: { text: 'Hello!\n16x2 LCD' }, min: 4.2, ohms: 10000,
+    meter: 'A 16x2 character LCD with a 16-pin parallel interface. Power GND (VSS, pin 1) and VCC (VDD, pin 2) from 5 V, tie RW to GND to write, and connect RS, E and D4-D7 (or all eight data pins) to a micro. Type two lines of up to 16 characters to preview it.',
+    draw(g, p, r) {
+      const on = !!r?.powered;
+      g.fillStyle = on ? '#176a8c' : '#0c2a3d'; g.fillRect(0, 0, 256, 160);
+      g.strokeStyle = on ? '#4aa6c4' : '#173c4d'; g.lineWidth = 7; g.strokeRect(3, 3, 250, 154);
+      g.fillStyle = on ? '#eefaff' : '#244150'; g.font = 'bold 25px ui-monospace, Consolas, monospace'; g.textBaseline = 'top';
+      g.save(); g.scale(1, 2.4);      // the glass is wide, so the letters are drawn tall
+      String(p.shown ?? p.props.text ?? '').split('\n').slice(0, 2).forEach((ln, i) => g.fillText(ln.slice(0, 16), 10, 6 + i * 29));
+      g.restore();
+    },
+    panel: (p, r, u) => `<div class="label">Text to show</div><div class="chips"><textarea data-textprop="text" maxlength="60" rows="2" style="width:100%">${String(p.props.text ?? '').replace(/</g, '&lt;')}</textarea></div>`
+      + u.supply(r) + u.row('State', r.powered ? 'Showing' : 'Off') + note('A 16x2 character LCD with a 16-pin parallel interface. Wire GND (VSS, pin 1) to ground and VCC (VDD, pin 2) to 5 V. Connect RS, RW, E and D4-D7 (or all eight data pins) to a micro; V0 sets contrast and LEDP/LEDN power the backlight. Type two lines of up to 16 characters to preview it, or let a sketch write to it with the LiquidCrystal library.'),
+  }),
+  seg2: {
+    props: {}, screen: true, shows: true, needs: [['com1', 'com2']],
+    base: (p, u) => LEGS2.flatMap(s => [1, 2].map(d => [`s${s}${d}`, s, 'com' + d, u.ledOhms, u.ledVolts('red'), true])),
+    read: (p, r, m, { seen }) => {
+      r.lit = [1, 2].map(d => LEGS2.filter(s => seen(`${s}${d}`, m.on(`s${s}${d}`) && m.i(`s${s}${d}`) > 1e-4)));
+      r.current = LEGS2.reduce((sum, s) => sum + Math.max(0, m.i(`s${s}1`)) + Math.max(0, m.i(`s${s}2`)), 0);
+      r.on = r.powered = r.lit.some(x => x.length); r.text = r.lit.map(digit2).join('');
+    },
+    panel: (p, r, u) => u.row('Shows', r.on ? r.text : 'nothing') + u.row('Left digit (COM1)', (r.lit?.[0] ?? []).join(' ') || 'off') + u.row('Right digit (COM2)', (r.lit?.[1] ?? []).join(' ') || 'off') + u.row('Current', u.I(r.current ?? 0))
+      + note('A two-digit red seven-segment LED display with common cathodes. Connect COM1 and COM2 to GND and drive each segment pin through its own resistor, about 330 Ω from 5 V. Both digits share the segment pins, so to show two different digits a sketch lights them in turn, many times a second.'),
+    meter: (p, r) => (r.on ? [r.text, 'on'] : ['off']),
+    burn: m => over('amps', Math.max(...LEGS2.flatMap(s => [m.I('z', `_s${s}1`), m.I('z', `_s${s}2`)])), 0.05),
+    draw(g, p, r) {
+      g.fillStyle = '#0d0807'; g.fillRect(0, 0, 256, 160);
+      const lit = r?.lit ?? [[], []];
+      sevenText(g, lit, 40, 22, 68, 112, 32, '#ff4a3c', '#1f0f0c');
+      lit.forEach((x, i) => { g.fillStyle = x.includes('dp') ? '#ff4a3c' : '#1f0f0c'; g.beginPath(); g.arc(124 + i * 100, 131, 7, 0, 7); g.fill(); });
+    },
+  },
+
+  // ================================================================ 400-part catalogue: switches
+  rocker: {
+    props: { on: false }, flip: 'on', needs: [['p1'], ['p2']],
+    base: p => (p.props.on ? [['', 'p1', 'p2', 0.05, 0]] : []),
+    read: (p, r, m) => { r.on = !!p.props.on; r.closed = r.on; r.voltage = m.d('p1', 'p2'); },
+    panel: (p, r, u) => u.toggle('on', 'Rocker switch', 'ON', 'OFF') + u.row('Contacts', r.on ? 'Closed' : 'Open') + u.row('Voltage across', u.V(r.voltage)) + note('A 2-pin SPST panel rocker switch rated 10 A. Wire the two terminals in series with the positive supply. Click the rocker in Simulate mode or use the panel to switch it on and off.'),
+    meter: p => (p.props.on ? ['ON', 'on'] : ['off']),
+    pose(p, k) { if (p.tumbler) { const target = p.props.on ? -0.22 : 0.22; p.tumbler.rotation.x += (target - p.tumbler.rotation.x) * Math.min(1, k); } },
+  },
+  pushbutton_latch: {
+    props: { on: false }, flip: 'on', needs: [['p1'], ['p2']],
+    base: p => (p.props.on ? [['', 'p1', 'p2', 0.05, 0]] : []),
+    read: (p, r, m) => { r.on = !!p.props.on; r.closed = r.on; r.voltage = m.d('p1', 'p2'); },
+    panel: (p, r, u) => u.toggle('on', 'Latching button', 'Latched ON', 'Off') + u.row('Contacts', r.on ? 'Closed' : 'Open') + u.row('Voltage across', u.V(r.voltage)) + note('A panel pushbutton with push-on/push-off latching action. Wire it in series with the load. Click it once in Simulate mode to latch it on and again to latch it off; the plunger stays down while it is on.'),
+    meter: p => (p.props.on ? ['latched', 'on'] : ['off']),
+    pose(p, k) { if (p.plunger) { const base = p.plungerBaseY ?? 0, target = base - (p.props.on ? 0.26 : 0); p.plunger.position.y += (target - p.plunger.position.y) * Math.min(1, k); } },
+  },
+  microswitch: {
+    props: { pressed: false }, press: 'pressed', needs: [['com'], ['nc'], ['no']],
+    base: p => [['', 'com', p.props.pressed ? 'no' : 'nc', 0.05, 0]],
+    read: (p, r, m) => { r.pressed = !!p.props.pressed; r.voltage = m.d('com', r.pressed ? 'no' : 'nc'); r.closed = r.pressed ? 'NO' : 'NC'; },
+    panel: (p, r, u) => u.toggle('pressed', 'Lever', 'Pressed', 'Released') + u.row('COM joined to', r.pressed ? 'NO' : 'NC') + u.row('Contact resistance', '0.05 Ω') + note('An SPDT lever microswitch rated 5 A at 125 V. COM is the common pin. With the lever released COM connects to NC; while pressed COM connects to NO. Use it for limit switches, door sensors and end stops.'),
+    meter: p => (p.props.pressed ? ['NO closed', 'on'] : ['NC closed']),
+    pose(p, k) { if (p.tumbler) { const target = p.props.pressed ? 0.16 : 0; p.tumbler.rotation.y += (target - p.tumbler.rotation.y) * Math.min(1, k); } },
+  },
+  slide_spdt: {
+    props: { right: false }, flip: 'right', needs: [['1'], ['2'], ['3']],
+    base: p => (p.props.right ? [['', '2', '3', 0.05, 0]] : [['', '2', '1', 0.05, 0]]),
+    read: (p, r, m) => { r.right = !!p.props.right; r.voltage = m.d('2', r.right ? '3' : '1'); },
+    panel: (p, r, u) => u.toggle('right', 'Slide position', 'Right · 2-3', 'Left · 1-2') + u.row('Common pin 2 joined to', r.right ? 'pin 3' : 'pin 1') + note('A 3-pin SPDT slide switch rated 0.3 A. Pin 2 is common; slide the knob left to join it to pin 1 or right to join it to pin 3. Click it in Simulate mode or use the panel.'),
+    meter: p => [p.props.right ? '2-3 closed' : '2-1 closed', 'on'],
+    pose(p, k) { if (p.slider) { const base = p.sliderBaseX ?? 0, target = base + (p.props.right ? 0.52 : -0.52); p.slider.position.x += (target - p.slider.position.x) * Math.min(1, k); } },
+  },
+
+  // ================================================================ 400-part catalogue: motors and outputs
+  servo_large: {
+    ...powered('vcc', 'gnd', 7), props: { angle: 90 }, needs: [['vcc'], ['gnd'], ['sig']], state0: () => ({ on: false, vcc: 5 }),
+    // a signal pin that nothing is wired to sits just below 0 V here, which tells it from one that is driven to 0 V (0°)
+    base: () => [['p', 'vcc', 'gnd', 1e5, 0], ['s', 'sig', 'gnd', 1e6, -0.2]], live: () => [],
+    next: (p, s, m) => { const v = m.d('vcc', 'gnd'), on = v > 4.5; return { on, vcc: on ? v : 5 }; },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.d('vcc', 'gnd'); r.sig = m.d('sig', 'gnd');
+      const vcc = Math.max(1, r.voltage), fromSignal = r.sig > -0.1;
+      r.angle = fromSignal ? clamp(r.sig / vcc * 180, 0, 180) : clamp(num(p.props.angle, 90), 0, 180); r.fromSignal = fromSignal;
+    },
+    panel: (p, r, u) => u.slider('angle', 'Horn angle', '°', 0, 180, clamp(Math.round(num(p.props.angle, 90)), 0, 180))
+      + u.supply(r) + u.row('Signal pin', r.fromSignal ? u.V(r.sig) : 'not connected') + u.row('Horn angle', r.powered ? `${Math.round(r.angle ?? 0)}°${r.fromSignal ? ' (from SIG)' : ''}` : 'no power')
+      + note('A high-torque 20 kg·cm metal-gear servo for 4.8-6.8 V. Wire VCC to a 5-6 V supply able to give 2 A and GND to GND; a 0-5 V signal on SIG sets the angle from 0 to 180 degrees. Click the panel slider to move the horn; if SIG is driven it follows that voltage.'),
+    meter: (p, r) => (r.powered ? [`servo ${Math.round(r.angle ?? 0)}°`, 'on'] : noPower),
+    burn: m => over('volts', Math.abs((m.V('vcc') - m.V('gnd'))), 7.5),
+    pose(p, k, r, u) {
+      if (!p.horn) return;
+      const target = r?.powered ? r.angle : (p.hornAngle ?? 0);
+      p.hornAngle = (p.hornAngle ?? 0) + (target - (p.hornAngle ?? 0)) * Math.min(1, (u?.dt ?? 0.016) * 9);
+      p.horn.rotation.y = p.hornAngle * Math.PI / 180;
+    },
+  },
+  blower: {
+    props: {}, needs: [['pos'], ['neg']], base: () => [['', 'pos', 'neg', 28, 0, true]],      // its electronics let the current through one way only
+    read: (p, r, m) => {
+      r.voltage = m.d('pos', 'neg'); r.current = m.i(''); const a = Math.abs(r.current ?? 0);
+      r.on = a > 0.12 && !p.burnt; r.reversed = r.voltage < -1; r.airflow = clamp(a / 0.4, 0, 1) * 100;
+    },
+    panel: (p, r, u) => u.row('State', r.on ? 'Spinning' : r.reversed ? 'Reversed - not spinning' : 'Stopped') + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0)))
+      + u.row('Airflow', `${Math.round(r.airflow ?? 0)} %`) + note('A 12 V 75 mm centrifugal blower. Power + from 12 V and - through a MOSFET or relay; it spins in one direction only. Watch the airflow meter and the rotor in Simulate mode.'),
+    meter: (p, r, u) => (r.on ? [`blast ${Math.round(r.airflow ?? 0)}% · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['stopped']),
+    burn: m => over('volts', Math.abs((m.V('pos') - m.V('neg'))), 15),
+    pose(p, k, r, u) {
+      if (!p.rotor) return;
+      const target = r?.on && !p.burnt ? clamp(Math.abs(r.current ?? 0) / 0.4, 0, 1) : 0;
+      p.spin = (p.spin ?? 0) + (target - (p.spin ?? 0)) * Math.min(1, k * 1.5);
+      if (u?.dt) p.rotor.rotation.y += p.spin * u.dt * 26;
+    },
+  },
+  electromagnet: {
+    props: {}, needs: [['pos'], ['neg']], base: () => [['', 'pos', 'neg', 28.8, 0]],
+    read: (p, r, m) => {
+      r.voltage = m.d('pos', 'neg'); r.current = m.i(''); const a = Math.abs(r.current ?? 0);
+      r.on = a > 0.12 && !p.burnt; r.force = Math.pow(clamp(a / 0.417, 0, 1.5), 2) * 5; r.power = Math.abs(r.voltage * a);
+    },
+    panel: (p, r, u) => u.row('State', r.on ? 'Energised · holding' : 'Off') + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0))) + u.row('Holding force', `${(r.force ?? 0).toFixed(1)} N`)
+      + note('A small 12 V lifting electromagnet rated about 5 W. Wire + and - to 12 V through a switch or MOSFET; add a flyback diode across the coil. Do not leave it powered for long periods.'),
+    meter: (p, r, u) => (r.on ? [`HOLD ${(r.force ?? 0).toFixed(1)} N · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('volts', Math.abs((m.V('pos') - m.V('neg'))), 15) ?? over('watts', Math.abs((m.V('pos') - m.V('neg')) * m.I('p')), 9),
+  },
+  peltier: {
+    props: { ambient: 25 }, needs: [['pos'], ['neg']], base: () => [['', 'pos', 'neg', 2.2, 0]],
+    read: (p, r, m) => {
+      r.voltage = m.d('pos', 'neg'); r.current = m.i(''); const a = Math.abs(r.current ?? 0), amb = clamp(num(p.props.ambient, 25), -20, 60);
+      r.on = a > 0.15 && !p.burnt; r.deltaT = clamp(a / 5.5, 0, 1) * 60; r.power = Math.abs(r.voltage * a);
+      r.cold = amb - r.deltaT; r.hot = amb + r.deltaT * 1.25; r.reversed = r.voltage < -0.5;
+    },
+    panel: (p, r, u) => u.slider('ambient', 'Ambient', ' °C', -20, 60, Math.round(clamp(num(p.props.ambient, 25), -20, 60)))
+      + u.row('State', r.on ? (r.reversed ? 'Pumping heat the other way' : 'Cooling the top plate') : 'Off') + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0)))
+      + u.row('Cold side', `${(r.cold ?? 0).toFixed(1)} °C`) + u.row('Hot side', `${(r.hot ?? 0).toFixed(1)} °C`) + u.row('Temperature difference', `${(r.deltaT ?? 0).toFixed(1)} °C`)
+      + note('A TEC1-12706 thermoelectric cooler rated 12 V 6 A. Current through the module pumps heat from one ceramic plate to the other. Mount the hot side to a heatsink and fan and never run it without one.'),
+    meter: (p, r, u) => (r.on ? [`ΔT ${(r.deltaT ?? 0).toFixed(0)}°C · ${u.I(Math.abs(r.current ?? 0))}`, 'on'] : ['off']),
+    burn: m => over('volts', Math.abs((m.V('pos') - m.V('neg'))), 15) ?? over('amps', Math.abs(m.I('p')), 6.3),
+  },
+  lock_solenoid: {
+    props: {}, needs: [['pos'], ['neg']], base: () => [['', 'pos', 'neg', 15, 0]],
+    read: (p, r, m) => {
+      r.voltage = m.d('pos', 'neg'); r.current = m.i(''); const a = Math.abs(r.current ?? 0);
+      r.on = a > 0.15 && !p.burnt; r.locked = !r.on; r.force = clamp(a / 0.8, 0, 1.5) * 12;
+    },
+    panel: (p, r, u) => u.row('Latch', r.locked ? 'Locked (bolt out)' : 'Released (bolt retracted)') + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0))) + u.row('Pull force', `${(r.force ?? 0).toFixed(1)} N`)
+      + note('A 12 V solenoid cabinet lock drawing about 0.8 A. Wire + and - through a transistor or relay and add a flyback diode across the coil. It releases while energised and locks again when the power goes off.'),
+    meter: (p, r, u) => (r.locked ? ['LOCKED'] : [`RELEASED · ${u.I(Math.abs(r.current ?? 0))}`, 'on']),
+    burn: m => over('volts', Math.abs((m.V('pos') - m.V('neg'))), 15) ?? over('amps', Math.abs(m.I('p')), 1.2),
+    pose(p, k, r) {
+      if (!p.plunger) return;
+      const base = p.plungerBaseY ?? 0, target = base + (r?.on && !p.burnt ? 0.72 : 0);
+      p.plunger.position.y += (target - p.plunger.position.y) * Math.min(1, k);
+    },
+  },
+
+  // ================================================================ 400-part catalogue: power
+  lm7905: negReg100({ volts: 5, drop: 2, maxv: 35, text: 'A 7905 fixed -5 V 1 A linear regulator in a TO-220 case. Wire IN to a negative supply of -7 V or lower, GND to ground and OUT to the negative rail. Add input and output capacitors in real life; the extra voltage becomes heat.' }),
+  lm7912: negReg100({ volts: 12, drop: 2, maxv: 35, text: 'A 7912 fixed -12 V 1 A linear regulator in a TO-220 case. Wire IN to a negative supply of -14 V or lower, GND to ground and OUT to the -12 V rail. It needs about 2 V of headroom.' }),
+  lm337: {
+    props: { volts: 5 }, needs: [['in'], ['adj'], ['out']], state0: () => ({ on: false, draw: 0 }),
+    live: (p, s) => {
+      const target = clamp(num(p.props.volts, 5), 1.25, 30);
+      return s.on ? [['', 'out', 'adj', 0.1, -target], ['in', 'adj', 'in', 1e5, 0, false, Math.max(0.001, s.draw)]] : [['pass', 'out', 'in', 0.4, 0.7, true]];
+    },
+    next: (p, s, m) => (m.d('adj', 'in') > clamp(num(p.props.volts, 5), 1.25, 30) + 2 ? { on: true, draw: drawn100(s, clamp(Math.abs(m.i('')), 0, 3)) } : { on: false, draw: 0 }),
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.vin = m.d('in', 'adj'); r.voltage = m.d('out', 'adj');
+      r.current = p.state.on ? Math.abs(m.i('')) : Math.abs(m.i('pass'));
+      r.set = clamp(num(p.props.volts, 5), 1.25, 30);
+    },
+    panel: (p, r, u) => `<div class="label">Output voltage</div><div class="chips">${[1.25, 3.3, 5, 9, 12].map(v => `<button type="button" class="chip ${Math.abs(+p.props.volts - v) < 0.01 ? 'sel' : ''}" data-vset="${v}">-${v} V</button>`).join('')}</div>`
+      + u.row('Input (IN to ADJ)', u.V(r.vin)) + u.row('Output (OUT to ADJ)', u.V(r.voltage)) + u.row('State', r.powered ? `Regulating at -${r.set ?? 5} V relative to ADJ` : 'Dropout (need more negative input)')
+      + u.row('Current', u.I(r.current ?? 0))
+      + note('An LM337 adjustable negative 1.5 A regulator in a TO-220 case. In this editor join ADJ to the circuit ground (negative) and choose the output voltage above; OUT then sits that many volts below ADJ. That is a shortcut: on a real board a resistor divider from OUT to ADJ sets the voltage, because the chip holds 1.25 V from ADJ to OUT. There is no ground pin on the package.'),
+    meter: (p, r, u) => (r.powered ? [`-${r.set ?? 5} V · ${u.I(r.current ?? 0)}`, 'on'] : ['dropout', 'bad']),
+    burn: m => back(m.V('adj') - m.V('in')) ?? over('volts', m.V('adj') - m.V('in'), 40) ?? over('amps', Math.abs(m.I('p')), 1.5),
+  },
+  solar12: {
+    source: { volts: 18, short: 1.2 }, props: { light: 70 }, state0: () => ({ full: false }), base: () => [],
+    // a panel holds its voltage until the light can give no more current (0.6 A in full sun); then the voltage gives way
+    live: (p, s) => { const k = clamp(num(p.props.light, 70), 0, 100) / 100, top = 18 * (k > 0.02 ? 0.85 + 0.15 * k : 20 * k); return [s.full ? ['', 'pos', 'neg', 2000, 0.6 * k * 2000] : ['', 'pos', 'neg', 0.5, top]]; },
+    next: (p, s, m) => { const k = clamp(num(p.props.light, 70), 0, 100) / 100, top = 18 * (k > 0.02 ? 0.85 + 0.15 * k : 20 * k); return { full: s.full ? m.d('pos', 'neg') < top : -m.i('') > 0.6 * k + 1e-3 }; },
+    panel: (p, r, u) => u.slider('light', 'Sunlight', ' %', 0, 100, Math.round(clamp(num(p.props.light, 70), 0, 100)))
+      + u.row('Output voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0))) + u.row('Power', `${(Math.abs((r.voltage ?? 0) * (r.current ?? 0))).toFixed(2)} W`)
+      + note('A 10 W panel for 12 V systems. It gives about 18 V with nothing connected and at most 0.6 A in full sun. In less light it can give less current, and a load that wants more pulls the voltage down. Wire + and - to a charge controller or regulator, or connect a load to see current flow.'),
+    meter: (p, r, u) => (pct(p, 'light', 70) < 1 ? ['dark'] : [`${u.V(r.voltage ?? 0)} · ${u.I(Math.abs(r.current ?? 0))}`, 'on']),
+    burn: m => over('volts', Math.max(0, -(m.V('pos') - m.V('neg'))), 25),
+  },
+  usbpd: {
+    source: { volts: 20, short: 3.2 }, props: { volts: 9 },
+    base: p => [['', 'pos', 'neg', 0.04, clamp(num(p.props.volts, 9), 5, 20)]],
+    panel: (p, r, u) => `<div class="label">Requested voltage</div><div class="chips">${[5, 9, 12, 15, 20].map(v => `<button type="button" class="chip ${+p.props.volts === v ? 'sel' : ''}" data-vset="${v}">${v} V</button>`).join('')}</div>`
+      + u.row('Output voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0))) + u.row('Power', `${(Math.abs((r.voltage ?? 0) * (r.current ?? 0))).toFixed(1)} W`)
+      + note('A USB-C PD trigger module. Connect a USB-C PD charger to the socket and choose 5, 9, 12, 15 or 20 V. POS and NEG then give the selected DC voltage up to 3 A.'),
+    meter: (p, r, u) => [`${Math.round(num(p.props.volts, 9))} V · ${u.I(Math.abs(r.current ?? 0))}`, 'on'],
+    burn: m => over('amps', Math.abs(m.I('p')), 3.3),
+  },
+  ubec5v: {
+    props: {}, needs: [['inp'], ['inn'], ['outp'], ['outn']], state0: () => ({ on: false, draw: 0 }),
+    base: () => [['g', 'inn', 'outn', 0.01, 0]],
+    live: (p, s) => (s.on ? [['', 'outp', 'outn', 0.05, 5], ['in', 'inp', 'inn', 1e5, 0, false, s.draw]] : [['pass', 'inp', 'outp', 0.2, 0]]),
+    next: (p, s, m) => { const vin = m.d('inp', 'inn'); return vin > 6.5 ? { on: true, draw: drawn100(s, clamp(-m.i('') * 5 / (0.9 * vin), 0, 5)) } : { on: false, draw: 0 }; },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.vin = m.d('inp', 'inn'); r.voltage = m.d('outp', 'outn');
+      r.current = p.state.on ? Math.abs(m.i('')) : Math.abs(m.i('pass')); r.input = p.state.on ? p.state.draw : r.current;
+    },
+    panel: (p, r, u) => u.supply(r) + u.row('Input', u.V(r.vin)) + u.row('Output', u.V(r.voltage)) + u.row('Mode', r.powered ? 'Regulating at 5 V' : 'Pass-through (input below 6.5 V)')
+      + u.row('Output current', u.I(r.current ?? 0)) + u.row('Current taken from the input', u.I(r.input ?? 0)) + note('A 5 V 3 A switch-mode BEC (battery eliminator circuit) for radio-controlled models. Wire IN+ and IN- to the battery and OUT+ and OUT- to the 5 V load. It regulates whenever the input is above about 6.5 V; below that the input passes through.'),
+    meter: (p, r, u) => (r.powered ? [`5 V · ${u.I(r.current ?? 0)}`, 'on'] : [`pass ${u.V(r.vin ?? 0)}`, 'bad']),
+    burn: m => back(m.V('inp') - m.V('inn')) ?? over('volts', m.V('inp') - m.V('inn'), 26) ?? over('amps', Math.abs(m.I('p')), 3.2),
+  },
+  lifepo4: cell(3.2, 0.02, 15, 'A 3.2 V 6000 mAh lithium iron phosphate (LiFePO4) cell. Wire + and - to your project. Do not short it and never charge it above 3.65 V; use a LiFePO4 charger or solar charge controller.'),
+  nimh_pack: cell(4.8, 0.06, 10, 'A 4.8 V 2000 mAh rechargeable NiMH battery pack made of four AA cells. Wire + and - to your circuit; never short it. Charge it with a NiMH charger at 0.1C to 0.5C.'),
+  powerbank: cell(5, 0.08, 2.5, 'A 5 V 10000 mAh USB power bank with USB-A and USB-C sockets. Wire + and - to your circuit. In this editor it supplies a steady 5 V; on a real one press the button if it has shut off into standby.'),
+
+  // ================================================================ 400-part catalogue: communication
+  hc12: {
+    ...i2cSensor({
+      props: { connected: false }, min: 3.1, max: 5.5,
+      fill: (p, r, m) => { r.connected = !!p.props.connected; r.txd = m.v('txd'); },
+      panel: (p, r, u) => u.toggle('connected', 'Radio link', 'Connected', 'Searching') + u.supply(r) + u.row('Link', r.connected ? 'Paired at 9600 baud' : 'Not connected')
+        + u.row('TXD', r.powered ? `idle HIGH · ${u.V(r.txd ?? 0)}` : '-') + note('An HC-12 long-range 433 MHz serial module rated 100 mW. Wire VCC to 3.3-5 V and GND to GND; TXD and RXD are 9600 baud UART with 3.3-5 V logic. Click it to connect or disconnect the radio link.'),
+      meter: (p, r) => [`${r.connected ? 'HC-12 linked' : 'HC-12 searching'}`, r.connected ? 'on' : undefined],
+    }),
+    live: (p, s) => (s.on ? [['t', 'txd', 'gnd', 200, Math.min(3.3, s.vcc)]] : []),
+  },
+  fram: {
+    ...i2cSensor({
+      props: { locked: false, address: 0, value: 170 }, min: 2.7, max: 5.5,
+      fill: (p, r, m) => { r.locked = !!p.props.locked || m.v('wp') > r.voltage / 2; r.address = clamp(Math.round(num(p.props.address, 0)), 0, 32767); r.value = clamp(Math.round(num(p.props.value, 170)), 0, 255); },
+      panel: (p, r, u) => u.toggle('locked', 'Write protect', 'Protected', 'Writable') + u.slider('address', 'Address', '', 0, 32767, clamp(Math.round(num(p.props.address, 0)), 0, 32767), 1)
+        + u.slider('value', 'Byte', '', 0, 255, clamp(Math.round(num(p.props.value, 170)), 0, 255)) + u.supply(r)
+        + u.row('Stored byte', `0x${(r.value ?? 0).toString(16).padStart(2, '0').toUpperCase()} at 0x${(r.address ?? 0).toString(16).padStart(4, '0').toUpperCase()}`) + u.row('State', r.locked ? 'Write protected by WP' : 'Writable')
+        + note('An MB85RC256V 256 Kbit ferroelectric RAM module — 32K bytes that keep their data without power and can be rewritten many times. Wire VCC to 3.3-5 V, GND to GND, SDA/SCL to I2C. Pull WP HIGH to write-protect stored data.'),
+      meter: (p, r) => [`${r.locked ? 'locked' : 'FRAM ok'} · 0x${(r.value ?? 0).toString(16).padStart(2, '0').toUpperCase()}`, 'on'],
+    }),
+    base: () => [['', 'vcc', 'gnd', 1e5, 0], ['wp', 'wp', 'gnd', 1e5, 0]],
+  },
+  sim7600: {
+    ...powered('vcc', 'gnd', 5.5), props: { registered: false, signal: 18, ring: false }, needs: [['vcc'], ['gnd'], ['txd'], ['rxd']],
+    state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['p', 'vcc', 'gnd', 2000, 0]],
+    live: (p, s) => (s.on ? [['ri', 'ri', 'gnd', 200, p.props.ring ? 0.05 : s.vcc]] : []),
+    next: (p, s, m) => supplyState(s, m, 4.0),
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc'); r.registered = !!p.props.registered;
+      r.signal = clamp(Math.round(num(p.props.signal, 18)), 0, 31); r.ring = !!p.props.ring; r.ri = m.v('ri'); r.pwr = m.v('pwr');
+    },
+    panel: (p, r, u) => u.toggle('registered', 'Network', 'Registered', 'No service') + u.slider('signal', 'Signal strength', ' /31', 0, 31, clamp(Math.round(num(p.props.signal, 18)), 0, 31))
+      + u.toggle('ring', 'Incoming call', 'Ringing', 'Idle') + u.supply(r) + u.row('RI', !r.powered ? '-' : r.ring ? 'LOW - ringing' : 'HIGH') + u.row('PWRKEY', u.V(r.pwr ?? 0))
+      + note('A SIM7600E 4G LTE and GNSS module. Power VCC from a 5 V supply that can give 2 A peaks (not a board pin). Connect TXD/RXD to a serial port and RI to an interrupt if needed. Click it to register, set signal strength and simulate a call.'),
+    meter: (p, r) => (!r.powered ? noPower : r.registered ? [`4G · ${r.signal}/31`, 'on'] : ['no service']),
+    burn: m => over('volts', Math.abs((m.V('vcc') - m.V('gnd'))), 5.8),
+  },
+  e32: {
+    ...powered('vcc', 'gnd', 5.5), props: { busy: false, rssi: -75 }, needs: [['vcc'], ['gnd']],
+    state0: () => ({ on: false, vcc: 5, mode: 0, aux: false }),
+    base: () => [['p', 'vcc', 'gnd', 20000, 0], ['dm0', 'm0', 'vcc', 100000, 0], ['dm1', 'm1', 'vcc', 100000, 0]],
+    live: (p, s) => (s.on ? [['aux', 'aux', 'gnd', 200, s.aux ? s.vcc : 0.05]] : []),
+    next: (p, s, m) => {
+      const n = supplyState(s, m, 3.0);
+      const mode = n.on ? ((m.v('m0') > n.vcc / 2 ? 1 : 0) | (m.v('m1') > n.vcc / 2 ? 2 : 0)) : 0;
+      return { ...n, mode, aux: n.on && !p.props.busy };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc'); r.mode = p.state.mode; r.aux = m.v('aux');
+      r.busy = !!p.props.busy; r.rssi = clamp(Math.round(num(p.props.rssi, -75)), -130, -20); r.txd = m.v('txd'); r.rxd = m.v('rxd');
+    },
+    panel: (p, r, u) => u.toggle('busy', 'Radio', 'Transmitting (busy)', 'Idle') + u.slider('rssi', 'Signal strength', ' dBm', -130, -20, clamp(Math.round(num(p.props.rssi, -75)), -130, -20))
+      + u.supply(r) + u.row('Mode M1 M0', ['Normal', 'Wake-up', 'Power-saving', 'Configuration'][r.mode ?? 0]) + u.row('AUX', !r.powered ? '-' : r.busy ? 'LOW - busy' : 'HIGH - ready')
+      + note('An EBYTE E32 433 MHz 1 W UART transceiver. Wire VCC to 3.3-5 V and GND to GND; TXD/RXD go to a microcontroller serial port. M0 and M1 select normal, wake-up, power-saving or configuration mode: join both to GND for normal use, because left open they are pulled HIGH, which is configuration mode; AUX goes LOW while the radio is busy.'),
+    meter: (p, r) => (!r.powered ? noPower : r.busy ? ['E32 TX busy', 'on'] : [`E32 ${r.rssi} dBm`]),
+  },
+  rtc_pcf8523: {
+    ...powered('vcc', 'gnd', 5.5), props: { time: '12:00', alarm: '07:00' }, needs: [['vcc'], ['gnd']],
+    state0: () => ({ on: false, vcc: 5, intLow: false }),
+    base: () => [['p', 'vcc', 'gnd', 1e5, 0]],
+    live: (p, s) => (s.on ? [['int', 'int', 'gnd', 200, s.intLow ? 0.05 : s.vcc]] : []),
+    next: (p, s, m) => {
+      const n = supplyState(s, m, 2.5);
+      const t = String(p.props.time ?? '').slice(0, 5), a = String(p.props.alarm ?? '').slice(0, 5);
+      return { ...n, intLow: n.on && t.length > 0 && t === a };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc'); r.intLow = p.state.intLow; r.int = m.v('int');
+      r.time = String(p.props.time ?? '').slice(0, 5); r.alarm = String(p.props.alarm ?? '').slice(0, 5);
+    },
+    panel: (p, r, u) => `<div class="label">Time (HH:MM)</div><div class="chips"><input data-textprop="time" maxlength="5" value="${String(p.props.time ?? '12:00').replace(/"/g, '&quot;')}" style="width:80px"></div>`
+      + `<div class="label">Alarm (HH:MM)</div><div class="chips"><input data-textprop="alarm" maxlength="5" value="${String(p.props.alarm ?? '07:00').replace(/"/g, '&quot;')}" style="width:80px"></div>`
+      + u.supply(r) + u.row('Time', r.time ?? '') + u.row('Alarm', r.alarm ?? '') + u.row('INT', !r.powered ? '-' : r.intLow ? 'LOW - alarm matches' : 'HIGH')
+      + note('A PCF8523 I2C real-time clock module with a backup coin cell. Wire VCC to 3.3-5 V, GND to GND and SDA/SCL to I2C. Set the time and alarm above; the free INT pin goes LOW when the alarm matches the time.'),
+    meter: (p, r) => (!r.powered ? noPower : r.intLow ? ['ALARM', 'on'] : [r.time ?? '--:--']),
+  },
+
+  // ================================================================ 400-part catalogue: sensors
+  ds18b20_probe: {
+    ...powered('vcc', 'gnd', 5.5), props: { temp: 24 }, needs: [['vcc'], ['gnd'], ['data']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['p', 'vcc', 'gnd', 1e5, 0]],
+    live: (p, s) => (s.on ? [['d', 'data', 'gnd', 200, s.vcc]] : []),
+    next: (p, s, m) => supplyState(s, m, 3),
+    read: (p, r, m) => { r.powered = p.state.on; r.voltage = m.v('vcc'); r.temp = clamp(num(p.props.temp, 24), -55, 125); r.data = m.v('data'); },
+    panel: (p, r, u) => u.slider('temp', 'Water temperature', ' °C', -55, 125, num(p.props.temp, 24), 0.5) + u.supply(r) + u.row('Reading', `${(r.temp ?? 0).toFixed(1)} °C`) + u.row('DATA idle', u.V(r.data))
+      + note('A waterproof stainless-steel DS18B20 1-Wire temperature probe with a 1 m cable, measuring -55 to 125 °C. Wire VCC to 5 V, GND to GND and DATA to a digital pin; add a 4.7 kΩ pull-up from DATA to 5 V.'),
+    meter: (p, r) => [`${(r.temp ?? 0).toFixed(1)} °C`, 'on'],
+  },
+  pt100: {
+    props: { temp: 25 }, needs: [['p1'], ['p2']],
+    base: p => {
+      const T = clamp(num(p.props.temp, 25), -200, 850);
+      const R = 100 * (1 + 3.9083e-3 * T - 5.775e-7 * T * T - (T < 0 ? 4.183e-12 * (T - 100) * T * T * T : 0));
+      return [['', 'p1', 'p2', R, 0]];
+    },
+    read: (p, r, m) => { r.temp = clamp(num(p.props.temp, 25), -200, 850); r.voltage = m.d('p1', 'p2'); r.current = m.i(''); r.resistance = Math.abs(r.voltage / (r.current || 1e-9)); },
+    panel: (p, r, u) => u.slider('temp', 'Temperature', ' °C', -200, 850, clamp(Math.round(num(p.props.temp, 25)), -200, 850))
+      + u.row('Resistance', u.R(r.resistance ?? 100)) + u.row('Voltage', u.V(r.voltage)) + u.row('Current', u.I(Math.abs(r.current ?? 0)))
+      + note('A 2-wire PT100 platinum resistance thermometer probe. Its resistance is 100 Ω at 0 °C and changes with temperature, about 18 Ω at -200 °C and 390 Ω at 850 °C. Connect the two wires to the RTD inputs of a MAX31865 module.'),
+    meter: (p, r, u) => [`${(r.temp ?? 0).toFixed(0)}°C · ${u.R(r.resistance ?? 100)}`],
+  },
+  mq9: gasSensor({ label: 'CO / combustible gas', ao: f => 0.08 + 0.84 * f, doAt: 0.45, noteText: 'A tin-oxide sensor for carbon monoxide and combustible gas. AO rises from about 0.4 V towards VCC with gas; DO goes LOW above the trimmer setting. It needs a warm-up and is not a life-safety detector.', meterOn: 'GAS HIGH', meterOff: 'clean' }),
+  mq131: gasSensor({ label: 'Ozone', ao: f => 0.08 + 0.84 * f, doAt: 0.45, noteText: 'A tin-oxide sensor for ozone (O3). AO rises with ozone concentration and DO goes LOW above the trimmer setting. It needs a long warm-up and is not a calibrated instrument.', meterOn: 'O3 HIGH', meterOff: 'clean' }),
+  mpx5010: analogSensor({
+    props: { pressure: 0 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc * (0.04 + 0.90 * clamp(num(p.props.pressure, 0), 0, 10) / 10),
+    read: (p, r) => { r.pressure = clamp(num(p.props.pressure, 0), 0, 10); },
+    panel: (p, r, u) => u.slider('pressure', 'Differential pressure', ' kPa', 0, 10, clamp(num(p.props.pressure, 0), 0, 10), 0.1) + u.supply(r) + u.row('Pressure', `${(r.pressure ?? 0).toFixed(1)} kPa`) + u.row('OUT', u.V(r.voltage))
+      + note('An MPX5010 0-10 kPa differential pressure sensor. Wire VCC to 5 V, GND to GND and OUT to an analog pin. OUT is about 0.2 V at 0 kPa and rises to about 4.7 V at 10 kPa.'),
+    meter: (p, r, u) => [`${(r.pressure ?? 0).toFixed(1)} kPa · ${u.V(r.voltage)}`, 'on'],
+  }),
+  acs758: analogSensor({
+    props: { current: 0 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc / 2 + 0.04 * clamp(num(p.props.current, 0), -50, 50),
+    read: (p, r) => { r.amps = clamp(num(p.props.current, 0), -50, 50); },
+    panel: (p, r, u) => u.slider('current', 'Load current', ' A', -50, 50, clamp(num(p.props.current, 0), -50, 50), 0.5) + u.supply(r) + u.row('Current', `${(r.amps ?? 0) >= 0 ? '+' : ''}${(r.amps ?? 0).toFixed(1)} A`) + u.row('OUT', u.V(r.voltage))
+      + note('An ACS758LCB-050B Hall-effect current sensor for -50 to +50 A. Pass the load current through the two large copper terminals on the board (not breadboard pins). Wire VCC to 5 V, GND to GND and OUT to an analog pin; OUT is 2.5 V at zero current and moves 40 mV per amp.'),
+    meter: (p, r, u) => [`${(r.amps ?? 0) >= 0 ? '+' : ''}${(r.amps ?? 0).toFixed(1)} A · ${u.V(r.voltage)}`, 'on'],
+  }),
+  ina226: {
+    ...powered('vcc', 'gnd', 5.5), props: { limit: 1.5 }, needs: [['vcc'], ['gnd'], ['inp'], ['inn']],
+    state0: () => ({ on: false, vcc: 5, alert: false }),
+    base: () => [['sh', 'inp', 'inn', 0.002, 0], ['p', 'vcc', 'gnd', 1e5, 0]],
+    live: (p, s) => (s.on ? [['al', 'alert', 'gnd', 200, s.alert ? 0.05 : s.vcc]] : []),
+    next: (p, s, m) => {
+      const n = supplyState(s, m, 2.7); const a = m.i('sh'), lim = clamp(num(p.props.limit, 1.5), 0, 10);
+      return { ...n, alert: n.on && Math.abs(a) > lim };
+    },
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc'); r.amps = m.i('sh'); r.shunt = m.d('inp', 'inn'); r.bus = m.d('inn', 'gnd');
+      r.power = Math.abs(r.amps * r.bus); r.alert = p.state.alert; r.limit = clamp(num(p.props.limit, 1.5), 0, 10);
+    },
+    panel: (p, r, u) => u.slider('limit', 'ALERT limit', ' A', 0, 10, clamp(num(p.props.limit, 1.5), 0, 10), 0.1) + u.supply(r)
+      + u.row('Current (shunt)', `${(r.amps ?? 0) >= 0 ? '+' : ''}${(r.amps ?? 0).toFixed(3)} A`) + u.row('Shunt drop', u.V(r.shunt)) + u.row('Bus voltage (IN-)', u.V(r.bus))
+      + u.row('Power', `${(r.power ?? 0).toFixed(2)} W`) + u.row('ALERT', !r.powered ? '-' : r.alert ? 'LOW - over limit' : 'HIGH - normal')
+      + note('An INA226 36 V 16-bit I2C current and power monitor with a 0.002 Ω shunt between IN+ and IN-. Wire VCC to 3.3-5 V, GND to GND and SDA/SCL to I2C; put the load current from IN+ to IN-. ALERT goes LOW when the current exceeds the panel limit.'),
+    meter: (p, r, u) => (r.powered ? [`${Math.abs(r.amps ?? 0).toFixed(2)} A · ${(r.power ?? 0).toFixed(1)} W`, r.alert ? 'on' : undefined] : noPower),
+    burn: m => over('amps', Math.abs(m.I('z', '_sh')), 10),
+  },
+  zmpt101b: analogSensor({
+    props: { volts: 230 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc / 2 + 0.004 * clamp(num(p.props.volts, 230), 0, 250),
+    read: (p, r) => { r.ac = clamp(num(p.props.volts, 230), 0, 250); },
+    panel: (p, r, u) => u.slider('volts', 'AC voltage', ' V RMS', 0, 250, clamp(num(p.props.volts, 230), 0, 250), 1) + u.supply(r) + u.row('AC input', `${(r.ac ?? 0).toFixed(0)} V`) + u.row('OUT (instantaneous)', u.V(r.voltage))
+      + note('A ZMPT101B AC voltage sensor module for 0-250 V AC. Connect the blue screw terminal across the AC voltage to measure. Wire VCC to 5 V, GND to GND and OUT to an analog pin; the output is centred near 2.5 V and swings with the AC waveform.'),
+    meter: (p, r, u) => [`${(r.ac ?? 0).toFixed(0)} V AC · ${u.V(r.voltage)}`, 'on'],
+  }),
+  sct013: analogSensor({
+    props: { amps: 0 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc / 2 + 0.02 * clamp(num(p.props.amps, 0), 0, 100),
+    read: (p, r) => { r.amps = clamp(num(p.props.amps, 0), 0, 100); },
+    panel: (p, r, u) => u.slider('amps', 'AC current', ' A', 0, 100, clamp(num(p.props.amps, 0), 0, 100), 1) + u.supply(r) + u.row('AC current', `${(r.amps ?? 0).toFixed(0)} A`) + u.row('OUT (instantaneous)', u.V(r.voltage))
+      + note('An SCT-013-000 split-core 100 A AC current transformer with a burden resistor board. Clip the jaws around one AC conductor (not both). Power the burden board from 5 V, ground GND and read OUT on an analog pin; the output centres at 2.5 V and changes with current.'),
+    meter: (p, r, u) => [`${(r.amps ?? 0).toFixed(0)} A AC · ${u.V(r.voltage)}`, 'on'],
+  }),
+  pzem004t: {
+    ...i2cSensor({
+      props: { volts: 230, current: 5, freq: 50 }, min: 4.5, max: 5.5,
+      fill: (p, r) => {
+        r.acVolts = clamp(num(p.props.volts, 230), 80, 260); r.amps = clamp(num(p.props.current, 5), 0, 100); r.freq = clamp(num(p.props.freq, 50), 45, 65);
+        r.power = r.acVolts * r.amps; r.pf = 1;
+      },
+      panel: (p, r, u) => u.slider('volts', 'AC voltage', ' V', 80, 260, clamp(num(p.props.volts, 230), 80, 260), 1) + u.slider('current', 'AC current', ' A', 0, 100, clamp(num(p.props.current, 5), 0, 100), 0.5)
+        + u.slider('freq', 'Frequency', ' Hz', 45, 65, clamp(num(p.props.freq, 50), 45, 65), 0.1) + u.supply(r)
+        + u.row('Voltage', `${(r.acVolts ?? 0).toFixed(1)} V`) + u.row('Current', `${(r.amps ?? 0).toFixed(2)} A`) + u.row('Active power', `${(r.power ?? 0).toFixed(0)} W`) + u.row('Power factor', '1.00')
+        + note('A PZEM-004T V3 AC energy meter module rated 100 A with a UART output. Wire VCC to 5 V and GND to GND; TXD/RXD go to a 3.3 V serial port (use a divider). The AC load passes through the transformer and CT coil on the board.'),
+      meter: (p, r) => [`${(r.acVolts ?? 0).toFixed(0)} V · ${(r.amps ?? 0).toFixed(1)} A · ${(r.power ?? 0).toFixed(0)} W`, 'on'],
+    }),
+  },
+  as7341: {
+    ...i2cSensor({
+      props: { red: 180, green: 140, blue: 100, nir: 80 }, min: 2.7, max: 5.5,
+      fill: (p, r) => {
+        const R = clamp(Math.round(num(p.props.red, 180)), 0, 255), G = clamp(Math.round(num(p.props.green, 140)), 0, 255), B = clamp(Math.round(num(p.props.blue, 100)), 0, 255), N = clamp(Math.round(num(p.props.nir, 80)), 0, 255);
+        r.red = R; r.green = G; r.blue = B; r.nir = N;
+        r.clear = clamp(R + G + B, 0, 1000); r.channels = [
+          [415, Math.round(0.35 * B + 0.15 * R)], [445, Math.round(0.55 * B + 0.10 * G)], [480, Math.round(0.80 * B + 0.05 * G)], [515, Math.round(0.50 * G + 0.30 * B)],
+          [555, G], [590, Math.round(0.60 * G + 0.50 * R)], [630, Math.round(0.80 * R + 0.10 * G)], [680, R],
+        ].map(([nm, v]) => [nm, clamp(v, 0, 1000)]);
+      },
+      panel: (p, r, u) => u.slider('red', 'Red', '', 0, 255, clamp(Math.round(num(p.props.red, 180)), 0, 255)) + u.slider('green', 'Green', '', 0, 255, clamp(Math.round(num(p.props.green, 140)), 0, 255))
+        + u.slider('blue', 'Blue', '', 0, 255, clamp(Math.round(num(p.props.blue, 100)), 0, 255)) + u.slider('nir', 'Near IR', '', 0, 255, clamp(Math.round(num(p.props.nir, 80)), 0, 255)) + u.supply(r)
+        + u.row('Clear / NIR', `${r.clear ?? 0} / ${r.nir ?? 0}`) + (r.channels ?? []).slice(0, 6).map(([nm, v]) => u.row(`${nm} nm`, v)).join('')
+        + note('An AS7341 11-channel spectral sensor covering visible light plus near-infrared over I2C. Wire VCC to 3.3-5 V, GND to GND, SDA/SCL to I2C and INT if used. Adjust the light colour above to see the channel readings.'),
+      meter: (p, r) => [`R${r.red ?? 0} G${r.green ?? 0} B${r.blue ?? 0}`, 'on'],
+    }),
+  },
+  pmw3901: {
+    ...i2cSensor({
+      props: { mx: 0, my: 0 }, min: 3.0, max: 3.6,
+      fill: (p, r) => { r.mx = clamp(Math.round(num(p.props.mx, 0)), -100, 100); r.my = clamp(Math.round(num(p.props.my, 0)), -100, 100); },
+      panel: (p, r, u) => u.slider('mx', 'Motion X', ' counts', -100, 100, clamp(Math.round(num(p.props.mx, 0)), -100, 100), 1) + u.slider('my', 'Motion Y', ' counts', -100, 100, clamp(Math.round(num(p.props.my, 0)), -100, 100), 1) + u.supply(r)
+        + u.row('ΔX / ΔY', `${r.mx ?? 0} / ${r.my ?? 0} counts`) + note('A PMW3901 optical-flow sensor for drones and robots. Wire VCC to 3.3 V, GND to GND, and CS, SCK, MOSI, MISO and INT to SPI pins. Slide the motion X/Y values to simulate ground moving under the sensor.'),
+      meter: (p, r) => [`ΔX ${r.mx ?? 0} · ΔY ${r.my ?? 0}`, 'on'],
+    }),
+  },
+  linearray8: {
+    ...powered('vcc', 'gnd', 5.5), props: { line: 3.5 }, needs: [['vcc'], ['gnd']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['p', 'vcc', 'gnd', 20000, 0]],
+    live: (p, s) => {
+      if (!s.on) return [];
+      const pos = clamp(num(p.props.line, 3.5), 0, 7);
+      return Array.from({ length: 8 }, (_, k) => { const hit = Math.abs(k - pos) < 0.51; return [`s${k}`, `s${k + 1}`, 'gnd', 200, hit ? 0.05 : s.vcc]; });
+    },
+    next: (p, s, m) => supplyState(s, m, 3),
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc'); r.line = clamp(num(p.props.line, 3.5), 0, 7);
+      r.detects = Array.from({ length: 8 }, (_, k) => Math.abs(k - r.line) < 0.51);
+      r.outV = r.detects.map((_, k) => m.d(`s${k + 1}`, 'gnd'));
+    },
+    panel: (p, r, u) => u.slider('line', 'Line position', '', 0, 7, clamp(num(p.props.line, 3.5), 0, 7), 0.1) + u.supply(r)
+      + u.row('Line seen by', (r.detects ?? []).map((d, k) => (d ? `S${k + 1}` : '')).filter(Boolean).join(' ') || 'none') + u.row('Outputs S1…S8', (r.detects ?? []).map(d => (d ? 'L' : 'H')).join(' '))
+      + note('An eight-channel infrared line-tracking sensor array. Wire VCC to 5 V and GND to GND. Each output S1-S8 goes LOW when that sensor sees the black line and HIGH otherwise. Slide the line position to move the pattern across the array.'),
+    meter: (p, r) => (!r.powered ? noPower : [r.detects?.some(Boolean) ? `S${r.detects.indexOf(true) + 1} on line` : 'no line']),
+  },
+  hall_linear: analogSensor({
+    props: { field: 0 }, min: 2.7, max: 6.5,
+    volts: (p, s) => s.vcc / 2 + 0.0028 * s.vcc * clamp(num(p.props.field, 0), -100, 100),
+    read: (p, r) => { r.field = clamp(num(p.props.field, 0), -100, 100); },
+    panel: (p, r, u) => u.slider('field', 'Magnetic field', ' mT', -100, 100, clamp(num(p.props.field, 0), -100, 100), 1) + u.supply(r) + u.row('Field', `${(r.field ?? 0).toFixed(0)} mT`) + u.row('OUT', u.V(r.voltage))
+      + note('An SS49E ratiometric linear Hall-effect sensor in a TO-92 package. Wire VCC to 3.3-5 V, GND to GND and OUT to an analog pin. With no magnet nearby OUT is about half the supply; a south pole near the flat face raises it and a north pole lowers it.'),
+    meter: (p, r, u) => [`${(r.field ?? 0).toFixed(0)} mT · ${u.V(r.voltage)}`, 'on'],
+  }),
+  emg: analogSensor({
+    props: { activity: 0 }, min: 3.0, max: 5.5,
+    volts: (p, s) => s.vcc * pct(p, 'activity', 0) / 100,
+    read: (p, r) => { r.activity = pct(p, 'activity', 0); },
+    panel: (p, r, u) => u.slider('activity', 'Muscle activity', ' %', 0, 100, pct(p, 'activity', 0)) + u.supply(r) + u.row('OUT (envelope)', u.V(r.voltage)) + u.row('Activity', `${Math.round(r.activity ?? 0)} %`)
+      + note('A MyoWare-compatible EMG muscle sensor module. Power VCC from 3.3-5 V and GND to GND. Stick the three electrode pads on a muscle; OUT gives an envelope from 0 V (relaxed) to about VCC (contracted).'),
+    meter: (p, r, u) => [`${Math.round(r.activity ?? 0)}% · ${u.V(r.voltage)}`, 'on'],
+  }),
+  gsr: analogSensor({
+    props: { response: 30 }, min: 3.0, max: 5.5,
+    volts: (p, s) => s.vcc * (0.05 + 0.85 * pct(p, 'response', 30) / 100),
+    read: (p, r) => { r.response = pct(p, 'response', 30); },
+    panel: (p, r, u) => u.slider('response', 'Skin conductance', ' %', 0, 100, pct(p, 'response', 30)) + u.supply(r) + u.row('OUT', u.V(r.voltage)) + u.row('Response', `${Math.round(r.response ?? 0)} %`)
+      + note('A galvanic skin response (GSR) sensor module. Power VCC from 3.3-5 V and GND to GND. Put two fingers on the metal electrodes or wrap the strap around two fingers; OUT rises with skin conductance.'),
+    meter: (p, r, u) => [`${Math.round(r.response ?? 0)}% · ${u.V(r.voltage)}`, 'on'],
+  }),
+  ld2410: {
+    ...powered('vcc', 'gnd', 5.5), props: { present: false, distance: 100 }, needs: [['vcc'], ['gnd']], state0: () => ({ on: false, vcc: 5 }),
+    base: () => [['p', 'vcc', 'gnd', 20000, 0]],
+    live: (p, s) => (s.on ? [['o', 'out', 'gnd', 200, p.props.present ? Math.min(3.3, s.vcc) : 0.05]] : []),
+    next: (p, s, m) => supplyState(s, m, 4.5),
+    read: (p, r, m) => {
+      r.powered = p.state.on; r.voltage = m.v('vcc'); r.present = !!p.props.present;
+      r.distance = clamp(Math.round(num(p.props.distance, 100)), 20, 600); r.out = m.v('out');
+    },
+    panel: (p, r, u) => u.toggle('present', 'Presence', 'Person present', 'Nobody there') + u.slider('distance', 'Distance', ' cm', 20, 600, clamp(Math.round(num(p.props.distance, 100)), 20, 600), 5) + u.supply(r)
+      + u.row('OUT', !r.powered ? '-' : r.present ? 'HIGH - presence' : 'LOW - clear') + u.row('Target distance', `${r.distance ?? 0} cm`)
+      + note('An HLK-LD2410 24 GHz human presence radar module. Power VCC from 5 V and GND to GND. TXD/RXD go to a 3.3 V serial port for detailed distance data; OUT goes HIGH (3.3 V) when a person is present.'),
+    meter: (p, r) => (!r.powered ? noPower : r.present ? [`present · ${r.distance} cm`, 'on'] : ['clear']),
+  },
+  anemometer: analogSensor({
+    props: { wind: 0 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc * clamp(num(p.props.wind, 0), 0, 60) / 60,
+    read: (p, r) => { r.wind = clamp(num(p.props.wind, 0), 0, 60); },
+    panel: (p, r, u) => u.slider('wind', 'Wind speed', ' m/s', 0, 60, clamp(num(p.props.wind, 0), 0, 60), 0.5) + u.supply(r) + u.row('Wind speed', `${(r.wind ?? 0).toFixed(1)} m/s`) + u.row('OUT', u.V(r.voltage))
+      + note('A three-cup wind speed anemometer for 0-60 m/s. Wire VCC to 5 V, GND to GND and OUT to an analog pin. A stronger wind spins the cups faster and raises OUT from 0 V up to about 5 V at 60 m/s.'),
+    meter: (p, r, u) => [`${(r.wind ?? 0).toFixed(1)} m/s · ${u.V(r.voltage)}`, 'on'],
+    pose(p, k, r, u) {
+      if (!p.rotor) return;
+      const target = clamp((r?.wind ?? 0) / 60, 0, 1);      // the wind turns it, with or without power
+      p.spin = (p.spin ?? 0) + (target - (p.spin ?? 0)) * Math.min(1, k * 1.5);
+      if (u?.dt) p.rotor.rotation.y += p.spin * u.dt * 16;
+    },
+  }),
+  windvane: analogSensor({
+    props: { direction: 0 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc * clamp(num(p.props.direction, 0), 0, 359) / 360,
+    read: (p, r) => { r.direction = clamp(num(p.props.direction, 0), 0, 359); },
+    panel: (p, r, u) => u.slider('direction', 'Wind direction', '°', 0, 359, clamp(Math.round(num(p.props.direction, 0)), 0, 359), 1) + u.supply(r) + u.row('Direction', `${Math.round(r.direction ?? 0)}°`) + u.row('OUT', u.V(r.voltage))
+      + note('A wind direction vane for 0-360 degrees. Wire VCC to 5 V, GND to GND and OUT to an analog pin. Set the wind direction in the panel; OUT changes from 0 V to 5 V over a full turn and the vane points that way.'),
+    meter: (p, r, u) => [`${Math.round(r.direction ?? 0)}° · ${u.V(r.voltage)}`, 'on'],
+    pose(p, k, r, u) {
+      if (!p.rotor) return;
+      const target = (r?.direction ?? 0) * Math.PI / 180;
+      p.rotor.rotation.y += (target - p.rotor.rotation.y) * Math.min(1, k);
+    },
+  }),
+  raingauge: analogSensor({
+    props: { rain: 0 }, min: 4.5, max: 5.5,
+    volts: (p, s) => s.vcc * clamp(num(p.props.rain, 0), 0, 50) / 50,
+    read: (p, r) => { r.rain = clamp(num(p.props.rain, 0), 0, 50); r.tips = r.rain / 0.2; },
+    panel: (p, r, u) => u.slider('rain', 'Rain rate', ' mm/h', 0, 50, clamp(num(p.props.rain, 0), 0, 50), 0.5) + u.supply(r) + u.row('Rain rate', `${(r.rain ?? 0).toFixed(1)} mm/h`) + u.row('Tips', `${(r.tips ?? 0).toFixed(0)} tips/hour`) + u.row('OUT', u.V(r.voltage))
+      + note('A tipping-bucket rain gauge: each tip empties 0.2 mm of rain. Wire VCC to 5 V, GND to GND and OUT to an analog pin. Slide the rain rate in the panel to simulate heavier or lighter rain; the output rises with the rate.'),
+    meter: (p, r, u) => [`${(r.rain ?? 0).toFixed(1)} mm/h · ${u.V(r.voltage)}`, 'on'],
+  }),
+  mlx90640: {
+    ...i2cSensor({
+      props: { hot: 60, ambient: 25 }, min: 3.0, max: 3.6,
+      fill: (p, r) => {
+        r.hot = clamp(num(p.props.hot, 60), -40, 300); r.ambient = clamp(num(p.props.ambient, 25), -40, 125);
+        r.spread = r.hot - r.ambient; r.average = r.ambient + r.spread / 768;
+      },
+      panel: (p, r, u) => u.slider('hot', 'Hot spot', ' °C', -40, 300, clamp(num(p.props.hot, 60), -40, 300), 1) + u.slider('ambient', 'Background', ' °C', -40, 125, clamp(num(p.props.ambient, 25), -40, 125), 0.5) + u.supply(r)
+        + u.row('Hottest pixel', `${(r.hot ?? 0).toFixed(1)} °C`) + u.row('Background', `${(r.ambient ?? 0).toFixed(1)} °C`) + u.row('Average', `${(r.average ?? 0).toFixed(1)} °C`) + u.row('Contrast', `${(r.spread ?? 0).toFixed(1)} °C`)
+        + note('An MLX90640 32x24 infrared thermal camera array on I2C. Wire VCC to 3.3 V, GND to GND, SDA/SCL to I2C and INT if you need data-ready interrupts. Set the hot-spot and background temperatures to see a thermal summary.'),
+      meter: (p, r) => [`max ${(r.hot ?? 0).toFixed(1)} °C`, 'on'],
+    }),
+  },
 };
 
 function supplyState(s, m, least, vcc = 'vcc') { const v = m.v(vcc), on = v > least; return { on, vcc: on ? (Math.abs(v - s.vcc) < 0.02 ? s.vcc : v) : s.vcc }; }
@@ -1957,7 +3013,7 @@ export const CLOCKED = new Set(MORE_TYPES.filter(t => MORE[t].clock));
 /** these sit across the middle gap of a breadboard */
 export const MORE_CHIPS = ['optocoupler', 'shift595', 'counter4017', 'uln2003', 'bargraph', 'lm393', 'lm741', 'lm324', 'lm386', 'cd4051', 'hc138',
   'lm339', 'lm311', 'tl072', 'tl081', 'op07', 'cd4052', 'cd4066', 'hc165', 'hc245', 'hc573', 'uln2803', 'sn754410', 'mcp3008', 'max232', 'max485', 'pcf8574', 'lm3914', 'ds1307', 'tc4427',
-  'a4988', 'tb6612', 'esp01'];
+  'a4988', 'tb6612', 'esp01', 'optotriac', 'hc00', 'hc04', 'hc08', 'hc32', 'hc86', 'hc151', 'hc574', 'hc125', 'cd40106', 'cd4093', 'cd4013', 'mcp23008', 'ne5532', 'tl074', 'l9110s', 'drv8825', 'header2x5'];
 export const isPot = t => t === 'pot' || t === 'trimpot' || t === 'slidepot';
 /** worked by hand while simulating: a click flips it, or it is held down */
 export const flips = t => MORE[t]?.flip, presses = t => MORE[t]?.press;

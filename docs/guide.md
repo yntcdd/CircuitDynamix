@@ -131,7 +131,7 @@ The code behaves the way it does on the real board: whole numbers have their rea
 - **Pins:** `pinMode`, `digitalWrite`, `digitalRead`, `analogRead` (0 to 1023), `analogWrite`, `tone`, `pulseIn`, `shiftOut`, `attachInterrupt`.
 - **Time and numbers:** `delay`, `delayMicroseconds`, `millis`, `micros`, `map`, `constrain`, `random`, and the usual maths and bit functions.
 - **Serial monitor:** `Serial.print`, `println`, `printf`, and the box under the monitor sends text to `Serial.read`, `parseInt` or `readString`.
-- **Libraries:** `Servo`, `Stepper`, `LiquidCrystal_I2C`, `Adafruit_SSD1306` (text and shapes), `DHT`, `DallasTemperature`, `Adafruit_NeoPixel`, `Keypad`, `NewPing`, `RTC_DS3231`, `Adafruit_BMP280`. Screens go on A4 (SDA) and A5 (SCL).
+- **Libraries:** `Servo`, `Stepper`, `LiquidCrystal`, `LiquidCrystal_I2C`, `Adafruit_SSD1306` (text and shapes), `DHT`, `DallasTemperature`, `Adafruit_NeoPixel`, `Keypad`, `NewPing`, `RTC_DS3231`, `RTC_PCF8523`, `Adafruit_BMP280`. Screens go on A4 (SDA) and A5 (SCL), except the parallel LCD, which goes on the pins you give to `LiquidCrystal`.
 
 Templates, inheritance and other libraries are not available. A mistake is shown with its line number. Inputs read the solved voltage on the pin: wire a pushbutton from a pin to GND with `INPUT_PULLUP`, or a potentiometer from 5 V and GND to A0. Pins are numbered 0 to 13 and A0 to A5 on every board. The code is saved with the board (`props.sketch`), so it survives saving, sharing and reopening the circuit.
 

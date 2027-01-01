@@ -23,6 +23,7 @@ html.dark select.lang option { background: #212427; color: #f2f4f3; }
 html.dark .sf { border-top: 1px solid #3a4044; }
 html.dark .foot { background: #17191b; color: #f2f4f3; border-top: 1px solid #3a4044; }
 html.dark .foot p { color: #b6bdc0; }
+html.dark .foot-note { border-color: #3a4044; }
 @media (hover: hover) { html.dark .sh-acts > a.go:hover { background: #f2b90f; } }
 
 /* yellow fields, buttons */
