@@ -823,7 +823,7 @@ body.tutor-open #inspector { display: none; }
 #real-life p { margin: 0; }
 #real-life button { flex: none; min-height: 44px; padding: 0 16px; font: 600 14px/1 var(--body); color: #fff; background: #17191b; border: 0; border-radius: 5px; cursor: pointer; }
 p.real-life { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
-#settings-menu p.real-life { grid-column: 1 / -1; margin: 0; padding: 4px 10px; }
+#settings-menu p.real-life { grid-column: 1 / -1; width: 0; min-width: 100%; box-sizing: border-box; margin: 0; padding: 4px 10px; }
 @media (max-width: 760px) { #real-life { max-width: calc(100% - 24px); width: auto; left: 12px; right: 12px; transform: none; flex-direction: column; align-items: stretch; gap: 10px; } }
 
 /* ---- split screen: the schematic and the bench at the same time, with a bar between them to drag */
@@ -848,3 +848,5 @@ body.split:not(.animating) #split-bar { display: block; }
 body.dark #split-bar { background: #3a4044; }
 body.dark #split-grip i { background: #b6bdc0; }
 body.split #empty { display: none !important; }
+/* the open gear menu lies over the parts list and the other buttons, also on a phone */
+#topbar:has(.menu.settings.open) { z-index: 31; }

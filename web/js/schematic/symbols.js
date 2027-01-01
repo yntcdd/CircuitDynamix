@@ -5,7 +5,7 @@ import { MORE } from '../more-parts.js';
 import { fmtOhms, LED_COLORS } from '../sim.js';
 
 export const LIGHT = { ink: '#1f2a37', dim: '#5b6b7d', fill: '#ffffff', accent: '#1e78d6', paper: '#f7f9fc', on: '#e8590c' };
-export const DARK = { ink: '#e6ecf5', dim: '#9fb0c4', fill: '#141b26', accent: '#4c9bf0', paper: '#0c1018', on: '#ffb454' };
+export const DARK = { ink: '#e6ecf5', dim: '#9fb0c4', fill: '#1b1e20', accent: '#4c9bf0', paper: '#131517', on: '#ffb454' };
 
 /** lines keep this weight on the screen however far the sheet is zoomed */
 export const LINE_PX = 1.6;

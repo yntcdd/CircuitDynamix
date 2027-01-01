@@ -11,7 +11,7 @@
   const MODELS = { timer: 'timer555', pot: 'pot', switch: 'switch', capacitor: 'capacitor', resistor: 'resistor', battery: 'battery' };
   let stock;
   const loadModels = (T, Loader, art) => stock || (stock = (async () => {
-    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=20`), out = {};
+    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=22`), out = {};
     await Promise.all(Object.entries(MODELS).map(async ([type, file]) => {
       const { scene } = await get(file).catch(() => new Promise(r => setTimeout(r, 600)).then(() => get(file)));
       if (type === 'timer') scene.scale.z = 1.5 / 1.35;                             // its legs stand a little off the holes
@@ -20,6 +20,8 @@
       scene.traverse(o => {
         if (!o.isMesh) return;
         o.castShadow = o.receiveShadow = true; o.userData.kept = true; if (o.material.map) o.material.map.anisotropy = 8;
+        // on this page the battery lies with its back to the reader, so its print is turned round to be read from there
+        if (/^Battery_(Label|Side)$/.test(o.material.name)) { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i)); }
         if (o.userData.leg || /^Lead_/.test(o.material.name)) gone.push(o);
       });
       gone.forEach(o => o.removeFromParent()); out[type] = { scene, legs: gone[0]?.material };
@@ -179,7 +181,7 @@
           update = () => {
             if (shown === p.volts) return; shown = p.volts; if (label.material !== print) { label.material.map.dispose(); label.material.dispose(); } label.material = print; if (shown === 9) return;
             const im = print.map.image, map = labelTexture(T, im.width, im.height, c => {
-              c.drawImage(im, 0, 0); c.fillStyle = `rgb(${[...c.getImageData(20, 20, 1, 1).data].slice(0, 3)})`; c.fillRect(60, 300, 645, 280); c.fillStyle = '#fff'; c.font = '700 336px "Familjen Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(+shown.toFixed(1) + ' V', 382, 549, 620);
+              c.drawImage(im, 0, 0); c.fillStyle = `rgb(${[...c.getImageData(20, 20, 1, 1).data].slice(0, 3)})`; c.fillRect(60, 290, 740, 280); c.fillStyle = '#fff'; c.font = '700 336px "Familjen Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(+shown.toFixed(1) + ' V', 430, 542, 700);
             });
             map.flipY = false; for (const k of ['wrapS', 'wrapT']) map[k] = print.map[k]; label.material = print.clone(); label.material.map = map;
           };

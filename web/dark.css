@@ -45,7 +45,7 @@ html.dark .card { background: #212427; border-color: #3a4044; box-shadow: none; 
 html.dark .card .pic:not(.ghost) { border-radius: 6px; background: #3a4146; }
 html.dark .card .kind { color: #b6bdc0; }
 html.dark .ghost { background-image: linear-gradient(100deg, #2b2f32 40%, #3a4044 50%, #2b2f32 60%); }
-html.dark :is(.sync figure, .views) { background: #212427; border-color: #3a4044; box-shadow: none; }
+html.dark .sync figure { background: #212427; border-color: #3a4044; box-shadow: none; }
 html.dark .sync figcaption { background: #2b2f32; border-color: #3a4044; }
 html.dark .paper { background: linear-gradient(#262b2f 1px, transparent 1px) 0 -1px / 20px 20px, linear-gradient(90deg, #262b2f 1px, transparent 1px) -1px 0 / 20px 20px, #1b1e20; }
 html.dark .sync .view3 { background: #2b2f32; }

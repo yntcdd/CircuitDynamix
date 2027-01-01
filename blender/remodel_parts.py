@@ -1174,16 +1174,22 @@ def battery(k):
     # the print on top is a picture, in the site's own typeface
     label = bmesh.new()
     la = label.loops.layers.uv.new("UVMap")
-    f = label.faces.new([label.verts.new((-9.6 - G + 4.3 * x, Y + 4.3 * y, 6.606)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    f = label.faces.new([label.verts.new((-11.9 + 4.3 * x, Y + 4.3 * y, 6.606)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         lo[la].uv = uv
     p.add(material("Battery_Label", (1, 1, 1), 0, 0.45, image="battery_label"), label)
-    # the logo of the site on both long sides, upright as it lies on the table
+    # + and - in dark circles on the yellow end, each next to its own terminal
+    sx = -2.2 - G
+    for s in (-1, 1):
+        p.add(material("Battery_Body", (0.0185, 0.0212, 0.0242), 0, 0.45), cyl(1.3, 0.08, sx, Y + s * 2.45, 6.58, seg=48), name="Signs")
+    band = material("Battery_Band", (1.0, 0.584, 0.0212), 0.25, 0.35)
+    p.add(band, *[box(w, d, 0.05, sx, Y + s * 2.45, 6.665) for s, w, d in ((1, 1.5, 0.36), (1, 0.36, 1.5), (-1, 0.36, 1.5))], name="Signs")
+    # the logo of the site on both long sides. The print wraps around the battery: upright in front, upside down at the back, like the 9 V seen from there
     logo = bmesh.new()
     la = logo.loops.layers.uv.new("UVMap")
     for s in (-1, 1):
         f = logo.faces.new([logo.verts.new((-11.9 - s * u * 4.75, Y + s * 5.006, 3.3 + v * 2.09)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-        for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1)) if s < 0 else ((1, 1), (0, 1), (0, 0), (1, 0))):
             lo[la].uv = uv
     p.add(material("Battery_Side", (1, 1, 1), 0, 0.45, image="battery_side"), logo)
 
