@@ -182,7 +182,7 @@ const FLAT_BG_NIGHT = new THREE.Color(0x20262e);
 const scene = new THREE.Scene();
 scene.background = BG_DAY.clone();
 
-const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 1000);
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 2400);      // sees right across the table
 const HOME = { pos: new THREE.Vector3(-14, 72, 88), target: new THREE.Vector3(-18, 3, 0) };   // the whole full-size board
 camera.position.copy(HOME.pos);
 
@@ -191,7 +191,7 @@ controls.target.copy(HOME.target);
 controls.enableDamping = true;
 controls.maxPolarAngle = 1.45;
 controls.minDistance = 8;
-controls.maxDistance = 440;
+controls.maxDistance = 800;
 // left picks things and slides the view (pointerdown decides which), right turns it and so does holding the wheel; rolling the wheel zooms
 const MOUSE_3D = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
 const MOUSE_FLAT = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // seen from above there is nothing to turn
@@ -221,6 +221,15 @@ sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0.03;
 scene.add(sun);
 
+/** shadows are only worked out near the middle of the view, so the sun goes along with it, in big steps or the shadows would shimmer */
+const SUN = sun.position.clone();
+function sunOver(x, z) {
+  x = Math.round(x / 40) * 40; z = Math.round(z / 40) * 40;
+  if (sun.target.position.x === x && sun.target.position.z === z) return;
+  sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld();
+  sun.position.set(SUN.x + x, SUN.y, SUN.z + z);
+}
+
 const LIGHT_DAY = { hemi: 0.45, sun: 2.4, env: 0.38, bg: 0, lamp: 0, rim: 0 };
 const LIGHT_NIGHT = { hemi: 0.25, sun: 0.32, env: 0.15, bg: 1, lamp: 0, rim: 0 };
 const lightNow = { ...LIGHT_DAY };
@@ -238,7 +247,8 @@ scene.add(rimLamp);
 // The table: long oak boards, with a grid for those who switch it on. Pages that embed the bench keep the blue-grey one.
 const GRID_KEY = 'circuitforge3d.grid';
 let showGrid = localStorage.getItem(GRID_KEY) === '1';
-const TILE = WOOD ? 60 : 40, GROUND = 480;      // bench units covered by one copy of the picture, and by the whole table
+const TILE = WOOD ? 60 : 40, GROUND = 960;      // bench units covered by one copy of the picture, and by the whole table
+const EDGE = GROUND / 2 - 1;                         // how far from its middle things may stand
 let woodPicture = null;                              // tools/make_wood.py makes it; plain wood colour until it has loaded
 function workplaneTexture() {
   const c = document.createElement('canvas'), size = WOOD ? 2048 : 1024;
@@ -278,7 +288,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 // the Animate screen swaps the grid for one plain colour, floor and background alike, with only the shadows on it (or for a place, see backdrops.js)
-const stageFloor = new THREE.Mesh(new THREE.PlaneGeometry(480, 480), new THREE.ShadowMaterial({ opacity: 0.5 }));
+const stageFloor = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), new THREE.ShadowMaterial({ opacity: 0.5 }));
 stageFloor.rotation.x = -Math.PI / 2;
 stageFloor.receiveShadow = true;
 stageFloor.visible = false;
@@ -1260,9 +1270,21 @@ function inTheWay(moving) {
   const own = new Set(moving.map(p => p.id)), lifts = moving.some(p => isBreadboardType(p.type));
   return [...parts.values()].filter(p => !own.has(p.id) && !own.has(p.mount) && p !== placing && !p.leaving && !(lifts && p.mount == null && !isBreadboardType(p.type) && p.group.position.y >= layout.topY)).map(spotOf);
 }
-/** the shift closest to dx,dz that keeps `spots` clear of `others`; it lands on whole steps of `grid` counted from x0,z0 */
+/** the shift closest to dx,dz that keeps all of `spots` on the table, on whole steps of `grid` counted from x0,z0 */
+function onTable(spots, dx, dz, grid = 0.5, x0 = 0, z0 = 0) {
+  const fit = (d, min, max, o) => {
+    const low = Math.ceil((-EDGE - min + o) / grid - 1e-6) * grid - o, high = Math.floor((EDGE - max + o) / grid + 1e-6) * grid - o;
+    return low > high ? Math.round(-(min + max) / 2 / grid) * grid : Math.min(high, Math.max(low, d));      // wider than the table: in the middle
+  };
+  const edge = (k, pick) => pick(...spots.map(f => f[k]));
+  return { dx: fit(dx, edge('minX', Math.min), edge('maxX', Math.max), x0), dz: fit(dz, edge('minZ', Math.min), edge('maxZ', Math.max), z0) };
+}
+const offTable = spots => spots.some(f => f.minX < -EDGE - 1e-6 || f.maxX > EDGE + 1e-6 || f.minZ < -EDGE - 1e-6 || f.maxZ > EDGE + 1e-6);
+/** the shift closest to dx,dz that keeps `spots` on the table and clear of `others`; it lands on whole steps of `grid` counted from x0,z0 */
 function freeShift(spots, others, dx, dz, grid = 0.5, x0 = 0, z0 = 0) {
-  const GAP = 0.1, meets = (x, z) => others.some(o => spots.some(f => f.minX + x < o.maxX + GAP - 1e-6 && f.maxX + x > o.minX - GAP + 1e-6 && f.minZ + z < o.maxZ + GAP - 1e-6 && f.maxZ + z > o.minZ - GAP + 1e-6));
+  ({ dx, dz } = onTable(spots, dx, dz, grid, x0, z0));
+  const GAP = 0.1, off = (x, z) => offTable(spots.map(f => ({ minX: f.minX + x, maxX: f.maxX + x, minZ: f.minZ + z, maxZ: f.maxZ + z })));
+  const meets = (x, z) => others.some(o => spots.some(f => f.minX + x < o.maxX + GAP - 1e-6 && f.maxX + x > o.minX - GAP + 1e-6 && f.minZ + z < o.maxZ + GAP - 1e-6 && f.maxZ + z > o.minZ - GAP + 1e-6));
   if (!meets(dx, dz)) return { dx, dz };
   const up = (v, o) => Math.ceil((v + o) / grid - 1e-6) * grid - o, down = (v, o) => Math.floor((v + o) / grid + 1e-6) * grid - o;
   const xs = [dx], zs = [dz];
@@ -1274,7 +1296,7 @@ function freeShift(spots, others, dx, dz, grid = 0.5, x0 = 0, z0 = 0) {
   let best = null, bestD = Infinity; const nx = near(xs, dx), nz = near(zs, dz);
   for (const x of nx) {
     if (Math.abs(x - dx) >= bestD) break;
-    for (const z of nz) { const d = Math.hypot(x - dx, z - dz); if (d >= bestD) break; if (!meets(x, z)) { best = { dx: x, dz: z }; bestD = d; } }
+    for (const z of nz) { const d = Math.hypot(x - dx, z - dz); if (d >= bestD) break; if (!meets(x, z) && !off(x, z)) { best = { dx: x, dz: z }; bestD = d; } }
   }
   return best ?? { dx, dz };
 }
@@ -1322,7 +1344,7 @@ function besideBoard(part, x, z) {
   const offer = (px, pz) => {
     px = snap(px); pz = snap(pz);
     const d = Math.hypot(px - x, pz - z);
-    if ((!best || d < best.d) && !taken.some(g => touching(at(px, pz), g, -0.5))) best = { x: px, z: pz, d };
+    if ((!best || d < best.d) && !offTable([at(px, pz)]) && !taken.some(g => touching(at(px, pz), g, -0.5))) best = { x: px, z: pz, d };
   };
   for (let out = 1.5; out < 60; out += 2) for (let along = -60; along <= 60; along += 2) {
     offer(x + along, z + under.maxZ - f.minZ + out);
@@ -1537,9 +1559,9 @@ function cleanJoint(j) {
   const x = Number(j.x), y = Number(j.y), z = Number(j.z);
   if (![x, y, z].every(Number.isFinite)) return null;
   return {
-    x: +THREE.MathUtils.clamp(x, -240, 240).toFixed(3),
+    x: +THREE.MathUtils.clamp(x, -EDGE, EDGE).toFixed(3),
     y: +THREE.MathUtils.clamp(y, 0.12, 60).toFixed(3),
-    z: +THREE.MathUtils.clamp(z, -240, 240).toFixed(3),
+    z: +THREE.MathUtils.clamp(z, -EDGE, EDGE).toFixed(3),
   };
 }
 function cleanJoints(list) {
@@ -3615,12 +3637,22 @@ function setGroup(steps, land = false) {
     if (ok || !gd.carried) ends.forEach((n, i) => { w[n.k] = ok ? next[i] : n.ep; });
   }
 }
+/** these steps, or as many of them as the group can go before it reaches the edge of the table */
+function groupOnTable(steps) {
+  const gd = groupDrag, ids = new Set(gd.roots.map(r => r.part.id)), all = [...parts.values()].filter(p => ids.has(p.id) || ids.has(p.mount));
+  if (!all.length) return steps;
+  const from = all.map(spotOf).map(f => ({ minX: f.minX - gd.dx, maxX: f.maxX - gd.dx, minZ: f.minZ - gd.dz, maxZ: f.maxZ - gd.dz }));
+  const go = new THREE.Vector3(steps.x, 0, steps.z).applyAxisAngle(UP, gd.turn), to = onTable(from, go.x, go.z);
+  if (to.dx === go.x && to.dz === go.z) return steps;
+  const back = new THREE.Vector3(to.dx, 0, to.dz).applyAxisAngle(UP, -gd.turn), less = (v, want) => (want > 0 ? Math.floor(v + 1e-6) : Math.ceil(v - 1e-6));      // rounded away from the edge
+  return { x: less(back.x, steps.x), z: less(back.z, steps.z) };
+}
 function moveGroup(commit) {
   const gd = groupDrag, up = UP, step = new THREE.Vector3();
   const at = commit ? null : ray.ray.intersectPlane(gd.plane, new THREE.Vector3());
   if (at) {
     step.subVectors(at, gd.point).setY(0).applyAxisAngle(up, -gd.turn);
-    const steps = { x: Math.round(step.x), z: Math.round(step.z) };
+    const steps = groupOnTable({ x: Math.round(step.x), z: Math.round(step.z) });
     if (steps.x === gd.want?.x && steps.z === gd.want?.z) return;
     gd.want = steps;
     // where something is in the way they slide along it, or stay where they last had room
@@ -3709,7 +3741,7 @@ function carryAside() {
 /** is there room for the copies where they are held now? */
 function carryFits() {
   const gd = groupDrag, own = new Set(gd.carried), ours = new Set(gd.lines.map(l => l.w));
-  if (clash(gd.roots.map(r => r.part))) return false;
+  if (clash(gd.roots.map(r => r.part)) || offTable([...parts.values()].filter(p => own.has(p.id)).map(spotOf))) return false;
   if (!gd.lines.some(l => l.ends.some(n => n.from))) return true;
   const used = new Set();
   for (const p of parts.values()) { const home = parts.get(p.mount); if (home) for (const n of Object.keys(p.pins)) { const h = holeAtWorld(home, pinWorld(p, n)); if (h) used.add(`${home.id}|${h.key}`); } }
@@ -5844,8 +5876,8 @@ function addCircuit(raw) {
   let dx = 0, dz = 0;
   if (here.length) {
     const a = footprintOf(here), b = footprintOf(list);
-    dx = Math.round((a.minX + a.maxX - b.minX - b.maxX) / 2);
-    dz = Math.ceil(a.maxZ - b.minZ) + 6;
+    // in front of it, or wherever else on the table there is room
+    ({ dx, dz } = freeShift([b], [...parts.values()].map(spotOf), Math.round((a.minX + a.maxX - b.minX - b.maxX) / 2), Math.ceil(a.maxZ - b.minZ) + 6, 1));
   }
   pushUndo();
   const ids = new Map();
@@ -6503,6 +6535,7 @@ stage = createAnimate({
   leadOf(w) { const end = [w.a, w.b].findIndex(e => e.kind === 'pin' && parts.get(e.part)?.type === 'battery'); return end < 0 ? null : { p: parts.get([w.a, w.b][end].part), end }; },
   title: () => document.getElementById('doc-title')?.value,
   before() {
+    sunOver(0, 0);
     if (simMode) setSimMode(false);
     cancelModes(); closeDiagram(); closeSettings(); select(null);
     tipEl.classList.add('hidden'); hl.count = 0;
@@ -6690,6 +6723,7 @@ function animate() {
   stage?.tick(dt);
   lookTick(dt);
   controls.update();
+  if (!stage?.robot && !stage?.light) sunOver(controls.target.x, controls.target.z);      // the robot and the places of Animate set their own light
   guideTick();
   ownTutorial?.tick(!stage?.on);
   sizeWireHandles();
@@ -7251,6 +7285,7 @@ function snapshotGalleryState(state) {
     controls._panOffset?.set(0, 0, 0);
     controls._scale = 1;
     controls.update();
+    sunOver(center.x, center.z);
     // Snap the animated parts to their settled look synchronously. This iframe is
     // hidden, so we must not depend on requestAnimationFrame being scheduled.
     const time = clock.elapsedTime;

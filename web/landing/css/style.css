@@ -54,7 +54,12 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 /* the title: it is there from the start as flat text, then Breadboard extends out of the page in one go, at one steady speed, and 3 and D follow */
 h1{width:max-content;font-family:Outfit,var(--display);font-weight:700;font-size:clamp(3.6rem,6.67vw,6.14rem);line-height:1.05;letter-spacing:-.012em;white-space:nowrap;isolation:isolate}
 .stage .wrap>h1{max-width:none}
-h1 .w,h1 .seen{position:relative;display:inline-block}h1 .plain{color:var(--ink)}
+h1 .w,h1 .seen{position:relative;display:inline-block}
+/* Simulator: thick blue letters. The face, lighter at the top, lies over a copy (::before) that makes their side and the shadow on the table */
+h1 .solid{font-family:"Google Sans",Outfit,var(--display);font-weight:700;letter-spacing:-.025em;color:transparent}
+h1 .solid::before,h1 .solid::after{content:attr(data-c);position:absolute;inset:0}
+h1 .solid::before{z-index:-1;color:#174ea6;text-shadow:0 .01em #1a56b8,0 .02em #1a56b8,0 .03em #174ea6,0 .04em #174ea6,0 .05em #174ea6,0 .06em #123f8a,.02em .09em .05em rgb(70 45 0/.42)}
+h1 .solid::after{background:linear-gradient(#6ea5ff 18%,#4285f4 48%,#2f70e6 88%);-webkit-background-clip:text;background-clip:text}
 /* a copy of Outfit whose letters are single shapes: the web version is made of overlapping ones, which would dot the inside too */
 @font-face{font-family:"Outfit Title";src:url(../../assets/fonts/outfit-title-500.woff2) format("woff2");font-weight:500;font-display:swap}
 /* Breadboard: soft white letters with a row of small holes just inside their edges. The white stroke pushes the edge out past the
