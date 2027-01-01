@@ -350,7 +350,7 @@ function entry({ id, title, brief, description, category, arduino, state, publis
   return {
     id, title, brief, description, category,
     ownerId: 'circuitforge-examples',
-    ownerName: 'CircuitDynamix team',
+    ownerName: 'Circuit Dynamix team',
     builtin: true,
     arduino,
     published: true,

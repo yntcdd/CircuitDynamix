@@ -58,6 +58,6 @@ lawyer or the companies about the board names.
 
 ## The notice on the site
 
-> CircuitDynamix is independent. It is not made or approved by Arduino, Raspberry Pi or any other company named here. Arduino is a
+> Circuit Dynamix is independent. It is not made or approved by Arduino, Raspberry Pi or any other company named here. Arduino is a
 > registered trademark of Arduino SA. Raspberry Pi is a trademark of Raspberry Pi Ltd. Other names belong to their owners and are used
 > only to say what a part is.

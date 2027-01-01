@@ -1,5 +1,5 @@
 // Auto-builder: turns a netlist (parts + which pins are connected, e.g. read off
-// a circuit diagram by Claude) into a CircuitDynamix breadboard layout.
+// a circuit diagram by Claude) into a Circuit Dynamix breadboard layout.
 //
 // Netlist format (also the JSON schema the server asks Claude to fill in):
 // {

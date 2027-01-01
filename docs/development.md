@@ -1,4 +1,4 @@
-# Running and changing CircuitDynamix
+# Running and changing Circuit Dynamix
 
 [Back to the README](../README.md)
 

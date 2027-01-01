@@ -1,4 +1,4 @@
-// Firebase project used by CircuitDynamix (the same project that serves
+// Firebase project used by Circuit Dynamix (the same project that serves
 // https://circuitdynamix.com). The API key is public by design: it only
 // identifies the project, and every read and write is checked by firestore.rules.
 export const FIREBASE_CONFIG = {

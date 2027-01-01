@@ -84,7 +84,7 @@ function drawHead({ uid, name, handle, photo, facts = [], actions = [] }) {
     handle ? h('p', { class: 'prof-handle' }, handle) : null,
     facts.length ? h('p', { class: 'prof-facts' }, facts.join(' · ')) : null,
     actions.length ? h('div', { class: 'prof-acts' }, actions) : null));
-  document.title = `${name} · CircuitDynamix`;
+  document.title = `${name} · Circuit Dynamix`;
 }
 
 /** a circuit saved in this browser has no address of its own: the editor opens the one named here */
@@ -148,7 +148,7 @@ async function showMine(mine) {
         h('button', { type: 'button', id: 'pic-button', 'aria-expanded': String(picking), 'aria-controls': 'pictures', onclick: () => togglePictures() }, 'Change picture'),
         copyLink(user.uid),
         h('button', { type: 'button', onclick: async () => {
-          if (await confirmDialog('Sign out of CircuitDynamix? Circuits saved in this browser stay here.', { ok: 'Sign out', danger: false })) await app.signOut();
+          if (await confirmDialog('Sign out of Circuit Dynamix? Circuits saved in this browser stay here.', { ok: 'Sign out', danger: false })) await app.signOut();
         } }, 'Sign out')] });
   } else {
     drawHead({ uid: guest?.uid, name: guest ? nameFor(guest.uid) : 'Your profile', handle: guest ? 'Guest, no account' : null, facts: [total],

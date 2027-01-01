@@ -1,6 +1,6 @@
 {
-  "name": "CircuitDynamix",
-  "short_name": "CircuitDynamix",
+  "name": "Circuit Dynamix",
+  "short_name": "Circuit Dynamix",
   "description": "Build, wire and simulate breadboard circuits in 3D.",
   "id": "/app.html",
   "start_url": "app.html",

@@ -1,4 +1,4 @@
-# CircuitDynamix
+# Circuit Dynamix
 
 Build circuits on a 3D breadboard, switch them on, and see what the current does. It runs in the browser, on a computer or a phone, and you don't need an account.
 
@@ -80,7 +80,7 @@ To read diagrams from pictures, also run `pip install opencv-python-headless pil
 
 ## More
 
-- [Using CircuitDynamix](docs/guide.md): controls, wiring, Arduino code, sharing, every common part and how each one is simulated
+- [Using Circuit Dynamix](docs/guide.md): controls, wiring, Arduino code, sharing, every common part and how each one is simulated
 - [Running and changing it](docs/development.md): requirements, Firebase and Cloud Run setup, rebuilding the 3D models, project layout, troubleshooting
 - [How to make each part](docs/making-parts.md): modeling style, pinouts, and a reference for every part
 

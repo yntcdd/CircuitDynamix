@@ -121,7 +121,7 @@ unsigned long last = 0;
 
 void setup() {
   Serial.begin(9600);
-  Serial.println("CircuitDynamix serial ready");
+  Serial.println("Circuit Dynamix serial ready");
 }
 
 void loop() {

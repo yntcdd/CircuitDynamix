@@ -1,4 +1,4 @@
-# Using CircuitDynamix
+# Using Circuit Dynamix
 
 [Back to the README](../README.md)
 
@@ -77,7 +77,7 @@ After the first visit the browser keeps a copy of the site (about 50 MB, not whe
 
 ## Real life
 
-CircuitDynamix is for learning and experiments. A circuit that works here may not work in real life: real parts differ, wires come loose, and the simulation leaves out heat, noise and some limits. Check every part, value and wire before you build it, and never connect it to a wall outlet.
+Circuit Dynamix is for learning and experiments. A circuit that works here may not work in real life: real parts differ, wires come loose, and the simulation leaves out heat, noise and some limits. Check every part, value and wire before you build it, and never connect it to a wall outlet.
 
 ## Guided builds
 
@@ -199,10 +199,10 @@ Both readers need a clean, straight-on picture with dark lines on a light backgr
 
 ### Tinkercad circuits
 
-- **Exact copy (best):** in Tinkercad Circuits click **Export → Download for Eagle (.brd)** and choose that file in the dialog. It lists every part and every connection, so nothing has to be read from a picture ([`tinkercad_import.py`](../tinkercad_import.py)). Parts CircuitDynamix doesn't have yet (an Arduino, sensors, relays …) are listed as "not built". *Note: the importer follows the Eagle .brd file format; it was tested with a hand-made .brd file, not yet with a real Tinkercad download — if a part comes out wrong, the build message says which.*
+- **Exact copy (best):** in Tinkercad Circuits click **Export → Download for Eagle (.brd)** and choose that file in the dialog. It lists every part and every connection, so nothing has to be read from a picture ([`tinkercad_import.py`](../tinkercad_import.py)). Parts Circuit Dynamix doesn't have yet (an Arduino, sensors, relays …) are listed as "not built". *Note: the importer follows the Eagle .brd file format; it was tested with a hand-made .brd file, not yet with a real Tinkercad download — if a part comes out wrong, the build message says which.*
 - **From a picture:** switch Tinkercad to **Schematic view** and screenshot it. A screenshot of the normal breadboard view is refused with a message, because a colourful 3D-looking breadboard can't be traced reliably.
 
-| Tinkercad part | CircuitDynamix part |
+| Tinkercad part | Circuit Dynamix part |
 |---|---|
 | Resistor, LED, Slide switch, Pushbutton, Potentiometer, Capacitor (polarized or not), Diode, Piezo, 9V battery, Power supply, 7-segment display, 74HC00/02/04/08/32/86, 7447 | the matching part |
 | Current source (textbook diagrams) | Current source |

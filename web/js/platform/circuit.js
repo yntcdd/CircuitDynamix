@@ -92,7 +92,7 @@ function cleanEndpoint(ep, ctx) {
  */
 export function normalizeState(raw, ctx) {
   if (!isObj(raw)) return { ok: false, error: 'That is not a circuit file.' };
-  if (raw.version !== 2 && raw.version !== 3) return { ok: false, error: 'This circuit was saved in a format CircuitDynamix does not know.' };
+  if (raw.version !== 2 && raw.version !== 3) return { ok: false, error: 'This circuit was saved in a format Circuit Dynamix does not know.' };
   if (!Array.isArray(raw.parts) || !Array.isArray(raw.wires)) return { ok: false, error: 'This circuit file is incomplete.' };
   if (raw.parts.length > MAX_PARTS || raw.wires.length > MAX_WIRES) return { ok: false, error: 'This circuit is too large to open.' };
 
@@ -158,7 +158,7 @@ export function normalizeState(raw, ctx) {
 export async function readCircuitFile(file, ctx) {
   if (file.size > MAX_FILE_BYTES) return { ok: false, error: 'That file is too big to be a circuit.' };
   let raw;
-  try { raw = JSON.parse(await file.text()); } catch { return { ok: false, error: 'That file is not a CircuitDynamix circuit.' }; }
+  try { raw = JSON.parse(await file.text()); } catch { return { ok: false, error: 'That file is not a Circuit Dynamix circuit.' }; }
   const res = normalizeState(raw, ctx);
   // a comment without a name is the reader's own only as long as it stays in their browser
   for (const p of res.state?.parts ?? []) for (const c of p.comments ?? []) c.name ||= 'Someone';

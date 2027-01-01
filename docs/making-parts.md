@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-A part in CircuitDynamix is five things that must agree: a 3D model, a set of pins, a description, a behavior and a schematic symbol. They share one short id, such as `resistor` or `dht22`, which is used in every file below.
+A part in Circuit Dynamix is five things that must agree: a 3D model, a set of pins, a description, a behavior and a schematic symbol. They share one short id, such as `resistor` or `dht22`, which is used in every file below.
 
 ## What a part is made of
 
@@ -654,7 +654,7 @@ The Breadboard Power Supply is listed here too; it is described under Breadboard
 
 | Part | Know this | Pins | Size | How to model it | Docs |
 | --- | --- | --- | --- | --- | --- |
-| 9V Battery `battery` | 9 V | +, − | 56.6 × 40.6 × 21.2 | Polished yellow metal block with the CircuitDynamix logo on its top and both long sides (`python blender/part_art.py battery`) and a black end, on its side, snap cap with a visible gap, two curved wires |  |
+| 9V Battery `battery` | 9 V | +, − | 56.6 × 40.6 × 21.2 | Polished yellow metal block with the Circuit Dynamix logo on its top and both long sides (`python blender/part_art.py battery`) and a black end, on its side, snap cap with a visible gap, two curved wires |  |
 | AA Battery Holder `aabattery` | 2 cells, 3 V | −, + | 31.8 × 12.7 × 7.8 | Open black tray, two printed cells, springs |  |
 | 4×AA Battery Pack `aa4` | 4 cells, 6 V | −, + | 31.8 × 25.5 × 6.3 | Same, four cells in alternating directions |  |
 | Coin Cell `coincell` | CR2032, 3 V, little current | −, + | 23 × 23 × 5.4 | Round black holder, shiny cell, metal clip |  |

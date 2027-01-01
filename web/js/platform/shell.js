@@ -30,7 +30,7 @@ export function createShell(app, session) {
   const shownTitle = info => (info.title === DEFAULT_TITLE ? t(DEFAULT_TITLE) : info.title);
   const paintTitle = info => {
     if (document.activeElement !== titleEl) titleEl.value = shownTitle(info);
-    document.title = `${shownTitle(info)} · CircuitDynamix`;
+    document.title = `${shownTitle(info)} · Circuit Dynamix`;
   };
   window.addEventListener('circuitforge:lang', () => paintTitle(session.info()));
 

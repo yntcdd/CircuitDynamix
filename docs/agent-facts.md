@@ -1,4 +1,4 @@
-# CircuitDynamix: shared facts for AI agents
+# Circuit Dynamix: shared facts for AI agents
 
 Every agent reads this file first. If something here is wrong, say so instead of working around it.
 
