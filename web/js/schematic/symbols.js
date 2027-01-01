@@ -810,6 +810,7 @@ export const SYMBOLS = {
   ...mod('vibration', ['vcc', 'gnd', 'do'], 'SW-420'), ...mod('mhz19', ['vin', 'gnd', 'tx', 'rx', 'pwm', 'hd', 'vo'], 'MH-Z19B', 4.2),
   ...mod('tds', ['vcc', 'gnd', 'sig'], 'TDS'), ...mod('pulse', ['vcc', 'gnd', 'sig'], 'PULSE'),
   ...mod('acs712', ['ip1', 'ip2', 'vcc', 'out', 'gnd'], 'ACS712', 4.0), lm35: lm35Sym, lm393: lm393Sym, laser: laserSym,
+  ...mod('carchassis', ['lp', 'ln', 'rp', 'rn'], 'CAR CHASSIS'), ...mod('droneframe', ['pos', 'neg', 'm1', 'm2', 'm3', 'm4'], 'DRONE FRAME', 4.2),
   ...mod('dronemotor', ['sig', 'pos', 'neg'], 'DRONE MOTOR'), ...mod('flightcontroller', ['vcc', 'gnd', 'sda', 'scl', 'm1', 'm2', 'm3', 'm4'], 'FLIGHT CTRL', 4.2),
   ...mod('gearmotor', ['pos', 'neg'], 'GEAR MOTOR'), ...mod('linefinder', ['vcc', 'gnd', 'do', 'ao'], 'LINE'), ...mod('rcreceiver', ['vcc', 'gnd', 'ch1', 'ch2', 'ch3', 'ch4'], 'RC RECEIVER'),
   resistor, led, diode, capacitor, battery, supply, isource, buzzer, motor,

@@ -63,7 +63,7 @@ const EASY_TO_HARD = [
   'AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR (EOR)', 'XNOR', 'Half Adder', 'Half Subtractor', 'Full Adder', 'Full Subtractor', 'four-bit-adder', 'night-light-opamp', 'bench-power',
   'arduino-blink', 'arduino-button', 'arduino-buzzer', 'arduino-chaser', 'arduino-night-light', 'servo-knob', 'sound-meter', 'weather-station',
   'arduino-nano-fade', 'arduino-traffic', 'arduino-rgb-mixer', 'arduino-temperature', 'arduino-motion-alarm', 'reaction-timer', 'motor-speed', 'stepper-turntable', 'gas-alarm',
-  'plant-waterer', 'joystick-oled', 'bluetooth-mood-light', 'mini-voltmeter', 'mini-ammeter', 'arduino-digit-counter', 'four-digit-runner', 'arduino-pot-dimmer', 'robot-car', 'led-matrix-pulse', 'keypad-lock', 'card-door',
+  'plant-waterer', 'joystick-oled', 'bluetooth-mood-light', 'mini-voltmeter', 'mini-ammeter', 'arduino-digit-counter', 'four-digit-runner', 'arduino-pot-dimmer', 'robot-car', 'radio-car', 'quadcopter', 'led-matrix-pulse', 'keypad-lock', 'card-door',
 ];
 const levelOf = c => { const i = LEVELS.indexOf(c.category); return i < 0 ? LEVELS.length : i; };
 const placeOf = c => { const i = EASY_TO_HARD.indexOf(c.builtin ? c.id : c.title.trim()); return i < 0 ? EASY_TO_HARD.length : i; };

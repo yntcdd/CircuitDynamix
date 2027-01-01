@@ -102,6 +102,77 @@ void loop() {
     check: P => P.left.on && P.right.on && P.left.dir === P.right.dir,
   },
   {
+    id: 'radio-car', title: 'Radio-controlled car', category: 'Advanced',
+    brief: 'A four-wheel car you steer by radio. It brakes by itself before it hits a wall.',
+    about: 'An Arduino Nano reads a radio receiver and drives four wheels through an L298N motor driver. Select the receiver: channel 1 steers and channel 2 is the speed, with 50% standing still. Slide the distance sensor below 20 cm and the car brakes by itself.',
+    base: null,
+    off: [['car', 'carchassis', 0, 0, 0], ['bat', 'lipo2s', -9.5, -0.5, 0], ['drv', 'l298n', -9.5, 3.5, 0], ['rx', 'rcreceiver', 1, -3, 0, { ch1: 50, ch2: 80 }], ['nano', 'nano', 3.5, 4, 0], ['eye', 'hcsr04', 14, 0, 1, { distance: 120 }]],
+    wires: ['bat.pos drv.vcc', 'bat.neg drv.gnd', 'bat.pos nano.vin', 'drv.gnd nano.gnd', 'nano.5v rx.vcc', 'nano.gnd rx.gnd', 'nano.5v eye.vcc', 'nano.gnd eye.gnd', 'rx.ch1 nano.a0', 'rx.ch2 nano.a1', 'eye.trig nano.d2', 'eye.echo nano.d3',
+      'nano.d5 drv.ena', 'nano.d7 drv.in1', 'nano.d8 drv.in2', 'nano.d6 drv.enb', 'nano.d9 drv.in3', 'nano.d10 drv.in4', 'drv.out1 car.lp', 'drv.out2 car.ln', 'drv.out3 car.rp', 'drv.out4 car.rn'],
+    sketch: `// Drive a car by radio. It brakes by itself in front of a wall.
+const int STEER = A0;                     // channel 1: 50% is straight on
+const int THROTTLE = A1;                  // channel 2: 50% stands still
+const int TRIG = 2, ECHO = 3;
+const int LEFT_SPEED = 5, LEFT_A = 7, LEFT_B = 8;
+const int RIGHT_SPEED = 6, RIGHT_A = 9, RIGHT_B = 10;
+const int TOO_CLOSE = 20;                 // centimeters
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(LEFT_SPEED, OUTPUT);
+  pinMode(LEFT_A, OUTPUT);
+  pinMode(LEFT_B, OUTPUT);
+  pinMode(RIGHT_SPEED, OUTPUT);
+  pinMode(RIGHT_A, OUTPUT);
+  pinMode(RIGHT_B, OUTPUT);
+  Serial.begin(9600);
+}
+
+// speed goes from -255 (backwards) to 255 (forwards)
+void wheels(int speedPin, int a, int b, int speed) {
+  if (abs(speed) < 40) speed = 0;         // ignore tiny movements of the stick
+  digitalWrite(a, speed > 0 ? HIGH : LOW);
+  digitalWrite(b, speed < 0 ? HIGH : LOW);
+  analogWrite(speedPin, constrain(abs(speed), 0, 255));
+}
+
+long distance() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  return pulseIn(ECHO, HIGH) / 58;        // sound takes 58 microseconds per cm, there and back
+}
+
+void loop() {
+  // In this simulator the receiver gives 0 to 5 V. A real one sends pulses: read those with pulseIn.
+  int forward = map(analogRead(THROTTLE), 0, 1023, -255, 255);
+  int turn = map(analogRead(STEER), 0, 1023, -255, 255);
+
+  if (forward > 0 && distance() < TOO_CLOSE) {
+    Serial.println("Wall! Braking");
+    forward = 0;
+    turn = 0;
+  }
+  wheels(LEFT_SPEED, LEFT_A, LEFT_B, forward + turn);
+  wheels(RIGHT_SPEED, RIGHT_A, RIGHT_B, forward - turn);
+  delay(50);
+}
+`,
+    check: P => P.car.on && P.car.way === 'Driving forward' && P.rx.powered,
+  },
+  {
+    id: 'quadcopter', title: 'Quadcopter drone', category: 'Advanced',
+    brief: 'Four propellers, a flight controller and a LiPo battery. You fly it with four sliders.',
+    about: 'A flight controller turns throttle, pitch, roll and yaw into a speed for each of the four motors. Select it and move the sliders: with pitch the rear propellers speed up, so a real drone would tip forward and fly ahead. A 5 V regulator feeds the compass.',
+    base: null,
+    off: [['frame', 'droneframe', 0, 0, 0], ['bat', 'lipo3s', -5, 0, 1], ['fc', 'flightcontroller', -1, 0, 3, { throttle: 60 }], ['reg', 'ubec5v', 4.5, 0, 3], ['compass', 'hmc5883l', 9.5, 0, 3]],
+    wires: ['bat.pos frame.pos', 'bat.neg frame.neg', 'frame.pos fc.vcc', 'frame.neg fc.gnd', 'fc.m1 frame.m1', 'fc.m2 frame.m2', 'fc.m3 frame.m3', 'fc.m4 frame.m4', 'frame.pos reg.inp', 'frame.neg reg.inn', 'reg.outp compass.vcc', 'reg.outn compass.gnd', 'compass.sda fc.sda', 'compass.scl fc.scl'],
+    check: P => P.frame.on && P.frame.lift > 50 && P.fc.powered && P.compass.powered,
+  },
+  {
     id: 'led-matrix-pulse', title: '8×8 LED matrix animation', category: 'Advanced',
     brief: 'A square of light that grows and shrinks on 64 LEDs.',
     about: 'An Arduino Mega lights 64 LEDs with only 16 pins: 8 for the rows and 8 for the columns. A square grows from the middle and shrinks again. Change the wait to speed it up.',

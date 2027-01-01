@@ -99,6 +99,12 @@ const isBoard = t => BOARD_TYPES.has(t);
 /** burnt out and no longer part of the circuit; an LED and a 7-segment display only go dark (burn.js) */
 const isDead = p => p.burnt && p.type !== 'led' && p.type !== 'sevenseg';
 const isBreadboardType = t => t === 'breadboard' || t === 'miniboard' || t === 'halfboard';
+/** a car chassis or a drone frame: other parts stand on its plate and go where it goes (`deck` in more-parts.js says where the plate is) */
+const isDeck = t => !!MORE[t]?.deck;
+/** these have to be there first, before the parts on them */
+const layerOf = t => (isBreadboardType(t) ? 0 : isDeck(t) ? 1 : 2);
+/** what a part is plugged into or stands on, or null on the table */
+const homeOf = p => p?.mount ?? p?.deck ?? null;
 const LM358_PINS = { 1: 'OUT1', 2: 'IN1−', 3: 'IN1+', 4: 'V− (ground)', 5: 'IN2+', 6: 'IN2−', 7: 'OUT2', 8: 'V+ (supply)' };
 function pinLabel(part, pin) {
   const more = MORE[part.type];
@@ -1303,8 +1309,8 @@ function roomOn(part) {
 }
 /** the table space of everything that is in the way of these parts */
 function inTheWay(moving) {
-  const own = new Set(moving.map(p => p.id)), lifts = moving.some(p => isBreadboardType(p.type));
-  return [...parts.values()].filter(p => !own.has(p.id) && !own.has(p.mount) && p !== placing && !p.leaving && !(lifts && p.mount == null && !isBreadboardType(p.type) && p.group.position.y >= layout.topY)).map(spotOf);
+  const own = new Set(moving.map(p => p.id)), under = new Set(moving.map(p => p.deck)), lifts = moving.some(p => isBreadboardType(p.type));
+  return [...parts.values()].filter(p => !own.has(p.id) && !own.has(homeOf(p)) && !under.has(p.id) && p !== placing && !p.leaving && !(lifts && p.mount == null && !isBreadboardType(p.type) && p.group.position.y >= layout.topY)).map(spotOf);
 }
 /** the shift closest to dx,dz that keeps all of `spots` on the table, on whole steps of `grid` counted from x0,z0 */
 function onTable(spots, dx, dz, grid = 0.5, x0 = 0, z0 = 0) {
@@ -1338,7 +1344,7 @@ function freeShift(spots, others, dx, dz, grid = 0.5, x0 = 0, z0 = 0) {
 }
 /** where a part can really stand on the table when it is put at x,z: there, or right up against what is in the way */
 function clearSpot(part, x, z, grid) {
-  const at = worldPos(part), riders = isBreadboardType(part.type) ? [...parts.values()].filter(p => p.mount === part.id) : [];
+  const at = worldPos(part), riders = layerOf(part.type) < 2 ? [...parts.values()].filter(p => homeOf(p) === part.id) : [];
   const own = footprintOf([{ type: part.type, x: 0, z: 0, rot: part.rot, tip: part.tip }]), spots = [own];
   for (const p of riders) { const g = spotOf(p), f = { minX: g.minX - at.x, maxX: g.maxX - at.x, minZ: g.minZ - at.z, maxZ: g.maxZ - at.z }; if (f.minX < own.minX || f.maxX > own.maxX || f.minZ < own.minZ || f.maxZ > own.maxZ) spots.push(f); }
   const to = freeShift(spots, inTheWay([part]), x, z, grid);
@@ -1360,7 +1366,7 @@ function mountNearby(part, x, z, how) {
 function clash(list) {
   const own = new Set(list.map(p => p.id)), table = list.filter(p => p.mount == null);
   if (table.length) {
-    const others = inTheWay(list), spots = [...table, ...[...parts.values()].filter(p => own.has(p.mount))].map(spotOf);
+    const others = inTheWay(list), spots = [...table, ...[...parts.values()].filter(p => own.has(homeOf(p)))].map(spotOf);
     if (spots.some(f => others.some(g => touching(f, g, 0.02)))) return true;
   }
   return list.some(p => p.mount != null && !own.has(p.mount) && [...parts.values()].some(q => !own.has(q.id) && q.mount === p.mount && (touching(spotOf(p), spotOf(q), PLUG_SLACK) || sharesHole(p, q))));
@@ -1400,7 +1406,7 @@ function placePart(part, x, z, commit = true, how = DROPPED) {
 }
 function settlePart(part, x, z, commit, how) {
   if (part.group.parent !== scene) scene.attach(part.group);
-  part.mount = null;
+  part.mount = part.deck = null;
   if (isBreadboardType(part.type)) {
     const to = how.saved || how.rigid ? { x: Math.round(x), z: Math.round(z) } : clearSpot(part, Math.round(x), Math.round(z), 1);
     setPose(part, to.x, 0, to.z);
@@ -1427,10 +1433,29 @@ function settlePart(part, x, z, commit, how) {
     part.mount = board.id;
     if (commit) board.group.attach(part.group);
   } else {
-    const to = how.saved || how.rigid ? { x: snap(x), z: snap(z) } : clearSpot(part, snap(x), snap(z), 0.5);
-    setPose(part, to.x, restY(part, to.x, to.z), to.z);
+    const spot = () => (how.saved || how.rigid ? { x: snap(x), z: snap(z) } : clearSpot(part, snap(x), snap(z), 0.5));
+    let deck = deckUnder(part, x, z), to;
+    if (deck) {                                        // on the plate of a car or a drone, unless there is no room left there
+      part.deck = deck.id; to = spot();
+      if (deckUnder(part, to.x, to.z) !== deck) { part.deck = deck = null; }
+    }
+    if (!deck) to = spot();
+    setPose(part, to.x, deck ? deckY(part, deck) : restY(part, to.x, to.z), to.z);
+    if (deck && commit) deck.group.attach(part.group);
   }
 }
+/** the car or drone whose plate is under the middle of a part put at x,z */
+function deckUnder(part, x, z) {
+  if (layerOf(part.type) < 2) return null;
+  const f = footprintOf([{ type: part.type, x, z, rot: part.rot, tip: part.tip }]), mid = new THREE.Vector3((f.minX + f.maxX) / 2, 0, (f.minZ + f.maxZ) / 2);
+  for (const d of parts.values()) {
+    if (!isDeck(d.type) || d.leaving || d === placing || d.tip) continue;
+    const at = d.group.worldToLocal(mid.clone()), { x: [x1, x2], z: [z1, z2] } = MORE[d.type].deck;
+    if (at.x > x1 && at.x < x2 && at.z > z1 && at.z < z2) return d;
+  }
+  return null;
+}
+const deckY = (part, deck) => (legBelow[part.type] ?? 0) + deck.group.position.y + MORE[deck.type].deck.y;
 /** how high a part sits when its legs are in no holes: on the table, or on top of a breadboard it lies over, never inside it */
 function restY(part, x, z) {
   const f = footprintOf([{ type: part.type, x, z, rot: part.rot, tip: part.tip }]);
@@ -1488,23 +1513,26 @@ function turnLoose(part, rot) {
 }
 /** the next quarter turn clockwise, seen from above (rot itself counts anticlockwise); a part saved at an odd angle by an older version straightens up */
 const nextTurn = rot => (Math.ceil(rot - 0.001) + 3) % 4;
+/** what is plugged into a breadboard, or stands on a car or a drone, turned with it: note its new turn */
+function turnRiders(part, by) { if (layerOf(part.type) < 2) for (const p of parts.values()) if (homeOf(p) === part.id) p.rot = (((p.rot + by) % 4) + 4) % 4; }
 function rotatePart(part) {
   if (isBreadboardType(part.type)) {
     const by = nextTurn(part.rot) - part.rot + 4;
     part.rot = (part.rot + by) % 4;
     part.group.rotation.y = part.rot * Math.PI / 2;
-    for (const p of parts.values()) if (p.mount === part.id) p.rot = (p.rot + by) % 4;
+    turnRiders(part, by);
     const at = worldPos(part); placePart(part, at.x, at.z);
   } else {
     const pos = worldPos(part), r = part.rot;
     if (part.mount) turnPlugged(part, [3, 2, 1].map(k => (r + k) % 4), { rot: r, x: pos.x, z: pos.z, mount: part.mount });      // a chip only fits across the middle, so its next turn is half way round
-    else turnLoose(part, nextTurn(r));
+    else { turnLoose(part, nextTurn(r)); turnRiders(part, part.rot - r); }
   }
   updateAllWires();
 }
 /** a quarter turn upwards: a battery lying down stands on its end, then lies on its back, and so on round */
 function tipPart(part) {
   if (isBreadboardType(part.type)) { toast('A breadboard has to lie flat.', 'warn'); return false; }
+  if (isDeck(part.type)) { toast('This part has to stand on its feet or wheels.', 'warn'); return false; }
   if (part.mount) { toast('Take it out of the breadboard first, then it can turn upwards.', 'warn'); return false; }
   pushUndo();
   const at = worldPos(part);
@@ -1519,21 +1547,21 @@ function flipPart(part) {
   if (isBreadboardType(part.type)) {
     part.rot = (part.rot + 2) % 4;
     part.group.rotation.y = part.rot * Math.PI / 2;
-    for (const p of parts.values()) if (p.mount === part.id) p.rot = (p.rot + 2) % 4;
+    turnRiders(part, 2);
     const at = worldPos(part); placePart(part, at.x, at.z);
   } else {
     const pos = worldPos(part), r = part.rot;
     if (part.mount) turnPlugged(part, [(r + 2) % 4], { rot: r, x: pos.x, z: pos.z, mount: part.mount });
-    else turnLoose(part, (r + 2) % 4);
+    else { turnLoose(part, (r + 2) % 4); turnRiders(part, part.rot - r); }
   }
   updateAllWires();
 }
 
 function removePart(part) {
-  if (isBreadboardType(part.type)) {
+  if (layerOf(part.type) < 2) {
     part.leaving = true;                              // nothing may plug back into it
     for (const p of [...parts.values()]) {
-      if (p.mount === part.id) { const pos = worldPos(p); placePart(p, pos.x, pos.z); }
+      if (homeOf(p) === part.id) { const pos = worldPos(p); placePart(p, pos.x, pos.z); }
     }
   }
   for (const w of [...wires.values()]) {
@@ -1683,7 +1711,7 @@ function runInside(p0, p3, x1, x2, z1, z2) {
 function liftOver(p0, p3, own = []) {
   let top = -Infinity;
   for (const part of parts.values()) {
-    if (isBreadboardType(part.type) || (part.type === 'resistor' && part.mount) || own.includes(part.id)) continue;
+    if (isBreadboardType(part.type) || (part.type === 'resistor' && part.mount) || own.includes(part.id) || own.some(id => parts.get(id)?.deck === part.id)) continue;
     const b = templates[part.type] && boxOf(part);
     if (!b) continue;
     part.group.updateWorldMatrix(true, false);         // the box already has the model's own scale in it
@@ -2555,7 +2583,8 @@ function runSim(quick) {
     if (p.type === 'l298n') {
       for (const pin of ['vcc', 'gnd', 'ena', 'in1', 'in2', 'enb', 'in3', 'in4', 'out1', 'out2', 'out3', 'out4']) pn(p, pin);
       for (const ip of ['in1', 'in2', 'in3', 'in4']) base.push({ id: `pd${p.id}_${ip}`, a: pn(p, ip), b: pn(p, 'gnd'), G: 1 / 100000, E: 0 });
-      for (const ep of ['ena', 'enb']) base.push({ id: `pu${p.id}_${ep}`, a: pn(p, 'vcc'), b: pn(p, ep), G: 1 / 10000, E: 0 });
+      // pulled up to the 5 V of its own regulator, never to the motor supply: that would burn the board that drives them
+      for (const ep of ['ena', 'enb']) base.push({ id: `pu${p.id}_${ep}`, a: pn(p, 'vcc'), b: pn(p, ep), G: 1 / 10000, E: 0 }, { id: `pz${p.id}_${ep}`, a: pn(p, ep), b: pn(p, 'gnd'), G: 1 / 1000, E: 5, diode: true });
     }
     if (DISPLAY_TYPES.has(p.type)) { pn(p, 'vcc'); pn(p, 'gnd'); pn(p, 'sda'); pn(p, 'scl'); }
     if (p.type === 'seg4') {
@@ -2652,6 +2681,16 @@ function runSim(quick) {
   const adders = live.filter(p => p.type === 'adder7483');
   for (const p of adders) p.state = { pwr: false, outs: null, vcc: 5 };
   const drivers = live.filter(p => p.type === 'l293d' || p.type === 'l298n');
+  // the nodes a board's PWM pin is wired to -> the part of the time they are HIGH
+  const pwmOn = new Map();
+  if (drivers.length) {
+    for (const p of live) if (isBoard(p.type)) for (const [pin, duty] of Object.entries(p.props.pwm ?? {})) if (p.props.modes?.[pin] === 'H' && Number.isFinite(duty) && p.pins[pin]) pwmOn.set(pn(p, pin), Math.max(0, Math.min(255, duty)) / 255);
+    const lines = pwmOn.size ? base.filter(e => String(e.id)[0] === 'w' && wires.has(+String(e.id).slice(1))) : [];
+    for (let more = true; more;) {
+      more = false;
+      for (const { a, b } of lines) if (pwmOn.has(a) !== pwmOn.has(b)) { pwmOn.set(pwmOn.has(a) ? b : a, pwmOn.get(a) ?? pwmOn.get(b)); more = true; }
+    }
+  }
   for (const p of drivers) p.state = { outs: [null, null, null, null] };
   for (const p of chips) p.logic = { powered: true, out: CHIPS[p.props.chip].evaluate(() => true) };
   const more = live.filter(p => MORE[p.type]?.next), clocked = live.filter(p => CLOCKED.has(p.type));
@@ -2736,7 +2775,9 @@ function runSim(quick) {
       if (p.type === 'l293d') els.push({ id: `dq${p.id}`, a: pn(p, '16'), b: pn(p, gnd), G: 1 / 8000, E: 0 });
       for (let k = 0; k < 4; k++) {
         const stv = p.state?.outs?.[k];
-        if (stv === 1) els.push({ id: `do${p.id}_${k}`, a: pn(p, vcc), b: pn(p, outs[k]), G: 1 / SPECS.driver.rOn, E: 0 });
+        // switched on and off quickly, an output gives that share of the motor supply on average
+        const less = (1 - (p.state.duty?.[k] ?? 1)) * Math.max(0, p.state.supply ?? 0);
+        if (stv === 1) els.push({ id: `do${p.id}_${k}`, a: pn(p, vcc), b: pn(p, outs[k]), G: 1 / SPECS.driver.rOn, E: less });
         else if (stv === 0) els.push({ id: `do${p.id}_${k}`, a: pn(p, outs[k]), b: pn(p, gnd), G: 1 / SPECS.driver.rOn, E: 0 });
       }
     }
@@ -2866,23 +2907,19 @@ function runSim(quick) {
     }
     for (const p of drivers) {
       const prev = p.state || {};
-      let outs = [null, null, null, null];
-      if (p.type === 'l293d') {
-        const V4 = res.V[pn(p, '4')];
-        const pwr = res.V[pn(p, '16')] - V4 > SPECS.driver.vMin;
-        if (pwr) {
-          const on = pin => res.V[pn(p, pin)] - V4 > SPECS.driver.vth;
-          const en1 = on('1'), en2 = on('9');
-          outs = [en1 ? (on('2') ? 1 : 0) : null, en1 ? (on('7') ? 1 : 0) : null, en2 ? (on('10') ? 1 : 0) : null, en2 ? (on('15') ? 1 : 0) : null];
-        }
-      } else {
-        const Vg = res.V[pn(p, 'gnd')];
-        const on = pin => res.V[pn(p, pin)] - Vg > 2.0;
-        const enA = on('ena'), enB = on('enb');
-        outs = [enA ? (on('in1') ? 1 : 0) : null, enA ? (on('in2') ? 1 : 0) : null, enB ? (on('in3') ? 1 : 0) : null, enB ? (on('in4') ? 1 : 0) : null];
-      }
-      if (!prev.outs || outs.some((v, i) => v !== prev.outs[i])) changed = true;
-      p.state = { outs };
+      const chip = p.type === 'l293d', Vg = res.V[pn(p, chip ? '4' : 'gnd')], V = pin => res.V[pn(p, pin)] - Vg;
+      // how much of the time an input is HIGH: what analogWrite sets, or else all of it or nothing
+      const share = pin => pwmOn.get(pn(p, pin)) ?? (V(pin) > (chip ? SPECS.driver.vth : 2) ? 1 : 0);
+      const ins = chip ? [['1', '2'], ['1', '7'], ['9', '10'], ['9', '15']] : [['ena', 'in1'], ['ena', 'in2'], ['enb', 'in3'], ['enb', 'in4']];
+      const outs = [null, null, null, null], duty = [1, 1, 1, 1], supply = Math.round(V(chip ? '8' : 'vcc') * 100) / 100;
+      if (!chip || V('16') > SPECS.driver.vMin) ins.forEach(([en, input], k) => {
+        if (!share(en)) return;
+        outs[k] = share(input) > 0 ? 1 : 0;
+        if (outs[k]) duty[k] = share(en) * share(input);
+      });
+      const differs = duty.some((d, k) => d !== prev.duty?.[k]) || (duty.some(d => d < 1) && Math.abs(supply - (prev.supply ?? 0)) > 0.02);
+      if (!prev.outs || outs.some((v, i) => v !== prev.outs[i]) || differs) changed = true;
+      p.state = { outs, duty, supply: differs || !prev.outs ? supply : prev.supply };
     }
     if (!changed) break;
   }
@@ -3632,8 +3669,8 @@ let groupDrag = null;
 function startGroupDrag(point) {
   pushUndo();
   const ids = new Set(group.filter(g => g.kind === 'part').map(g => g.id));
-  const roots = [...ids].map(id => parts.get(id)).filter(p => !ids.has(p.mount));      // the rest ride on their breadboard
-  const rides = id => ids.has(id) || ids.has(parts.get(id)?.mount);
+  const roots = [...ids].map(id => parts.get(id)).filter(p => !ids.has(homeOf(p)));      // the rest ride on their breadboard
+  const rides = id => ids.has(id) || ids.has(homeOf(parts.get(id)));
   const lines = [];
   for (const w of wires.values()) {
     const own = inGroup('wire', w.id);
@@ -3680,7 +3717,7 @@ function setGroup(steps, land = false) {
 }
 /** these steps, or as many of them as the group can go before it reaches the edge of the table */
 function groupOnTable(steps) {
-  const gd = groupDrag, ids = new Set(gd.roots.map(r => r.part.id)), all = [...parts.values()].filter(p => ids.has(p.id) || ids.has(p.mount));
+  const gd = groupDrag, ids = new Set(gd.roots.map(r => r.part.id)), all = [...parts.values()].filter(p => ids.has(p.id) || ids.has(homeOf(p)));
   if (!all.length) return steps;
   const from = all.map(spotOf).map(f => ({ minX: f.minX - gd.dx, maxX: f.maxX - gd.dx, minZ: f.minZ - gd.dz, maxZ: f.maxZ - gd.dz }));
   const go = new THREE.Vector3(steps.x, 0, steps.z).applyAxisAngle(UP, gd.turn), to = onTable(from, go.x, go.z);
@@ -3709,17 +3746,17 @@ function moveGroup(commit) {
 let clip = null;
 function clipOf(picked) {
   const ids = new Set(picked.filter(g => g.kind === 'part').map(g => g.id)), chosen = new Set(picked.filter(g => g.kind === 'wire').map(g => g.id));
-  for (const p of parts.values()) if (ids.has(p.mount)) ids.add(p.id);
+  for (const p of parts.values()) if (ids.has(homeOf(p))) ids.add(p.id);
   const inside = ep => ids.has(ep.kind === 'pin' ? ep.part : ep.board), outer = ep => !inside(ep) && ep.kind === 'hole';
   const lines = [...wires.values()].filter(w => (chosen.has(w.id) && [w.a, w.b].every(ep => inside(ep) || outer(ep))) || (inside(w.a) && inside(w.b)));
-  const own = [...ids].map(id => parts.get(id)).sort((a, b) => isBreadboardType(b.type) - isBreadboardType(a.type));
+  const own = [...ids].map(id => parts.get(id)).sort((a, b) => layerOf(a.type) - layerOf(b.type));
   const home = parts.get(own.find(p => p.mount != null && !ids.has(p.mount))?.mount ?? lines.flatMap(w => [w.a, w.b]).find(outer)?.board);
   const only = !own.length && picked.length === 1 ? wires.get(picked[0].id) : null;
   return {
     picked, inside: ids, turn: home ? home.rot * Math.PI / 2 : 0,
     high: home || own.some(p => isBreadboardType(p.type)) ? layout.topY : 0,
     tool: only && !lines.length ? { color: only.color, kind: only.plugs ? 'cable' : 'wire' } : null,      // a wire on a part's own pin cannot shift along: draw one like it
-    parts: own.map(p => { const at = worldPos(p); return { id: p.id, type: p.type, root: !ids.has(p.mount), x: at.x, z: at.z, spot: spotOf(p), like: { rot: p.rot, tip: p.tip, props: cloneProps(p.props) } }; }),
+    parts: own.map(p => { const at = worldPos(p); return { id: p.id, type: p.type, root: !ids.has(homeOf(p)), x: at.x, z: at.z, spot: spotOf(p), like: { rot: p.rot, tip: p.tip, props: cloneProps(p.props) } }; }),
     wires: lines.map(w => ({ a: { ...w.a }, b: { ...w.b }, at: [w.a, w.b].map(ep => anchorOf(ep).clone()), color: w.color, plugs: w.plugs, soft: w.soft, joints: w.joints.map(j => ({ ...j })) })),
   };
 }
@@ -3857,7 +3894,7 @@ function copyBeside(picked) {
   if (!picked.length) return;
   cancelModes();
   const ids = new Set(picked.filter(g => g.kind === 'part').map(g => g.id));
-  for (const p of parts.values()) if (ids.has(p.mount)) ids.add(p.id);
+  for (const p of parts.values()) if (ids.has(homeOf(p))) ids.add(p.id);
   const inside = ep => ids.has(ep.kind === 'pin' ? ep.part : ep.board), chosen = new Set(picked.filter(g => g.kind === 'wire').map(g => g.id));
   const lines = [...wires.values()].filter(w => chosen.has(w.id) || (inside(w.a) && inside(w.b)));
   const own = [...ids].map(id => parts.get(id)), table = own.filter(p => p.mount == null), plugged = own.filter(p => p.mount != null && !ids.has(p.mount));
@@ -3875,7 +3912,7 @@ function copyBeside(picked) {
   if (!own.length && (![...shifts.values()].some(Boolean) || lines.every(w => ![w.a, w.b].some(outer)))) { toast('There are no free holes next to this wire for a copy.', 'warn'); return; }
   pushUndo();
   const made = new Map(), beside = [];
-  for (const p of own.sort((a, b) => isBreadboardType(b.type) - isBreadboardType(a.type))) {
+  for (const p of own.sort((a, b) => layerOf(a.type) - layerOf(b.type))) {
     const at = worldPos(p), s = plugged.includes(p) ? shifts.get(p.mount) : { x: onTable.dx, z: onTable.dz };
     const q = createPart(p.type, { rot: p.rot, tip: p.tip, props: cloneProps(p.props) });
     made.set(p.id, q.id);
@@ -3937,9 +3974,7 @@ function setPartRot(part, rot) {
   part.rot = ((rot % 4) + 4) % 4;
   const boardY = part.group.parent === scene ? 0 : (part.group.parent?.rotation.y ?? 0);   // rot is the turn in the world
   part.group.rotation.y = part.rot * Math.PI / 2 - boardY;
-  if (isBreadboardType(part.type)) {
-    for (const p of parts.values()) if (p.mount === part.id) p.rot = (((p.rot + delta) % 4) + 4) % 4;
-  }
+  turnRiders(part, delta);
   part.group.updateMatrixWorld(true);
   updateAllWires();
 }
@@ -3961,7 +3996,7 @@ function placeRotateBtn() {
   }
   if (split.on && (x < pane.x || x > pane.x + pane.w || y < pane.y + 6 || y > pane.y + pane.h)) { rotateBtn.style.display = 'none'; return; }      // it would lie over the schematic
   rotateBtn.style.display = 'block';
-  const two = !isBreadboardType(p.type) && !p.mount;      // side by side; a part in the breadboard, or the breadboard itself, only turns flat
+  const two = layerOf(p.type) === 2 && !p.mount;      // side by side; a part in the breadboard, or the breadboard itself, only turns flat
   rotateBtn.style.left = `${x - (two ? 36 : 18)}px`;
   rotateBtn.style.top = `${y}px`;
   if (!readOnly) copyBtn.style.display = 'block';
@@ -4045,7 +4080,7 @@ const TOOL_ICONS = {
 /** the row of small buttons at the bottom of the panel of a part or a wire (p is null): what you can do with it */
 function toolRow(p) {
   const tool = (act, name, icon) => `<button type="button" data-act="${act}" title="${name}" aria-label="${name}">${icon ?? TOOL_ICONS[act]}</button>`;
-  return `<div class="tool-row">${tool('duplicate', 'Duplicate (Ctrl+D)', COPY_ICON(18))}${!p ? '' : tool('rotate', 'Rotate horizontally') + (isBreadboardType(p.type) || p.mount ? '' : tool('tip', 'Rotate vertically')) + tool('flip', 'Flip')}${tool('delete', 'Delete')}</div>`;
+  return `<div class="tool-row">${tool('duplicate', 'Duplicate (Ctrl+D)', COPY_ICON(18))}${!p ? '' : tool('rotate', 'Rotate horizontally') + (isBreadboardType(p.type) || isDeck(p.type) || p.mount ? '' : tool('tip', 'Rotate vertically')) + tool('flip', 'Flip')}${tool('delete', 'Delete')}</div>`;
 }
 /** Details or Comments, at the top of the panel of a part */
 const panelTabs = (p, talk) => `<div class="insp-tabs" role="tablist">${[['details', 'Details', !talk], ['comment', 'Comments', talk]].map(([act, name, on]) =>
@@ -4553,6 +4588,7 @@ const SEARCH_HINTS = {
   ic14: 'logic chip gate 7400 7402 7404 7408 7432 7486 and or not xor nand nor',
   ic16: '74ls47 decoder bcd display chip', timer555: '555 timer chip oscillator',
   dff7474: 'flip flop chip memory 7474', adder7483: 'adder chip 7483 74ls283', l293d: 'motor driver chip h-bridge',
+  carchassis: 'car robot wheels vehicle rover chassis', droneframe: 'drone quadcopter propeller frame uav',
   l298n: 'motor driver h-bridge module', lm358: 'op-amp opamp amplifier chip', regulator: '7805 voltage regulator 5v',
   lm317: 'voltage regulator adjustable',
   coincell: 'cr2032 button cell battery 3v', lipo: '18650 lithium li-ion lipo rechargeable battery 3.7v', aa4: 'aa battery pack holder 6v four batteries',
@@ -5878,7 +5914,7 @@ function loadState(state) {
   nextId = 1;
   const list = (state.parts ?? []).filter(p => templates[p.type]);
   // breadboards first so parts can plug into them
-  list.sort((a, b) => (isBreadboardType(a.type) ? 0 : 1) - (isBreadboardType(b.type) ? 0 : 1));
+  list.sort((a, b) => layerOf(a.type) - layerOf(b.type));
   for (const s of list) {
     const p = createPart(s.type, s);
     placePart(p, s.x, s.z, true, AS_SAVED);
@@ -5914,7 +5950,7 @@ function addCircuit(raw) {
   const state = migrateState(raw);
   const list = (state.parts ?? []).filter(p => templates[p.type]);
   if (!list.length) return null;
-  list.sort((a, b) => (isBreadboardType(a.type) ? 0 : 1) - (isBreadboardType(b.type) ? 0 : 1));
+  list.sort((a, b) => layerOf(a.type) - layerOf(b.type));
   cancelModes();
   const here = [...parts.values()].map(p => { const at = worldPos(p); return { type: p.type, x: at.x, z: at.z, rot: p.rot, tip: p.tip }; });
   let dx = 0, dz = 0;
@@ -6025,7 +6061,7 @@ function piecesAbove(part) {
   return out;
 }
 /** a battery, a power supply, a motor: something beside the breadboard with a few loose leads. Its wires hang free, without corners */
-const hasLeads = ep => { const p = ep.kind === 'pin' && parts.get(ep.part); return !!p && p.mount == null && !isBreadboardType(p.type) && Object.keys(p.pins).length <= 3; };
+const hasLeads = ep => { const p = ep.kind === 'pin' && parts.get(ep.part); return !!p && p.mount == null && !isBreadboardType(p.type) && (p.deck != null || isDeck(p.type) || Object.keys(p.pins).length <= 3); };
 /** quiet: right after something was built, as a part of that step */
 function tidyAllWires(quiet = false) {
   cancelModes();
@@ -7045,7 +7081,7 @@ const app = {
     else {
       // while it is being dragged in the 2D view it follows the cursor; commitPart snaps it into the holes again
       if (p.group.parent !== scene) scene.attach(p.group);
-      p.mount = null;
+      p.mount = p.deck = null;
       if (p.type === 'breadboard') setPose(p, Math.round(x), 0, Math.round(z));
       else setPose(p, snap(x), restY(p, snap(x), snap(z)), snap(z));
     }

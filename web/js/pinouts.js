@@ -561,6 +561,20 @@ export const PINOUT = {
     pin('gnd', 'GND', GND),
     pin('do', 'DO', 'Digital output. LOW when still and HIGH when vibration passes the level set by the small screw.'),
   ],
+  carchassis: [
+    pin('lp', 'L+', 'Plus of the two left motors. Connect it to OUT1 of a motor driver.'),
+    pin('ln', 'L-', 'Minus of the two left motors. Connect it to OUT2 of a motor driver.'),
+    pin('rp', 'R+', 'Plus of the two right motors. Connect it to OUT3 of a motor driver.'),
+    pin('rn', 'R-', 'Minus of the two right motors. Connect it to OUT4 of a motor driver.'),
+  ],
+  droneframe: [
+    pin('pos', '+', 'Power in from a 2S to 4S LiPo battery, 7 to 17 V.'),
+    pin('neg', '-', 'Ground. Share it with the flight controller.'),
+    pin('m1', '1', 'Signal for motor 1, rear left. 0 V stops it and 5 V is full throttle.'),
+    pin('m2', '2', 'Signal for motor 2, rear right.'),
+    pin('m3', '3', 'Signal for motor 3, front right.'),
+    pin('m4', '4', 'Signal for motor 4, front left.'),
+  ],
   dronemotor: [
     pin('sig', 'SIG', 'Control signal. 0 V stops the motor and 5 V is full throttle.'),
     pin('pos', '+', 'Power in from a 7 to 17 V battery or ESC supply.'),
@@ -2565,6 +2579,8 @@ PIN_NOTE.lm35 = 'Left to right, with the flat face towards you: VCC, OUT, GND.';
 PIN_NOTE.mhz19 = 'Left to right on this module: VIN, GND, TX, RX, PWM, HD, VO. Follow the letters printed on yours.';
 PIN_NOTE.pulse = 'The round board prints +, -, S. Connect + to 5 V, - to GND and S to an analog pin.';
 PIN_NOTE.tcs34725 = 'Left to right: VCC, GND, SDA, SCL, INT, LED. Some boards order them differently, so follow the letters printed on yours.';
+PIN_NOTE.carchassis = 'Left to right: LEFT +, LEFT -, RIGHT +, RIGHT -. Left and right are as seen by a driver looking forward.';
+PIN_NOTE.droneframe = 'Left to right: +, -, 1, 2, 3, 4. The yellow stripe marks the front.';
 PIN_NOTE.dronemotor = 'Left to right: SIG, +, -. Connect + and - to the battery and SIG to a flight controller or RC receiver output.';
 PIN_NOTE.flightcontroller = 'Left to right: VCC, GND, SDA, SCL, M1, M2, M3, M4. The board prints the pin names.';
 PIN_NOTE.gearmotor = 'Two leads: + and -. Swap them to reverse the wheel.';

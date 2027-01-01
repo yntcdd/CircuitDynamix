@@ -2113,6 +2113,113 @@ def rcreceiver(k):
     p.add(M["inkd"], text("BIND", 0.12, 2.55, 0.72, z + 0.008), name="Print")
     return p
 
+@builds("carchassis")
+def carchassis(k):
+    """a four-wheel robot car without its electronics: it drives towards +x, and parts stand on its top plate (deck in web/js/more-parts.js)"""
+    p = part(k)
+    TOP = 6.4                                         # the top of the upper plate
+    plate = material("Car_Plate", (1.0, 0.56, 0.02), 0, 0.38)
+    def outline(x1, x2, h, cut):
+        return [(x1 + cut, -h), (x2 - cut * 1.6, -h), (x2, -h + cut * 1.6), (x2, h - cut * 1.6), (x2 - cut * 1.6, h), (x1 + cut, h), (x1, h - cut), (x1, -h + cut)]
+    p.add(plate, prism(outline(-16.5, 16.5, 7.1, 1.1), TOP - 0.4, TOP, 0.06, 2), name="Top")
+    p.add(M["dark"], prism(outline(-15, 15, 4.4, 1.0), 2.5, 2.85, 0.05, 2), name="Bottom")
+    # brass pillars between the plates, with a screw on top
+    for x in (-13.8, -3.4, 3.4, 13.2):
+        for y in (-3.6, 3.6):
+            p.add(M["brass"], cyl(0.3, TOP - 0.4 - 2.85, x, y, 2.85, seg=6), name="Pillars")
+    for x, y in ((-15.4, -5.6), (-15.4, 5.6), (12.6, -6.2), (12.6, 6.2)):
+        p.add(M["nickel"], cyl(0.3, 0.1, x, y, TOP, seg=18, b=0.03), name="Screws")
+        p.add(M["slot"], box(0.38, 0.07, 0.02, x, y, TOP + 0.105), box(0.07, 0.38, 0.02, x, y, TOP + 0.105), name="Screws")
+    # four yellow-grey gear motors under the plate, each with its wheel: left is +y
+    n = 0
+    for x in (9.6, -9.6):
+        for s in (1, -1):
+            n += 1
+            p.add(M["white"], box(4.4, 2.6, 2.5, x, s * 5.1, 4.7, 0.25, 3), name="Gearbox")
+            p.add(M["steel"], move(cyl(1.05, 3.4, seg=32, b=0.1), (x - (2.1 if x > 0 else -2.1) - (3.4 if x > 0 else 0), s * 5.1, 4.7), ry=90), name="Motor")
+            ro = p.node(f"Car_Wheel{n}", (x, s * 8.9, 5.0), role=f"wheel{n}")
+            w = lambda r, h, y0, seg=48, b=0.0: move(cyl(r, h, seg=seg, b=b), (x, s * 8.9 + y0 + h, 5.0), rx=90)
+            p.add(M["rubber"], w(4.72, 2.6, -1.3, 64, 0.35), on=ro, name="Tyre")
+            p.add(M["rubber"], *[move(move(box(1.0, 2.5, 0.5, 0, 0, 4.72, 0.1, 1), (0, 0, 0), ry=a * 360 / 20), (x, s * 8.9, 5.0)) for a in range(20)], on=ro, name="Tread")
+            p.add(M["yellow"], w(3.15, 2.72, -1.36, 48, 0.12), on=ro, name="Rim")
+            p.add(M["dark"], w(2.6, 2.76, -1.38, 48), on=ro, name="Rim")
+            p.add(M["yellow"], *[move(move(box(0.8, 3.0, 2.7, 0, 0, 1.45, 0.08, 1), (0, 0, 0), ry=a * 72), (x, s * 8.9, 5.0)) for a in range(5)], w(0.95, 2.96, -1.48, 32, 0.1), on=ro, name="Spokes")
+            p.add(M["nickel"], w(0.34, 3.1, -1.55, 20, 0.05), on=ro, name="Axle")
+    # front and rear bumper, headlights and tail lights
+    for s, x in ((1, 17.2), (-1, -17.0)):
+        p.add(M["dark"], tube(curve([(x - s * 2.6, -4.2, 3.0), (x - s * 0.5, -4.6, 3.3), (x, -3.6, 3.5), (x, 0, 3.5), (x, 3.6, 3.5), (x - s * 0.5, 4.6, 3.3), (x - s * 2.6, 4.2, 3.0)], 10), 0.36, 14, 0), name="Bumper")
+    lamp = material("Car_Lamp", (0.95, 0.95, 0.88), 0, 0.15)
+    tail = material("Car_Tail", (0.75, 0.03, 0.03), 0, 0.2)
+    for y in (-4.6, 4.6):
+        p.add(M["dark"], move(cyl(0.85, 0.7, seg=32, b=0.08), (16.2, y, 5.0), ry=90), name="Lamps")
+        p.add(lamp, move(cyl(0.66, 0.18, seg=32, b=0.06), (16.85, y, 5.0), ry=90), name="Lamps")
+        p.add(tail, box(0.3, 1.5, 0.6, -16.55, y, 5.5, 0.08, 2), name="Lamps")
+    # the screw terminal that the motors of each side are wired to
+    p.add(M["blue"] if "blue" in M else M["dark"], box(4.3, 1.9, 1.35, 7.5, 3.5, TOP + 0.675, 0.08, 2), name="Terminal")
+    for x in (6, 7, 8, 9):
+        p.add(M["nickel"], cyl(0.34, 0.1, x, 3.5, TOP + 1.35, seg=20, b=0.02), name="Terminal")
+        p.add(M["slot"], box(0.5, 0.09, 0.02, x, 3.5, TOP + 1.455), name="Terminal")
+    p.add(M["inkd"], text("LEFT", 0.55, 6.5, 2.0, TOP + 0.01), text("RIGHT", 0.55, 8.6, 2.0, TOP + 0.01), *[text(t, 0.6, x, 5.0, TOP + 0.01) for x, t in ((6, "+"), (7, "-"), (8, "+"), (9, "-"))], name="Print")
+    return p
+
+@builds("droneframe")
+def droneframe(k):
+    """a quadcopter frame with its four motors, propellers and speed controllers: its nose points to +x, and parts stand on its middle plate
+    (deck in web/js/more-parts.js). Motor 1 is rear left, 2 rear right, 3 front right and 4 front left, as the flight controller mixes them"""
+    p = part(k)
+    TOP = 3.6
+    carbon = material("Drone_Carbon", (0.022, 0.024, 0.027), 0.1, 0.42)
+    c = 2.0
+    p.add(carbon, prism([(-14 + c, -6.5), (14 - 2 * c, -6.5), (14, -6.5 + 2 * c), (14, 6.5 - 2 * c), (14 - 2 * c, 6.5), (-14 + c, 6.5), (-14, 6.5 - c), (-14, -6.5 + c)], TOP - 0.4, TOP, 0.06, 2), name="Plate")
+    p.add(M["yellow"], box(0.5, 6.0, 0.06, 12.9, 0, TOP + 0.02, 0.0, 1), name="Nose")
+    p.add(M["ink"], text("FRONT", 0.8, 11.0, -4.6, TOP + 0.01), name="Print")
+    esc = material("Esc_Board", (0.012, 0.13, 0.08), 0, 0.42)
+    bell = material("Drone_Bell", (0.48, 0.035, 0.04), 0.78, 0.28)
+    for n, sx, sy in ((1, -1, 1), (2, -1, -1), (3, 1, -1), (4, 1, 1)):
+        mx, my = sx * 16.5, sy * 19.0
+        ax, ay = sx * 7.5, sy * 4.5
+        L, turn = math.hypot(mx - ax, my - ay), math.degrees(math.atan2(my - ay, mx - ax))
+        mid = lambda t: (ax + (mx - ax) * t, ay + (my - ay) * t)
+        # a carbon arm under the plate, a round motor mount and a foot with a rubber tip
+        p.add(carbon, move(box(L + 1.5, 2.2, 0.5, 0, 0, 0, 0.1, 2), (*mid(0.5), TOP - 0.66), rz=turn), cyl(2.15, 0.5, mx, my, TOP - 0.91, seg=40, b=0.08), name="Arms")
+        p.add(M["dark"], cyl(0.55, TOP - 1.3, mx, my, 0.4, seg=24, r2=0.85), name="Feet")
+        p.add(M["rubber"], cyl(0.75, 0.45, mx, my, 0, seg=24, b=0.1), name="Feet")
+        # its speed controller on the arm and the three motor wires
+        ex, ey = mid(0.5)
+        p.add(esc, move(box(4.0, 1.8, 0.2, 0, 0, 0, 0.05, 1), (ex, ey, TOP - 0.3), rz=turn), name="ESC")
+        p.add(M["epoxy"], *[move(box(0.7, 0.6, 0.2, a, b, 0, 0.03, 1), (ex, ey, TOP - 0.12), rz=turn) for a in (-1.1, 0, 1.1) for b in (-0.42, 0.42)], name="ESC")
+        d = Vector((mx - ax, my - ay, 0)).normalized(); q = Vector((-d.y, d.x, 0))
+        for a, m in ((-0.45, "red"), (0, "yellow"), (0.45, "black")):
+            s0 = Vector((ex, ey, TOP - 0.2)) + d * 1.9 + q * a; s1 = Vector((mx, my, TOP - 0.1)) - d * 1.6 + q * a
+            p.add(M[m], tube(curve([tuple(s0), tuple((s0 + s1) / 2 + Vector((0, 0, 0.25))), tuple(s1)], 8), 0.13, 10, 0), name="Wires")
+        label = mid(0.16)
+        p.add(M["ink"], text(f"M{n}", 0.9, sx * 7.4, sy * 5.5, TOP + 0.01), name="Print")
+        # the motor: stator, coils and the bell that turns with the propeller
+        z = TOP - 0.41
+        p.add(M["dark"], cyl(1.5, 0.4, mx, my, z, seg=40, b=0.06), name="Base")
+        p.add(M["copper"], *[move(box(0.28, 0.5, 0.9), (mx + 1.05 * math.cos(a * math.tau / 12), my + 1.05 * math.sin(a * math.tau / 12), z + 0.85), rz=a * 30) for a in range(12)], name="Coils")
+        ro = p.node(f"Drone_Prop{n}", (mx, my, z + 1.5), role=f"prop{n}")
+        p.add(bell, lathe([(1.62, z + 0.95), (1.62, z + 1.75), (1.45, z + 2.0), (0.5, z + 2.1), (0, z + 2.1)], mx, my, 0, seg=44, close=False), lathe([(1.5, z + 1.7), (1.5, z + 0.95), (1.62, z + 0.95)], mx, my, 0, seg=44, close=False), on=ro, name="Bell")
+        p.add(M["nickel"], cyl(0.26, 1.35, mx, my, z + 2.05, seg=20, b=0.05), on=ro, name="Shaft")
+        # a three-blade propeller; neighbours turn opposite ways, so their blades lean the other way too
+        way = 1 if n in (1, 3) else -1
+        p.add(M["orange"] if sx > 0 else M["black"], cyl(0.85, 0.7, mx, my, z + 2.15, seg=30, b=0.1), on=ro, name="Hub")
+        for a in range(3):
+            pts = [(0.5, -0.42), (2.2, -1.0), (5.0, -1.05), (7.9, -0.55), (8.7, 0.15), (8.3, 0.55), (5.0, 0.6), (2.2, 0.55), (0.5, 0.42)]
+            if way < 0:
+                pts = [(x, -y) for x, y in pts][::-1]
+            b = move(prism(pts, -0.07, 0.07, 0.03, 1), (0, 0, 0), rx=12 * way)
+            p.add(M["orange"] if sx > 0 else M["black"], move(b, (mx, my, z + 2.5), rz=a * 120 + n * 25), on=ro, name="Blades")
+        p.add(M["nickel"], cyl(0.42, 0.4, mx, my, z + 2.85, seg=6), on=ro, name="Nut")
+    # the power board: + and - from the battery, and a signal pad for each motor
+    board = material("Drone_Power", (0.02, 0.06, 0.2), 0, 0.4)
+    p.add(board, box(7.2, 1.7, 0.12, -1.0, -5.5, TOP + 0.06, 0.03, 1), name="Pads")
+    for i, t in enumerate(("+", "-", "1", "2", "3", "4")):
+        x = -3.5 + i
+        p.add(M["gold"], cyl(0.34, 0.05, x, -5.5, TOP + 0.11, seg=20), name="Pads")
+        p.add(M["ink"], text(t, 0.5, x, -4.9, TOP + 0.125), name="Print")
+    return p
+
 @builds("dronemotor")
 def dronemotor(k):
     p = part(k)

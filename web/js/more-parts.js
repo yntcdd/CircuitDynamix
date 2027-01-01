@@ -669,6 +669,42 @@ export const MORE = {
       if (p.rotor && u.dt) p.rotor.rotation.x += p.spin * u.dt;
     },
   },
+  carchassis: {
+    shows: true, props: {}, needs: [['lp'], ['ln'], ['rp'], ['rn']], deck: { y: 6.4, x: [-16.5, 16.5], z: [-7.1, 7.1] },
+    base: () => [['', 'lp', 'ln', 12, 0], ['r', 'rp', 'rn', 12, 0]],
+    read: (p, r, m) => { r.left = m.i(''); r.right = m.i('r'); r.vl = m.d('lp', 'ln'); r.vr = m.d('rp', 'rn'); r.on = Math.abs(r.left) > 0.02 || Math.abs(r.right) > 0.02; r.way = carWay(r.left, r.right); },
+    panel: (p, r, u) => u.row('State', r.way ?? 'Stopped') + u.row('Left motors', `${u.V(r.vl ?? 0)} · ${u.I(r.left ?? 0)}`) + u.row('Right motors', `${u.V(r.vr ?? 0)} · ${u.I(r.right ?? 0)}`)
+      + note('A robot car with four geared motors. The two motors on each side are wired together. Put other parts on the top plate: they stay on it when you move the car. Connect <b>LEFT</b> and <b>RIGHT</b> to the outputs of a motor driver such as the L298N. Run both sides forward to drive, or one side slower to turn. Here the wheels spin on the spot.'),
+    meter: (p, r) => (r.on ? [(r.way ?? '').toLowerCase(), 'on'] : ['stopped']),
+    burn: m => over('volts', Math.max(Math.abs(m.V('lp') - m.V('ln')), Math.abs(m.V('rp') - m.V('rn'))), 13),
+    init(p) { p.wheels = spinners(p, 'wheel'); },
+    pose(p, k, r, u) {
+      p.wheels?.forEach((w, i) => {
+        const amps = (i % 2 ? r?.right : r?.left) ?? 0, target = p.burnt ? 0 : clamp(amps / 0.5, -1, 1) * 11;
+        w.speed += (target - w.speed) * Math.min(1, u.dt * 4);
+        if (u.dt) w.node.rotation.z -= w.speed * u.dt;
+      });
+    },
+  },
+  droneframe: {
+    shows: true, props: {}, needs: [['pos'], ['neg'], ['m1'], ['m2'], ['m3'], ['m4']], state0: () => ({ on: false, t1: 0, t2: 0, t3: 0, t4: 0 }), deck: { y: 3.6, x: [-14, 14], z: [-6.5, 6.5] },
+    base: () => [['q', 'pos', 'neg', 5000, 0], ...[1, 2, 3, 4].map(i => [`s${i}`, `m${i}`, 'neg', 100000, 0])],
+    live: (p, s) => { const t = s.on ? (s.t1 + s.t2 + s.t3 + s.t4) / 4 : 0; return t > 0.01 ? [['', 'pos', 'neg', 2.5 / (0.02 + 0.98 * t), 0]] : []; },
+    next: (p, s, m) => { const on = m.d('pos', 'neg') > 6, t = i => (on ? Math.round(clamp(m.d(`m${i}`, 'neg') / 5, 0, 1) * 200) / 200 : 0); return { on, t1: t(1), t2: t(2), t3: t(3), t4: t(4) }; },
+    read: (p, r, m) => { const s = p.state; r.powered = s.on; r.voltage = m.d('pos', 'neg'); r.throttles = [s.t1, s.t2, s.t3, s.t4]; r.on = s.on && r.throttles.some(t => t > 0.01); r.current = Math.abs(r.current); r.lift = Math.round(r.throttles.reduce((a, t) => a + t * t, 0) / 4 * 200); },
+    panel: (p, r, u) => { const t = i => `${Math.round(((r.throttles ?? [])[i] ?? 0) * 100)}%`; return u.row('Supply', r.powered ? u.V(r.voltage) : 'Off') + u.row('Front motors 4 / 3', `${t(3)} / ${t(2)}`) + u.row('Rear motors 1 / 2', `${t(0)} / ${t(1)}`) + u.row('Current', u.I(r.current ?? 0)) + u.row('Lift', `${r.lift ?? 0}% of its weight`)
+      + note('A quadcopter frame with four brushless motors, propellers and speed controllers. Put other parts on the middle plate: they stay on it when you move the drone. Wire <b>+</b> and <b>−</b> to a 2S to 4S LiPo and pads 1 to 4 to M1 to M4 of a flight controller. Above 100% lift a real drone would take off; here it stays on the table. Never touch a real propeller while the battery is connected.'); },
+    meter: (p, r) => (!r.powered ? noPower : r.on ? [`lift ${r.lift}%`, 'on'] : ['stopped']),
+    burn: m => over('volts', Math.abs(m.V('pos') - m.V('neg')), 18),
+    init(p) { p.props4 = spinners(p, 'prop'); },
+    pose(p, k, r, u) {
+      p.props4?.forEach((w, i) => {
+        const target = r?.on && !p.burnt ? 4 * Math.sign((r.throttles ?? [])[i] ?? 0) + ((r.throttles ?? [])[i] ?? 0) * 34 : 0;
+        w.speed += (target - w.speed) * Math.min(1, u.dt * 2);
+        if (u.dt) w.node.rotation.y += (i % 2 ? -1 : 1) * w.speed * u.dt;
+      });
+    },
+  },
   dronemotor: {
     shows: true, props: {}, needs: [['pos'], ['neg'], ['sig']], state0: () => ({ on: false, throttle: 0 }),
     base: () => [['q', 'pos', 'neg', 10000, 0], ['s', 'sig', 'neg', 100000, 0]],
@@ -2982,6 +3018,20 @@ export const MORE = {
   },
 };
 
+/** the turning pieces of a part with several, in the order of the number in their role */
+function spinners(p, role) {
+  const out = [];
+  p.model.traverse(o => { const k = new RegExp(`^${role}(\\d)$`).exec(o.userData.role ?? ''); if (k) out[k[1] - 1] = { node: o, speed: 0 }; });
+  return out;
+}
+/** what a car does when its left and right wheels get this much current */
+function carWay(l, r) {
+  const a = Math.abs(l) > 0.02 ? l : 0, b = Math.abs(r) > 0.02 ? r : 0;
+  if (!a && !b) return 'Stopped';
+  if (a * b < 0) return a > 0 ? 'Spinning right' : 'Spinning left';
+  const back = a + b < 0, even = Math.abs(Math.abs(a) - Math.abs(b)) < 0.15 * Math.max(Math.abs(a), Math.abs(b));
+  return even ? (back ? 'Driving backwards' : 'Driving forward') : Math.abs(a) > Math.abs(b) ? (back ? 'Backing right' : 'Turning right') : (back ? 'Backing left' : 'Turning left');
+}
 function supplyState(s, m, least, vcc = 'vcc') { const v = m.v(vcc), on = v > least; return { on, vcc: on ? (Math.abs(v - s.vcc) < 0.02 ? s.vcc : v) : s.vcc }; }
 function flexOhms(p) { return Math.round(25000 + 75000 * clamp(num(p.props.bend, 0), 0, 90) / 90); }
 function fsrOhms(p) { const f = pct(p, 'force', 0); return f < 1 ? 1e6 : Math.round(20000 / f); }

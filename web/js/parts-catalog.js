@@ -149,6 +149,8 @@ export const INFO = {
   tcs34725: { name: 'TCS34725 Colour Sensor', spec: 'RGB + clear light · I²C' },
   tds: { name: 'TDS Water Sensor', spec: 'Analog 0 to 1000 ppm · 0 to 2.3 V' },
   vibration: { name: 'SW-420 Vibration Sensor', spec: 'Digital output · adjustable sensitivity' },
+  carchassis: { name: 'Robot Car Chassis', spec: '4 wheels with motors · parts stand on top' },
+  droneframe: { name: 'Drone Frame', spec: '4 motors, propellers and ESCs · parts stand on top' },
   dronemotor: { name: 'Drone Motor + ESC', spec: 'Brushless motor · propeller · 0–5 V signal' },
   flightcontroller: { name: 'Flight Controller', spec: 'Quadcopter mixer · 4 motor outputs · 5–26 V' },
   gearmotor: { name: 'Geared Motor + Wheel', spec: 'TT gear motor · drives robot cars' },
@@ -415,7 +417,7 @@ export const PART_GROUPS = [
   ['Logic & analog ICs', ['timer555', 'ic14', 'ic16', 'dff7474', 'adder7483', 'shift595', 'counter4017', 'l293d', 'uln2003', 'lm358', 'lm393', 'lm741', 'lm324', 'lm386', 'cd4051', 'hc138', 'ads1115', 'mcp4725', 'lm339', 'lm311', 'tl072', 'tl081', 'cd4052', 'cd4066', 'hc165', 'hc245', 'hc573', 'uln2803', 'sn754410', 'mcp3008', 'max232', 'max485', 'pcf8574', 'a4988', 'tb6612', 'tl431', 'lm3914', 'op07', 'ds1307', 'tc4427', 'hc00', 'hc04', 'hc08', 'hc32', 'hc86', 'hc151', 'hc574', 'hc125', 'cd40106', 'cd4093', 'cd4013', 'mcp23008', 'ne5532', 'tl074', 'l9110s', 'drv8825']],
   ['Displays', ['sevenseg', 'seg4', 'matrix8x8', 'lcd1602', 'lcd2004', 'oled096', 'oled130', 'tft24', 'tft35', 'nokia5110', 'epaper', 'voltmeter', 'ammeter', 'tm1637', 'max7219seg', 'lcd12864', 'ht16k33', 'tm1638', 'lcd1602_3v3', 'oled128x32', 'tft144', 'tft18', 'lcd1602_par', 'seg2']],
   ['Switches & inputs', ['switch', 'toggle', 'rotary', 'dipswitch', 'dipswitch8', 'pushbutton', 'limit', 'tilt', 'reed', 'captouch', 'keypad44', 'keypad43', 'floatswitch', 'toggle6', 'slide6', 'footswitch', 'keyswitch', 'pushbutton_illum', 'rocker', 'pushbutton_latch', 'microswitch', 'slide_spdt', 'dipswitch6']],
-  ['Motors & outputs', ['motor', 'gearmotor', 'servo', 'stepper', 'bldc', 'dronemotor', 'flightcontroller', 'vibmotor', 'solenoid', 'fan', 'pump', 'buzzer', 'abuzzer', 'speaker', 'relay', 'neopixel', 'l298n', 'servo360', 'linearactuator', 'relay2', 'ssr', 'solenoidvalve', 'motor_encoder', 'stepper_nema17', 'peristalticpump', 'siren', 'servo_large', 'blower', 'electromagnet', 'peltier', 'lock_solenoid']],
+  ['Motors & outputs', ['motor', 'gearmotor', 'servo', 'stepper', 'bldc', 'carchassis', 'droneframe', 'dronemotor', 'flightcontroller', 'vibmotor', 'solenoid', 'fan', 'pump', 'buzzer', 'abuzzer', 'speaker', 'relay', 'neopixel', 'l298n', 'servo360', 'linearactuator', 'relay2', 'ssr', 'solenoidvalve', 'motor_encoder', 'stepper_nema17', 'peristalticpump', 'siren', 'servo_large', 'blower', 'electromagnet', 'peltier', 'lock_solenoid']],
   ['Power', ['battery', 'aabattery', 'aa4', 'coincell', 'lipo', 'solar', 'usbpower', 'supply', 'isource', 'bbps', 'barreljack', 'regulator', 'lm317', 'buck', 'boost', 'lipo2s', 'lipo3s', 'usbc', 'ams1117', 'lipo4s', 'lipo6s', 'tp4056', 'lm7809', 'lm7812', 'sla12', 'wall12v', 'buckboost', 'lm7905', 'lm7912', 'lm337', 'solar12', 'usbpd', 'ubec5v', 'lifepo4', 'nimh_pack', 'powerbank']],
   ['Communication & storage', ['hc05', 'nrf24', 'ds3231', 'microsd', 'gps', 'rcreceiver', 'eeprom', 'canbus', 'pn532', 'usbttl', 'esp01', 'hm10', 'hc06', 'gsm', 'lora', 'fingerprint', 'flash', 'hc12', 'fram', 'sim7600', 'e32', 'rtc_pcf8523']],
 ];
