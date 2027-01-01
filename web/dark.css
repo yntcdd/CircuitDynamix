@@ -37,7 +37,7 @@ html.dark .btn:not(.main) { color: #f2f4f3; }
 html.dark :is(.skip, .skip-link) { background: #ffc928; color: #17191b; }
 
 /* home */
-html.dark h1 .plain { color: #ffc928; }
+html.dark { --balloon: #ffc928; --balloon-cast: #000; }
 html.dark h1 .side { fill: #8f8873; stroke: #8f8873; }
 html.dark h1 .cast { fill: #000; stroke: #000; }
 html.dark .card { background: #212427; border-color: #3a4044; box-shadow: none; }
