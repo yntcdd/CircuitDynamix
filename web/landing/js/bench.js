@@ -11,7 +11,7 @@
   const MODELS = { timer: 'timer555', pot: 'pot', switch: 'switch', capacitor: 'capacitor', resistor: 'resistor', battery: 'battery' };
   let stock;
   const loadModels = (T, Loader, art) => stock || (stock = (async () => {
-    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=17`), out = {};
+    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=18`), out = {};
     await Promise.all(Object.entries(MODELS).map(async ([type, file]) => {
       const { scene } = await get(file).catch(() => new Promise(r => setTimeout(r, 600)).then(() => get(file)));
       if (type === 'timer') scene.scale.z = 1.5 / 1.35;                             // its legs stand a little off the holes
@@ -174,12 +174,12 @@
           const plus = lead('pos', 1, ax, az, 'red'), minus = lead('neg', -1, bx, bz, 'black');
           // out of the + terminal to the board, then from the board back into the - terminal
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
-          // another voltage is written over the 9V in the print (blender/part_art.py)
+          // another voltage is written over the 9 V in the print (blender/textures/battery_label.png)
           let label, shown = 9; m.traverse(q => { if (q.material?.name === 'Battery_Label') label = q; }); const print = label.material;
           update = () => {
             if (shown === p.volts) return; shown = p.volts; if (label.material !== print) { label.material.map.dispose(); label.material.dispose(); } label.material = print; if (shown === 9) return;
             const im = print.map.image, map = labelTexture(T, im.width, im.height, c => {
-              c.drawImage(im, 0, 0); c.fillStyle = '#17191b'; c.fillRect(540, 490, 650, 240); c.fillStyle = '#ffc928'; c.font = 'italic 900 215px "Segoe UI Black","Arial Black","Familjen Grotesk",sans-serif'; c.textBaseline = 'middle'; c.fillText(+shown.toFixed(1) + 'V', 555, 612);
+              c.drawImage(im, 0, 0); c.fillStyle = `rgb(${[...c.getImageData(20, 20, 1, 1).data].slice(0, 3)})`; c.fillRect(60, 300, 645, 280); c.fillStyle = '#fff'; c.font = '700 336px "Familjen Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(+shown.toFixed(1) + ' V', 382, 549, 620);
             });
             map.flipY = false; for (const k of ['wrapS', 'wrapT']) map[k] = print.map[k]; label.material = print.clone(); label.material.map = map;
           };

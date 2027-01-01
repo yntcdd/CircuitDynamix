@@ -1163,25 +1163,15 @@ def battery(k):
     p = part(k)
     Y = -5.0                                          # the middle of its body; the wires reach back past it
     G = 1.7                                           # the gap between the battery and its cap, where the terminals show
-    for mat, rest in ((material("Battery_Body", (0.0086, 0.0097, 0.0110), 0, 0.5), 1), (material("Battery_Tip", (1.0, 0.584, 0.0212), 0, 0.5), -1)):      # black, and yellow at the end with the terminals
-        half = box(16, 10, 6.6, -8 - G, Y, 3.3, 0.5, 4)
-        bmesh.ops.bisect_plane(half, geom=half.verts[:] + half.edges[:] + half.faces[:], plane_co=(-3.5 - G, 0, 0), plane_no=(rest, 0, 0), clear_outer=True)
-        p.add(mat, half)
-    p.add(material("Battery_End", (0.016, 0.016, 0.018), 0, 0.5), box(0.12, 8.9, 5.5, -G + 0.01, Y, 3.3, 0.05, 2))      # the black plate under its terminals
-    # the print is one picture (blender/part_art.py battery): its top 900 px lie on top of the battery, the 560 px under them go on the near long side and the last 560 px on the far one
+    p.add(material("Battery_Body", (0.0185, 0.0212, 0.0242), 0, 0.45), box(13, 10, 6.6, -9.5 - G, Y, 3.3, 0.5, 4))
+    p.add(material("Battery_Band", (1.0, 0.584, 0.0212), 0.25, 0.35), box(4.4, 10.02, 6.62, -2.2 - G, Y, 3.31, 0.5, 4))      # a yellow end with a slight metallic shine: more metal turns it mustard
+    # the print on top is a picture, in the site's own typeface
     label = bmesh.new()
     la = label.loops.layers.uv.new("UVMap")
-    X, far, near = -8 - G, 560 / 2020, 1120 / 2020
-    for spots, low, high in (
-            ([(X - 7.5, Y - 4.5, 6.606), (X + 7.5, Y - 4.5, 6.606), (X + 7.5, Y + 4.5, 6.606), (X - 7.5, Y + 4.5, 6.606)], near, 1),
-            ([(X - 7.5, Y - 5.006, 0.5), (X + 7.5, Y - 5.006, 0.5), (X + 7.5, Y - 5.006, 6.1), (X - 7.5, Y - 5.006, 6.1)], far, near),
-            ([(X + 7.5, Y + 5.006, 0.5), (X - 7.5, Y + 5.006, 0.5), (X - 7.5, Y + 5.006, 6.1), (X + 7.5, Y + 5.006, 6.1)], 0, far)):
-        f = label.faces.new([label.verts.new(v) for v in spots])
-        for lo, uv in zip(f.loops, ((0.003, low + 0.002), (0.997, low + 0.002), (0.997, high - 0.002), (0.003, high - 0.002))):      # a hair inside the picture, so the yellow end never shows at the other edge
-            lo[la].uv = uv
-    print_ = material("Battery_Label", (1, 1, 1), 0, 0.5, image="battery_label")
-    next(n for n in print_.node_tree.nodes if n.type == "TEX_IMAGE").extension = "EXTEND"      # the picture does not repeat: no yellow at its black edge
-    p.add(print_, label)
+    f = label.faces.new([label.verts.new((-9.6 - G + 4.3 * x, Y + 4.3 * y, 6.606)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    for lo, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        lo[la].uv = uv
+    p.add(material("Battery_Label", (1, 1, 1), 0, 0.45, image="battery_label"), label)
 
     # the snap cap: hard black plastic with round, notched ends. It is drawn lying flat, contacts down, then stood up against the battery
     plastic = material("Snap_Plastic", (0.016, 0.016, 0.018), 0, 0.4)

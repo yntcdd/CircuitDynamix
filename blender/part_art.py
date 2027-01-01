@@ -274,58 +274,11 @@ def labels():
     im.save(f"{OUT}/keypad.png")
 
 
-def battery_art():
-    """the 9 V battery, black with a yellow end where its terminals are. One under the other: its top (900 px) and its two long
-    sides (560 px each; on the second the terminals are on the left). The home page writes another voltage over the 9V
-    (web/landing/js/bench.js)"""
-    k, W, TOP, SIDE, END = 2, 1500, 900, 560, 1200     # drawn twice as big, then made smaller; the yellow starts at END
-    YELLOW, INK, WHITE = (255, 201, 40), (23, 25, 27), (244, 244, 240)
-    HEAVY = "seguibli.ttf"
-
-    def face(h, left=False):
-        im = Image.new("RGB", (W * k, h * k), INK)
-        ImageDraw.Draw(im).rectangle([0, 0, (W - END) * k, h * k] if left else [END * k, 0, W * k, h * k], fill=YELLOW)
-        return im
-
-    def name(im, cx, cy, width):
-        size = 40
-        while font(size * k, HEAVY).getlength("CircuitForge3D") < width * k:
-            size += 1
-        f = font(size * k, HEAVY)
-        d, x = ImageDraw.Draw(im), cx * k - f.getlength("CircuitForge3D") / 2
-        for text, colour in (("CircuitForge", WHITE), ("3D", YELLOW)):
-            d.text((x, cy * k), text, font=f, fill=colour, anchor="lm")
-            x += f.getlength(text)
-
-    def bolt(im, x, y, h, colour):
-        pts = [(0.62, 0), (0.0, 0.56), (0.34, 0.56), (0.18, 1.0), (0.84, 0.38), (0.48, 0.38), (0.86, 0)]
-        ImageDraw.Draw(im).polygon([((x + px * h * 0.8) * k, (y + py * h) * k) for px, py in pts], fill=colour)
-
-    top = face(TOP)
-    name(top, 600, 350, 1040)
-    d = ImageDraw.Draw(top)
-    bolt(top, 400, 510, 185, YELLOW)
-    d.text((555 * k, 602 * k), "9V", font=font(215 * k, HEAVY), fill=YELLOW, anchor="lm")
-    for y, plus in ((205, True), (695, False)):           # beside the two terminals
-        d.rounded_rectangle([1315 * k, (y - 18) * k, 1435 * k, (y + 18) * k], 5 * k, fill=INK)
-        if plus:
-            d.rounded_rectangle([1357 * k, (y - 60) * k, 1393 * k, (y + 60) * k], 5 * k, fill=INK)
-    im = Image.new("RGB", (W * k, (TOP + 2 * SIDE) * k))
-    im.paste(top, (0, 0))
-    for i, left in enumerate((False, True)):
-        side = face(SIDE, left)
-        name(side, 900 if left else 600, 272, 1040)
-        im.paste(side, (0, (TOP + i * SIDE) * k))
-    im.resize((W, TOP + 2 * SIDE), Image.LANCZOS).save(f"{OUT}/battery_label.png")
-
-
 if __name__ == "__main__":
     want = sys.argv[1:]
     for key, b in BOARDS.items():
         if not want or key in want:
             board(key, b)
-    if not want or "battery" in want:
-        battery_art()
     if not want or "other" in want:
         col = lambda c: -29.5 + c
         nums = [(n, col(n - 1)) for n in [1] + list(range(5, 61, 5))]
