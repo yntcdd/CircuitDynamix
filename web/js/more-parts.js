@@ -674,7 +674,7 @@ export const MORE = {
     base: () => [['', 'lp', 'ln', 12, 0], ['r', 'rp', 'rn', 12, 0]],
     read: (p, r, m) => { r.left = m.i(''); r.right = m.i('r'); r.vl = m.d('lp', 'ln'); r.vr = m.d('rp', 'rn'); r.on = Math.abs(r.left) > 0.02 || Math.abs(r.right) > 0.02; r.way = carWay(r.left, r.right); },
     panel: (p, r, u) => u.row('State', r.way ?? 'Stopped') + u.row('Left motors', `${u.V(r.vl ?? 0)} · ${u.I(r.left ?? 0)}`) + u.row('Right motors', `${u.V(r.vr ?? 0)} · ${u.I(r.right ?? 0)}`)
-      + note('A robot car with four geared motors. The two motors on each side are wired together. Put other parts on the top plate: they stay on it when you move the car. Connect <b>LEFT</b> and <b>RIGHT</b> to the outputs of a motor driver such as the L298N. Run both sides forward to drive, or one side slower to turn. Here the wheels spin on the spot.'),
+      + note('A robot car with four geared motors. The two motors on each side are wired together. Put other parts on the top plate: they stay on it when you move the car. Connect <b>LEFT</b> and <b>RIGHT</b> to the outputs of a motor driver such as the L298N. Run both sides forward to drive, or one side slower to turn. While you simulate, the car drives over the table.'),
     meter: (p, r) => (r.on ? [(r.way ?? '').toLowerCase(), 'on'] : ['stopped']),
     burn: m => over('volts', Math.max(Math.abs(m.V('lp') - m.V('ln')), Math.abs(m.V('rp') - m.V('rn'))), 13),
     init(p) { p.wheels = spinners(p, 'wheel'); },
@@ -693,7 +693,7 @@ export const MORE = {
     next: (p, s, m) => { const on = m.d('pos', 'neg') > 6, t = i => (on ? Math.round(clamp(m.d(`m${i}`, 'neg') / 5, 0, 1) * 200) / 200 : 0); return { on, t1: t(1), t2: t(2), t3: t(3), t4: t(4) }; },
     read: (p, r, m) => { const s = p.state; r.powered = s.on; r.voltage = m.d('pos', 'neg'); r.throttles = [s.t1, s.t2, s.t3, s.t4]; r.on = s.on && r.throttles.some(t => t > 0.01); r.current = Math.abs(r.current); r.lift = Math.round(r.throttles.reduce((a, t) => a + t * t, 0) / 4 * 200); },
     panel: (p, r, u) => { const t = i => `${Math.round(((r.throttles ?? [])[i] ?? 0) * 100)}%`; return u.row('Supply', r.powered ? u.V(r.voltage) : 'Off') + u.row('Front motors 4 / 3', `${t(3)} / ${t(2)}`) + u.row('Rear motors 1 / 2', `${t(0)} / ${t(1)}`) + u.row('Current', u.I(r.current ?? 0)) + u.row('Lift', `${r.lift ?? 0}% of its weight`)
-      + note('A quadcopter frame with four brushless motors, propellers and speed controllers. Put other parts on the middle plate: they stay on it when you move the drone. Wire <b>+</b> and <b>−</b> to a 2S to 4S LiPo and pads 1 to 4 to M1 to M4 of a flight controller. Above 100% lift a real drone would take off; here it stays on the table. Never touch a real propeller while the battery is connected.'); },
+      + note('A quadcopter frame with four brushless motors, propellers and speed controllers. Put other parts on the middle plate: they stay on it when you move the drone. Wire <b>+</b> and <b>−</b> to a 2S to 4S LiPo and pads 1 to 4 to M1 to M4 of a flight controller. Above 100% lift it takes off while you simulate. Never touch a real propeller while the battery is connected.'); },
     meter: (p, r) => (!r.powered ? noPower : r.on ? [`lift ${r.lift}%`, 'on'] : ['stopped']),
     burn: m => over('volts', Math.abs(m.V('pos') - m.V('neg')), 18),
     init(p) { p.props4 = spinners(p, 'prop'); },
@@ -701,7 +701,7 @@ export const MORE = {
       p.props4?.forEach((w, i) => {
         const target = r?.on && !p.burnt ? 4 * Math.sign((r.throttles ?? [])[i] ?? 0) + ((r.throttles ?? [])[i] ?? 0) * 34 : 0;
         w.speed += (target - w.speed) * Math.min(1, u.dt * 2);
-        if (u.dt) w.node.rotation.y += (i % 2 ? -1 : 1) * w.speed * u.dt;
+        if (u.dt) w.node.rotation.y += (i % 2 ? 1 : -1) * w.speed * u.dt;
       });
     },
   },
@@ -2560,7 +2560,7 @@ export const MORE = {
     read: (p, r, m) => { r.pressed = !!p.props.pressed; r.voltage = m.d('com', r.pressed ? 'no' : 'nc'); r.closed = r.pressed ? 'NO' : 'NC'; },
     panel: (p, r, u) => u.toggle('pressed', 'Lever', 'Pressed', 'Released') + u.row('COM joined to', r.pressed ? 'NO' : 'NC') + u.row('Contact resistance', '0.05 Ω') + note('An SPDT lever microswitch rated 5 A at 125 V. COM is the common pin. With the lever released COM connects to NC; while pressed COM connects to NO. Use it for limit switches, door sensors and end stops.'),
     meter: p => (p.props.pressed ? ['NO closed', 'on'] : ['NC closed']),
-    pose(p, k) { if (p.tumbler) { const target = p.props.pressed ? 0.16 : 0; p.tumbler.rotation.y += (target - p.tumbler.rotation.y) * Math.min(1, k); } },
+    pose(p, k) { if (p.tumbler) { const target = p.props.pressed ? -0.12 : 0; p.tumbler.rotation.z += (target - p.tumbler.rotation.z) * Math.min(1, k); } },
   },
   slide_spdt: {
     props: { right: false }, flip: 'right', needs: [['1'], ['2'], ['3']],
@@ -2647,9 +2647,10 @@ export const MORE = {
     meter: (p, r, u) => (r.locked ? ['LOCKED'] : [`RELEASED · ${u.I(Math.abs(r.current ?? 0))}`, 'on']),
     burn: m => over('volts', Math.abs((m.V('pos') - m.V('neg'))), 15) ?? over('amps', Math.abs(m.I('p')), 1.2),
     pose(p, k, r) {
-      if (!p.plunger) return;
-      const base = p.plungerBaseY ?? 0, target = base + (r?.on && !p.burnt ? 0.72 : 0);
-      p.plunger.position.y += (target - p.plunger.position.y) * Math.min(1, k);
+      if (!p.rotor) return;                                                   // the bolt slides into the frame
+      p.restX ??= p.rotor.position.x;
+      const target = p.restX - (r?.on && !p.burnt ? 0.72 : 0);
+      p.rotor.position.x += (target - p.rotor.position.x) * Math.min(1, k);
     },
   },
 

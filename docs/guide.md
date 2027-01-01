@@ -38,11 +38,12 @@ The gear menu has **Graphics**: Low, Medium or High. Low is the default and runs
 
 ### Simulation mode
 
-Click **▶ Simulate** to try the circuit the way you would a real one:
+The power is off while you build. Click **▶ Simulate** to switch it on:
 
-- all readings are hidden: no labels above parts, no current animation, no voltages on hover, and the supply's screen shows only its set voltage;
+- batteries, supplies and boards give power, and every board runs its sketch;
 - nothing can be moved, wired, rotated or deleted;
-- only **slide switches, switch-box levers and pushbuttons** respond to a click. LEDs, the display, the motor and the buzzer react as usual;
+- switches, levers, buttons and knobs work by hand. Click any other part to see its readings and sliders, and point at a hole to see its voltage;
+- a robot car drives and a drone flies as its sketch says. With an RC receiver in the circuit a remote control appears (sticks, or `W A S D` and the arrow keys). Everything returns to its place when you stop;
 - the camera, **Dim lights** and **Home view** still work.
 
 Click **■ Stop simulation** or press `Esc` to go back to building.

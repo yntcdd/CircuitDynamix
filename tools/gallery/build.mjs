@@ -130,14 +130,14 @@ async function worker(port, jobs) {
         await wait(300);
         const tidy = q.serialize();
         const board = ${JSON.stringify(!!p.sketch)} && [...q.parts.values()].find(x => x.props.sketch);
-        if (board) { q.app.openCode(board.id); q.app.runCode(); }
+        q.setSimMode(true);
         await wait(${p.id === 'reaction-timer' ? 4200 : p.id === 'led-matrix-pulse' || p.id === 'motor-speed' ? 2600 : 1900});
         const P = Object.fromEntries(names.map(([n, id]) => { const x = q.parts.get(id); return [n, { ...x.reading, shown: x.shown ?? null, burnt: !!x.burnt, blown: !!x.blown }]; }));
         const live = q.serialize();
         for (const s of live.parts) { const x = q.parts.get(s.id); if (x.shown != null) s.props.text = x.shown.split('\\n').map(l => l.trimEnd()).join('\\n').trimEnd(); }
         const toasts = [...document.querySelectorAll('#toasts > *')].map(t => t.innerText).filter(t => /short|burn|blown|overheat|error/i.test(t));
         const status = document.querySelector('.code-status.error')?.textContent ?? '';
-        if (board) document.getElementById('code-stop').click();
+        q.setSimMode(false);
         return { P: JSON.parse(JSON.stringify(P)), live, tidy, loose, moved, toasts, status };`);
       if (got.loose.length) problems.push('not plugged in: ' + got.loose.join(', '));
       if (got.moved.length) problems.push('moved: ' + got.moved.join(', '));
@@ -157,10 +157,10 @@ async function worker(port, jobs) {
       const live = await pg.run(`const q = window.circuitforge; q.loadState(${JSON.stringify(e.state)});
         if (${e.arduino}) { document.getElementById('btn-tidy').click(); await new Promise(r => setTimeout(r, 300)); }
         const board = [...q.parts.values()].find(x => x.props.sketch);
-        if (board) { q.app.openCode(board.id); q.app.runCode(); }
+        q.setSimMode(true);
         await new Promise(r => setTimeout(r, 1300));
         const live = q.serialize();
-        if (board) document.getElementById('code-stop').click();
+        q.setSimMode(false);
         return live;`);
       results.set(e.id, live);
       if (e.arduino) tidied[e.id] = live.wires;

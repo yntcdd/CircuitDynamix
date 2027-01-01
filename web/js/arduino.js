@@ -250,7 +250,7 @@ function makeHost(rt) {
 
   // ---------------------------------------------------------------- libraries
   const powered = p => p.reading?.powered !== false;
-  const echo = part => (powered(part) ? Math.round(num(part.props.distance, 50) * 58.2) : 0);
+  const echo = part => (powered(part) ? Math.round(num(part.seen ?? part.props.distance, 50) * 58.2) : 0);
   const near = (pin, types) => { rt.onSync(); return rt.attached(P(pin), types).map(x => x.part).find(powered); };
   const F = c => c * 9 / 5 + 32;
   /** a clock module of this type, set to the time in its panel */

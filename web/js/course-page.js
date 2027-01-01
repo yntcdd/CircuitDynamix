@@ -449,7 +449,7 @@ function renderLesson(scrollToTop = false) {
   const done = isDone(l.id);
   const ans = state.answers[l.id];
   const answered = ans !== undefined;
-  const partsHtml = l.parts.map(p => `<span class="part-chip"><img class="ghost" src="assets/thumbs/${p.img}.png?v=23" alt="" loading="lazy"><span>${esc(p.name)}</span></span>`).join('');
+  const partsHtml = l.parts.map(p => `<span class="part-chip"><img class="ghost" src="assets/thumbs/${p.img}.png?v=24" alt="" loading="lazy"><span>${esc(p.name)}</span></span>`).join('');
   const sectionsHtml = l.sections.map(s => `<div class="lsn-section"><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p></div>`).join('');
   const q = l.quiz;
   const optionsHtml = q.options.map((opt, i) => {

@@ -36,7 +36,8 @@ import { createPeers } from './peers.js';
 import { createComments } from './comments.js';
 import { createDebug } from './debug.js';
 import { createProjectTutorial } from './project-tutorial.js';
-import { INFO, PART_GROUPS } from './parts-catalog.js';
+import { INFO, PART_GROUPS, SUB_PARTS } from './parts-catalog.js';
+import { createDrive, createRemote } from './drive.js';
 import { opamp, MORE, MORE_TYPES, MORE_SOURCES, MORE_CHIPS, CLOCKED, isPot, flips, presses, elementsOf, readerOf } from './more-parts.js';
 
 startI18n();
@@ -632,7 +633,10 @@ let legDrag = null;         // dragging or bending a leg of the selected LED
 let press = null;
 let drag = null;
 let showFlow = true;
-let simMode = false;              // simulation mode: no readings, no editing, only switches respond
+let simMode = false;              // simulation mode: the power is on, and nothing can be moved or rewired
+/** batteries, supplies and boards only give power while simulating, and in the pictures and films made of a circuit */
+let filming = false;              // the Animate screen shows the circuit working
+const powerOn = () => simMode || EMBED_ANY || filming;
 let undoStack = [];
 let redoStack = [];
 let netResult = null;
@@ -1162,7 +1166,7 @@ function makeSupplyScreen(part) {
 function drawSupplyScreen(part) {
   const g = part.screenCanvas.getContext('2d');
   const r = part.reading ?? {};
-  const off = !!part.props.off;
+  const off = !!part.props.off || !powerOn();
   for (const [m, z] of part.powerBits ?? []) {        // the green button stands out when it is off, and the light above it goes out
     if (z != null) m.position.z = z + (off ? 0.12 : 0);
     const c = m.material.userData.fresh ? null : (m.material.userData.lit ??= { color: m.material.color.clone(), glow: m.material.emissiveIntensity });
@@ -1176,13 +1180,13 @@ function drawSupplyScreen(part) {
   if (part.type === 'isource') {         // a current source shows its set current big, the voltage it needs small
     g.fillText(`${part.props.amps.toFixed(part.props.amps < 1 ? 3 : 2)}A`, 300, 68);
     g.font = 'bold 36px Consolas, "Courier New", monospace';
-    if (!simMode) g.fillText(`${(r.voltage ?? 0).toFixed(2)}V`, 300, 114);
+    g.fillText(`${(r.voltage ?? 0).toFixed(2)}V`, 300, 114);
     part.screenTex.needsUpdate = true;
     return;
   }
-  g.fillText(`${(simMode ? part.props.volts : r.voltage ?? part.props.volts).toFixed(2)}V`, 300, 68);
+  g.fillText(`${(r.voltage ?? part.props.volts).toFixed(2)}V`, 300, 68);
   g.font = 'bold 36px Consolas, "Courier New", monospace';
-  if (!simMode) g.fillText(`${Math.abs(r.current ?? 0).toFixed(3)}A`, 300, 114);
+  g.fillText(`${Math.abs(r.current ?? 0).toFixed(3)}A`, 300, 114);
   part.screenTex.needsUpdate = true;
 }
 function applySegLook(part) {
@@ -1866,6 +1870,7 @@ function cableTube(a, b, joints) {
   return { tube, outs, q0, q3, rise };
 }
 function buildWire(w) {
+  if (drive.away) return drive.home(() => buildWire(w));
   const on = [w.a, w.b].map(ep => isLead(w, ep)), flows = on[0] || on[1];
   for (const [i, ep] of [w.a, w.b].entries()) if (on[i]) drawLeads(parts.get(ep.part));
   const p0 = startOf(w, w.a).clone(), p3 = startOf(w, w.b).clone(), lead = batteryLead(w), outs = [w.a, w.b].map((ep, i) => (on[i] ? leadOut(parts.get(ep.part)) : wayOut(ep)));
@@ -2109,7 +2114,7 @@ function updateFlow(time, settle = false) {
     const count = beadCount(w.length);
     for (let k = 0; k < count && n < MAX_DOTS; k++) {
       const s = (k + flow.phase) / count, size = beadSize(flow, s, w.length, count);
-      if (size > 0.01) beads.setMatrixAt(n++, beadAt.makeScale(size, size, size).setPosition(w.curve.getPointAt(s)));
+      if (size > 0.01) beads.setMatrixAt(n++, beadAt.makeScale(size, size, size).setPosition(w.ride ? w.curve.getPointAt(s).applyMatrix4(w.ride) : w.curve.getPointAt(s)));
     }
   }
   beads.count = n;
@@ -2447,7 +2452,9 @@ function clockFlop(p, v) {
 
 /** quick: only bring the chips that count pulses up to date, without showing anything yet */
 function runSim(quick) {
-  const every = [...parts.values()].filter(p => p !== placing), live = every.filter(p => !isDead(p));      // a burnt part only fills its holes
+  const every = [...parts.values()].filter(p => p !== placing), power = powerOn(), idle = p => !power && (SOURCES.has(p.type) || isBoard(p.type));
+  const live = every.filter(p => !isDead(p) && !idle(p));      // a burnt part only fills its holes, and so does a battery while building
+  if (!power) for (const p of live) if (p.vc) p.vc = 0;         // every simulation starts with empty capacitors
   const { find, union, epKey } = connectivity(every);
   // the two common pins of a 7-segment display are joined inside it
   for (const p of live) if (p.type === 'sevenseg') union(`P${p.id}:com`, `P${p.id}:com2`);
@@ -2996,6 +3003,7 @@ function runSim(quick) {
     pop();
     return runSim();
   }
+  for (const p of every) if (!isDead(p) && idle(p)) { p.reading = { current: 0, voltage: 0 }; p.pinVoltages = {}; updateMeter(p); }
   for (const p of every) if (isDead(p)) { p.reading = { burnt: true, current: 0, voltage: 0 }; p.pinVoltages = {}; updateMeter(p); }
   netResult = res;
   let lit = 0, shorted = false;
@@ -3305,7 +3313,7 @@ function runSim(quick) {
   runSim.lastLit = lit;
 
   statusEl.hidden = false;
-  if (simMode) { statusEl.className = 'status idle'; statusEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-2px"><path d="M4 2l10 6-10 6V2z"/></svg> Simulation mode · click the switches'; }
+  if (simMode && !shorted) { statusEl.className = 'status idle'; statusEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-2px"><path d="M4 2l10 6-10 6V2z"/></svg> Simulation mode'; }
   else if (shorted) { statusEl.className = 'status short'; statusEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6zm-1 6v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg> Short circuit'; }
   else if (!every.length) { statusEl.className = 'status idle'; statusEl.textContent = 'Drag in some parts to start'; }
   else if (live.some(p => (SOURCES.has(p.type) || isBoard(p.type)) && Math.abs(p.reading?.current ?? 0) > 1e-4 && !p.reading?.open)) {
@@ -3317,7 +3325,7 @@ function runSim(quick) {
   if (!tick) { renderInspector(); save(); debug?.refresh(); }
   };
 
-  simClock = !caps.length ? null : makeClock({
+  simClock = !caps.length || !power ? null : makeClock({
     // move on by h seconds; returns how fast the busiest capacitor is changing, in volts per second
     step(h) {
       settle(h);
@@ -4117,6 +4125,7 @@ function renderInspector() {
       html += panelTabs(p, talk);
       if (talk) { inspectorEl.innerHTML = html; inspectorEl.append(comments.card); return; }
     }
+    if (!powerOn() && !isDead(p) && !isBreadboardType(p.type)) html += '<p class="note power-off">The power is off while you build. Press <b>Simulate</b> to see live readings.</p>';
     if (isDead(p)) {
       html += row('State', 'Burnt out');
       html += `<p class="note">${{ back: 'Its + and − were the wrong way round. Swap them before you replace it.', volts: 'It got too much voltage. Lower the voltage before you replace it.' }[p.why] ?? 'Too much current went through it. Add a resistor or lower the voltage before you replace it.'}</p>`;
@@ -4625,6 +4634,59 @@ function pickFromList(type) {
   if (view === '2d') { const c = schematic.center(); app.placeNew2d(type, c.x, c.y); return; }
   startPlacing(type);
 }
+const FAV_KEY = 'circuitforge3d.favparts';
+let favs = [];
+try { const list = JSON.parse(localStorage.getItem(FAV_KEY) ?? '[]'); if (Array.isArray(list)) favs = list.filter((k, i) => INFO[k] && list.indexOf(k) === i); } catch { /* nothing kept yet */ }
+const STAR = '<svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg>';
+/** one line of a parts list: press it to take the part, or its star to keep it among the favourites */
+function makeCard(type) {
+  const card = document.createElement('div');
+  card.className = 'part-card';
+  card.dataset.type = type;
+  card.innerHTML = `<img src="assets/thumbs/${type}.png?v=24" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div><button type="button" class="fav">${STAR}</button>`;
+  const activate = () => pickFromList(type), star = card.querySelector('.fav');
+  card.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || star.contains(e.target)) return;       // a finger may only be scrolling the list: wait for the tap
+    e.preventDefault();
+    activate();
+  });
+  card.addEventListener('click', e => {
+    if (e.pointerType !== 'touch' || star.contains(e.target)) return;
+    if (window.innerWidth <= 760) foldParts(true);      // the list covers the bench on a phone
+    activate();
+  });
+  // reachable from the keyboard too: Tab to a part, Enter or Space picks it up
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.addEventListener('keydown', e => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.target !== card) return;
+    e.preventDefault();
+    activate();
+  });
+  star.addEventListener('click', () => {
+    favs = favs.includes(type) ? favs.filter(k => k !== type) : [...favs, type];
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* private window */ }
+    drawFavs();
+    applyPalFilter();
+  });
+  markStar(card);
+  return card;
+}
+function markStar(card) {
+  const on = favs.includes(card.dataset.type), star = card.querySelector('.fav'), says = on ? 'Remove from favourites' : 'Add to favourites';
+  star.classList.toggle('on', on); star.setAttribute('aria-pressed', String(on)); star.title = says; star.setAttribute('aria-label', says);
+}
+/** your favourites stand on top of the Important list */
+const favSection = document.createElement('div');
+favSection.className = 'part-section fav-section';
+listEl.appendChild(favSection);
+function drawFavs() {
+  const head = document.createElement('div');
+  head.className = 'part-group'; head.textContent = 'Favourites';
+  favSection.replaceChildren(head, ...favs.map(makeCard));
+  for (const card of listEl.querySelectorAll('.part-card')) markStar(card);
+}
+drawFavs();
 for (const [groupName, groupTypes] of PART_GROUPS) {
   const section = document.createElement('div');
   section.className = 'part-section';
@@ -4635,31 +4697,24 @@ for (const [groupName, groupTypes] of PART_GROUPS) {
   listEl.appendChild(section);
   const secEntry = { el: section, cards: [], visible: false };
   for (const type of groupTypes) {
-    const card = document.createElement('div');
-    card.className = 'part-card';
-    card.dataset.type = type;
-    card.innerHTML = `<img src="assets/thumbs/${type}.png?v=23" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div>`;
-    const activate = () => pickFromList(type);
-    card.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'touch') return;       // a finger may only be scrolling the list: wait for the tap
-      e.preventDefault();
-      activate();
-    });
-    card.addEventListener('click', e => {
-      if (e.pointerType !== 'touch') return;
-      if (window.innerWidth <= 760) foldParts(true);      // the list covers the bench on a phone
-      activate();
-    });
-    // reachable from the keyboard too: Tab to a part, Enter or Space picks it up
-    card.tabIndex = 0;
-    card.setAttribute('role', 'button');
-    card.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      activate();
-    });
+    const card = makeCard(type);
     section.appendChild(card);
     const entry = { el: card, section: secEntry, type, hay: `${INFO[type].name} ${INFO[type].spec} ${type} ${groupName} ${SEARCH_HINTS[type] ?? ''}`.toLowerCase() };
+    const subs = IMPORTANT_TYPES.has(type) ? (SUB_PARTS[type] ?? []).filter(k => INFO[k]) : [];
+    if (subs.length) {                                  // a triangle under the part opens the other kinds of it
+      const more = document.createElement('button'), place = document.createElement('div');
+      more.type = 'button'; more.className = 'sub-open'; more.setAttribute('aria-expanded', 'false');
+      more.innerHTML = '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M1 3h10L6 10z"/></svg>';
+      const label = document.createElement('span'); label.textContent = subs.length === 1 ? '1 more type' : `${subs.length} more types`; more.append(label);
+      place.className = 'sub-parts'; place.hidden = true;
+      more.addEventListener('click', () => {
+        place.hidden = !place.hidden; more.setAttribute('aria-expanded', String(!place.hidden));
+        if (!place.hidden && !place.children.length) place.append(...subs.map(makeCard));
+        syncPalBar();
+      });
+      section.append(more, place);
+      entry.more = [more, place];
+    }
     secEntry.cards.push(entry);
     PAL_CARDS.push(entry);
   }
@@ -4688,9 +4743,11 @@ function applyPalFilter(resetScroll = false) {
     const visible = !mine && tokens.every(tok => c.hay.includes(tok) || local(c).includes(tok)) && inScope(c.type);
     c.el.style.display = visible ? '' : 'none';
     c.el.tabIndex = visible ? 0 : -1;
+    for (const o of c.more ?? []) o.classList.toggle('away', !visible || palScope !== 'important' || !!tokens.length);
     if (visible) { shown++; c.section.visible = true; }
   }
   for (const s of PAL_SECTIONS) s.el.style.display = s.visible ? '' : 'none';
+  favSection.hidden = mine || palScope !== 'important' || !!tokens.length || !favs.length;
   mineEl.hidden = !mine;
   if (mine) shown = listMine(tokens); else peek(null);
   palEmptyEl.style.display = shown ? 'none' : '';
@@ -4759,7 +4816,7 @@ function listMine(tokens = searchWords()) {
   const cables = [...wires.values()].filter(w => !groupDrag?.lines?.some(l => l.w === w && groupDrag.carried)).map(w => ({ kind: 'wire', id: w.id, color: w.color, name: 'Wire', no: ++k, spec: [epLabel(w.a), epLabel(w.b)] }));
   const match = l => { const hay = plain([l.name, t(l.name), l.no, ...l.spec, ...l.spec.map(s => t(s)), l.type ?? 'jumper'].join(' ')); return tokens.every(tok => hay.includes(tok)); }, show = lines.filter(match), wired = cables.filter(match);
   const html = [[show, 'Parts'], [wired, 'Wires']].filter(([l]) => l.length).map(([l, title]) => `<div class="part-group">${title} (${l.length})</div>` + l.map(i => `<button type="button" class="mine-row" data-kind="${i.kind}" data-id="${i.id}">${
-    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=23" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
+    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=24" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
   if (html !== mineLook) {
     const at = mineEl.contains(document.activeElement) ? document.activeElement.dataset : null, back = at && { ...at };
     mineLook = mineEl.innerHTML = html;
@@ -4838,7 +4895,7 @@ function startPlacing(type, like = {}) {
   placePart(placing, g.x, g.z, false);
   ghostLook(placing, true);
   document.body.classList.add('placing');
-  document.querySelector(`.part-card[data-type="${type}"]`)?.classList.add('active');
+  for (const c of document.querySelectorAll(`.part-card[data-type="${type}"]`)) c.classList.add('active');
   refreshPickLists();
 }
 function startWireTool(kind = 'wire') {
@@ -4851,7 +4908,7 @@ function startWireTool(kind = 'wire') {
   previewMat.emissive.set(wireToolColor);
   select(null);
   document.body.classList.add('wiring');
-  document.querySelector(`.part-card[data-type="${kind}"]`)?.classList.add('active');
+  for (const c of document.querySelectorAll(`.part-card[data-type="${kind}"]`)) c.classList.add('active');
   renderInspector();
 }
 function finishPlacing() {
@@ -5357,7 +5414,7 @@ el.addEventListener('pointerdown', e => {
   if (simMode) {                                     // only switches, levers and buttons respond; a drag anywhere else moves the camera
     const p = hit?.kind === 'part' ? parts.get(hit.id) : hit?.kind === 'pin' ? parts.get(hit.ref.part) : null;
     const boardPin = hit?.kind === 'pin' && isBoard(p?.type);
-    if (!p || !(SIM_CLICKABLE.has(p.type) || boardPin)) { slideCamera(e); panning = e.pointerType !== 'touch'; return; }
+    if (!p || !(SIM_CLICKABLE.has(p.type) || boardPin)) { simPick = { id: p?.id ?? null, x: e.clientX, y: e.clientY }; slideCamera(e); panning = e.pointerType !== 'touch'; return; }
     press = { hit: boardPin ? hit : { ...hit, kind: 'part', id: p.id }, x: e.clientX, y: e.clientY, sim: true };
     holdCamera(e);
     if (p.type === 'pushbutton') { p.props.pressed = true; press.button = p; blip(300, 0.04, 'square', 0.04); runSim(); }
@@ -5391,7 +5448,7 @@ window.addEventListener('pointermove', e => {
     if (g) placePart(placing, g.x, g.z, false);
     return;
   }
-  if (simMode) { document.body.classList.toggle('hovering', (() => { const h = e.target === el && pick(); const p = h?.kind === 'part' ? parts.get(h.id) : h?.kind === 'pin' ? parts.get(h.ref.part) : null; return !!p && (SIM_CLICKABLE.has(p.type) || (isBoard(p.type) && h.kind === 'pin')); })()); return; }
+  if (simMode) { hover(e); document.body.classList.toggle('hovering', (() => { const h = e.target === el && pick(); const p = h?.kind === 'part' ? parts.get(h.id) : h?.kind === 'pin' ? parts.get(h.ref.part) : null; return !!p && (SIM_CLICKABLE.has(p.type) || (isBoard(p.type) && h.kind === 'pin')); })()); return; }
   if (readOnly || (choosing() && !press)) { hover(e); return; }
   if (press?.look && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press = null;      // turning the camera, not tapping
   if (press && !press.look && !press.add && !drag && !area && !groupDrag && Math.hypot(e.clientX - press.x, e.clientY - press.y) > (e.pointerType === 'touch' ? 10 : 5)) {
@@ -5449,6 +5506,7 @@ window.addEventListener('pointermove', e => {
   hover(e);
 });
 
+let simPick = null;             // the part the mouse went down on while simulating
 let hoverKind = null;           // what the mouse is over: 'pin' | 'hole' | 'part' | 'wire' | 'handle'
 function hover(e) {
   hoverKind = null;
@@ -5492,6 +5550,11 @@ function hover(e) {
 
 window.addEventListener('pointerup', e => {
   if (stage?.on || extraFinger(e)) return;
+  const picked = simPick; simPick = null;
+  if (simMode && picked && Math.hypot(e.clientX - picked.x, e.clientY - picked.y) < 6) {      // a click on a part shows its readings
+    const p = parts.get(picked.id);
+    select(p && !isBreadboardType(p.type) ? { kind: 'part', id: p.id } : null);
+  }
   if (panning) { panning = false; freeCamera(); return; }
   aim(e);
   if (jointDrag) { finishJointPointer(); press = null; return; }
@@ -5677,6 +5740,7 @@ function finishHand(stopped) {
       else if (flips(p.type)) workPart(p);
       else if (p.type === 'rotary') cycleRotary(p);
       else if (h.timer) { pushDown(p, true); setTimeout(() => pushDown(p, false), 180); }
+      else select({ kind: 'part', id: p.id });              // a knob that is only clicked shows its readings
     }
     runSim();
   }
@@ -5866,6 +5930,7 @@ function lookTick(dt) {
 
 // =================================================================== save / load / undo
 function serialize() {
+  if (drive.away) return drive.home(serialize);
   const tutorial = ownTutorial?.get();
   const held = new Set(groupDrag?.carried), list = [...parts.values()].filter(p => p !== placing && !held.has(p.id));
   return {
@@ -5873,7 +5938,7 @@ function serialize() {
     parts: list.map(p => {
       const pos = worldPos(p);
       return {
-        id: p.id, type: p.type, x: +pos.x.toFixed(3), z: +pos.z.toFixed(3), rot: p.rot, ...(p.tip ? { tip: p.tip } : {}), props: p.props, burnt: p.burnt, ...(isDead(p) && p.why ? { why: p.why } : {}),
+        id: p.id, type: p.type, x: +pos.x.toFixed(3), z: +pos.z.toFixed(3), rot: p.rot, ...(p.tip ? { tip: p.tip } : {}), props: remote.saved(p), burnt: p.burnt, ...(isDead(p) && p.why ? { why: p.why } : {}),
         ...(p.sch ? { sch: { x: p.sch.x, y: p.sch.y, r: p.sch.r } } : {}),
         ...(p.comments.length ? { comments: p.comments } : {}),
       };
@@ -6171,7 +6236,7 @@ debug = createDebug({
     const board = parts.get(p.mount), first = Object.keys(p.pins)[0], h = board && holeAtWorld(board, pinWorld(p, first));
     return h && /^[a-j]\d+$/.test(h.key) ? h.key : '';
   },
-  blinking: () => !!simClock,
+  blinking: () => !!simClock, power: powerOn,
   /** takes these wires and parts away, as one step to undo; same: still part of the step before */
   remove(items, same = false) {
     if (simMode) return false;
@@ -6185,23 +6250,24 @@ debug = createDebug({
 });
 document.getElementById('btn-clear').onclick = editOnly(() => { if (!parts.size) return; pushUndo(); clearAll(); if (mayWriteTutorial()) ownTutorial?.set(null); runSim(); toast('Workplane cleared. Ctrl+Z to undo.'); });
 const SIM_CLICKABLE = new Set([...HANDS, 'dipswitch', 'dipswitch6', 'dipswitch8', 'pushbutton']);
-let flowBeforeSim = true;
+/** cars drive and drones fly while simulating; an RC receiver gets a remote control on the screen */
+const drive = createDrive({ THREE, parts, wires, camera, controls, toast, edge: EDGE, layoutOf: isDeck, boxOf: p => templates[p.type].box });
+const remote = createRemote({ parts, wires, runSim: () => runSim(), slider: p => { if (selected?.kind === 'part' && selected.id === p.id) renderInspector(); } });
 function setSimMode(on) {
   if (on === simMode) return;
-  if (on) { cancelModes(); closeDiagram(); debug?.close(); ownTutorial?.close(); select(null); flowBeforeSim = showFlow; showFlow = false; tipEl.classList.add('hidden'); hl.count = 0; }
-  else showFlow = flowBeforeSim;
+  if (on) { cancelModes(); closeDiagram(); ownTutorial?.close(); select(null); tipEl.classList.add('hidden'); hl.count = 0; }
+  else { select(null); tipEl.classList.add('hidden'); hl.count = 0; drive.stop(); remote.stop(); }
   simMode = on;
   document.body.classList.toggle('sim', on);
   const simBtn = document.getElementById('btn-sim');
   simBtn.querySelector('svg').outerHTML = on ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1"/></svg>' : '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6V2z"/></svg>';
   simBtn.setAttribute('aria-label', on ? 'Stop simulation' : 'Simulate');
-  toggleBtn('btn-flow', showFlow);
   ownTutorial?.refresh();
-  if (on) hushed = false;
-  if (on) codePanel?.runAll(); else codePanel?.stopAuto();          // the boards run their code while the circuit is simulated
+  if (on) { hushed = false; remote.start(); drive.start(); }
+  if (on) codePanel?.runAll(); else codePanel?.stopAll();          // the boards run their code while the circuit is simulated
   runSim();                                        // redraws the status line and the supply screens
   schematic?.render();
-  toast(on ? 'Simulation mode: readings are hidden. Click the switches and watch what happens. Esc to stop.' : 'Back to building.', 'good');
+  toast(on ? 'The power is on. Click a part to see its readings. Esc to stop.' : 'The power is off. Back to building.', 'good');
 }
 document.getElementById('btn-sim').onclick = () => setSimMode(!simMode);
 document.getElementById('code-run')?.addEventListener('click', () => { hushed = false; }, true);
@@ -6412,7 +6478,7 @@ function showFound(netlist, from, picture) {
   found = { netlist, from };
   document.getElementById('diagram-found-parts').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), img = document.createElement('img'), id = document.createElement('div'), val = document.createElement('div');
-    img.src = `assets/thumbs/${p.type}.png?v=23`; img.alt = '';
+    img.src = `assets/thumbs/${p.type}.png?v=24`; img.alt = '';
     id.className = 'id'; id.textContent = p.props.label;
     val.className = 'val'; val.textContent = foundValue(p);
     li.append(img, id, val);
@@ -6630,8 +6696,10 @@ stage = createAnimate({
     if (split.on) app.setView('3d');
     if (view !== '3d') app.setView('3d');
     camTween = null;
+    filming = true; runSim();                        // now, while every leg is still in its hole
   },
   after() {
+    filming = false; runSim();
     guideMarks.visible = true;
     controls.mouseButtons.LEFT = null;
     el.style.cursor = 'default';
@@ -6804,6 +6872,7 @@ function animate() {
   }
 
   if (!stage?.falling) simClock?.tick(dt);
+  drive.tick(dt);
   updateFlow(time);
   updateFx(dt);
   stage?.tick(dt);
@@ -6999,6 +7068,7 @@ const app = {
   getView: () => view,
   isReadOnly: () => readOnly,
   isSimulating: () => simMode,
+  simulate() { if (!simMode) setSimMode(true); },
   /** work a switch or button from the schematic while simulating; a pin says which lever of a switch box */
   operate(id, pin, down = true) {
     const p = parts.get(id);
@@ -7926,7 +7996,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=23" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=24" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -8133,7 +8203,7 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=22`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=24`);
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);

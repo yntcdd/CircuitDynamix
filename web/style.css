@@ -372,13 +372,15 @@ button:disabled { opacity: .5; cursor: default; }
 .spinner.small { width: 16px; height: 16px; border-width: 2px; display: inline-block; }
 #diagram-dialog.busy #diagram-drop { opacity: .6; pointer-events: none; }
 
-/* simulation mode: no readings and no editing, only switches and buttons respond */
+/* simulation mode: the power is on and nothing can be moved; while building there is none */
 button.sim-btn { background: #2e7d32; border-color: #2e7d32; color: #fff; font-weight: 600; }
 .sim button.sim-btn { background: #c62828; border-color: #c62828; }
 #sim-hints { display: none; position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); gap: 14px; flex-wrap: wrap;
   justify-content: center; background: rgba(255,255,255,.92); border: 2px solid #2e7d32; border-radius: 14px; padding: 8px 16px; font-size: 13px; }
 body.info-open.sim #sim-hints { display: flex; }
-.sim #hints, .sim #palette, .sim #inspector, .sim .meter, .sim #tip,
+body:not(.sim):not(.embed-hero) .meter,
+.sim #inspector :is([data-act=rotate], [data-act=tip], [data-act=flip], [data-act=delete], [data-act=duplicate], [data-act=resetlegs], [data-act=resetleads]), .sim .insp-tabs,
+.sim #hints, .sim #palette,
 .sim .sim-hide, .sim .tools .sep { display: none !important; }
 
 /* ---- resistance: type a number, pick a unit */
@@ -896,3 +898,12 @@ body.dark { scrollbar-color: #ffc928 transparent; }
 .pj-talk .pj-del { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
 .pj-del svg { width: 15px; height: 15px; }
 .pj-empty { margin: 12px 0 0; color: var(--muted); }
+
+/* the remote control of an RC receiver, while simulating */
+#remote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20; display: flex; gap: 18px; padding: 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--panel, #fff); }
+.rc-pad { position: relative; width: 116px; height: 116px; border-radius: 50%; background: var(--bg, #eceeed); border: 1px solid var(--border); touch-action: none; cursor: grab; }
+.rc-pad i { position: absolute; inset: 32px; border-radius: 50%; background: #ffc928; border: 2px solid #17191b; pointer-events: none; }
+.rc-pad kbd { position: absolute; pointer-events: none; font-size: 11px; line-height: 1; padding: 2px 4px; }
+.rc-up { top: 5px; left: 50%; transform: translateX(-50%); } .rc-down { bottom: 5px; left: 50%; transform: translateX(-50%); }
+.rc-left { left: 5px; top: 50%; transform: translateY(-50%); } .rc-right { right: 5px; top: 50%; transform: translateY(-50%); }
+body.stage #remote, html.embed-hero #remote { display: none; }
