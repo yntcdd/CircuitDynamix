@@ -1,4 +1,4 @@
-/* CircuitForge 3D
+/* CircuitDynamix
    Colour: meter yellow owns whole regions; ink, white and one cool grey do the rest. Red and blue appear only where a wire would. */
 :root{color-scheme:light;--yellow:#ffc928;--yellow-deep:#f2b90f;--ink:#17191b;--ink-2:#4d5357;--line:#d5d9d9;--mist:#eceeed;--white:#fff;--red:#c4301f;--blue:#1a4fd0;--green:#1c7a45;
 --display:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;--body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;

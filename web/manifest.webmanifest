@@ -1,6 +1,6 @@
 {
-  "name": "CircuitForge 3D",
-  "short_name": "CircuitForge",
+  "name": "CircuitDynamix",
+  "short_name": "CircuitDynamix",
   "description": "Build, wire and simulate breadboard circuits in 3D.",
   "id": "/app.html",
   "start_url": "app.html",

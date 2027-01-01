@@ -1750,7 +1750,7 @@ export const MORE = {
 
   // ================================================================ displays
   lcd12864: {
-    ...screenBase({ props: { text: 'CircuitForge 3D\n128 x 64 LCD' } }),
+    ...screenBase({ props: { text: 'CircuitDynamix\n128 x 64 LCD' } }),
     panel: (p, r, u) => textPanel(p, r, u, 'Text to show', 'A 128x64 graphic LCD. Type up to four lines of text; on a real module you draw pixels and text over SPI using SCK, SDA, RST, DC and CS.'),
     meter: (p, r) => (r.powered ? ['128x64 on', 'on'] : ['off']),
     draw(g, p, r) { g.fillStyle = '#0b2a4a'; g.fillRect(0, 0, 256, 160); g.strokeStyle = '#2d6fb8'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 150); const ink = r?.powered ? '#e8f7ff' : '#22415c'; g.fillStyle = ink; g.font = 'bold 17px ui-monospace, Consolas, monospace'; g.textBaseline = 'top'; const lines = String(p.shown ?? p.props.text ?? '').split('\n').slice(0, 4); lines.forEach((ln, i) => g.fillText(ln.slice(0, 16), 16, 18 + i * 32)); },
@@ -2463,7 +2463,7 @@ export const MORE = {
 
   // ================================================================ 400-part catalogue: displays
   oled128x32: screen100({
-    props: { text: 'CircuitForge\n128 x 32' }, meter: 'A 0.91 inch 128x32 monochrome OLED module. Wire VCC to 3.3-5 V, GND to GND, SDA to A4 and SCL to A5. Type up to four short lines to preview the display.',
+    props: { text: 'CircuitDynamix\n128 x 32' }, meter: 'A 0.91 inch 128x32 monochrome OLED module. Wire VCC to 3.3-5 V, GND to GND, SDA to A4 and SCL to A5. Type up to four short lines to preview the display.',
     draw(g, p, r) {
       const on = !!r?.powered;
       g.fillStyle = on ? '#03070c' : '#0a0d10'; g.fillRect(0, 0, 256, 160);

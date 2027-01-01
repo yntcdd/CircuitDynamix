@@ -3,7 +3,7 @@ The fonts in this folder are used under the SIL Open Font License 1.1, whose tex
 IBM Plex Sans and IBM Plex Mono (ibm-plex-*.woff2)
 Copyright 2017, 2019 IBM Corp. All rights reserved. With Reserved Font Name "Plex"
 
-Outfit (outfit-title-500.woff2: made smaller, and overlapping shapes joined, for CircuitForge 3D)
+Outfit (outfit-title-500.woff2: made smaller, and overlapping shapes joined, for CircuitDynamix)
 Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 
 --------------------------------------------------------------------------------

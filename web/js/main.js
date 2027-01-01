@@ -765,9 +765,9 @@ function defaultProps(type) {
   if (type === 'nrf24') return { link: false };
   if (type === 'ds3231') return { time: '12:00' };
   if (type === 'microsd') return { card: false };
-  if (type === 'lcd1602') return { text: 'Hello, CircuitForge!' };
+  if (type === 'lcd1602') return { text: 'Hello, CircuitDynamix!' };
   if (type === 'lcd2004') return { text: 'Line one\nLine two' };
-  if (type === 'oled096' || type === 'oled130') return { text: 'CircuitForge 3D' };
+  if (type === 'oled096' || type === 'oled130') return { text: 'CircuitDynamix' };
   if (type === 'tft24' || type === 'tft35') return { text: 'TFT Ready' };
   if (type === 'nokia5110') return { text: '84×48 LCD' };
   if (type === 'epaper') return { text: 'E-Paper' };
@@ -4643,7 +4643,7 @@ function makeCard(type) {
   const card = document.createElement('div');
   card.className = 'part-card';
   card.dataset.type = type;
-  card.innerHTML = `<img src="assets/thumbs/${type}.png?v=24" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div><button type="button" class="fav">${STAR}</button>`;
+  card.innerHTML = `<img src="assets/thumbs/${type}.png?v=26" alt="" loading="lazy"><div><div class="name">${INFO[type].name}</div><div class="spec">${INFO[type].spec}</div></div><button type="button" class="fav">${STAR}</button>`;
   const activate = () => pickFromList(type), star = card.querySelector('.fav');
   card.addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch' || star.contains(e.target)) return;       // a finger may only be scrolling the list: wait for the tap
@@ -4816,7 +4816,7 @@ function listMine(tokens = searchWords()) {
   const cables = [...wires.values()].filter(w => !groupDrag?.lines?.some(l => l.w === w && groupDrag.carried)).map(w => ({ kind: 'wire', id: w.id, color: w.color, name: 'Wire', no: ++k, spec: [epLabel(w.a), epLabel(w.b)] }));
   const match = l => { const hay = plain([l.name, t(l.name), l.no, ...l.spec, ...l.spec.map(s => t(s)), l.type ?? 'jumper'].join(' ')); return tokens.every(tok => hay.includes(tok)); }, show = lines.filter(match), wired = cables.filter(match);
   const html = [[show, 'Parts'], [wired, 'Wires']].filter(([l]) => l.length).map(([l, title]) => `<div class="part-group">${title} (${l.length})</div>` + l.map(i => `<button type="button" class="mine-row" data-kind="${i.kind}" data-id="${i.id}">${
-    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=24" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
+    i.kind === 'wire' ? `<i style="background:${esc(i.color)}"></i>` : `<img src="assets/thumbs/${i.type}.png?v=26" alt="">`}<span><b><span${i.own ? ' class="notranslate"' : ''}>${esc(i.name)}</span>${i.no ? ` ${i.no}` : ''}</b><small>${i.spec.map(s => `<span>${esc(s)}</span>`).join(i.kind === 'wire' ? ' → ' : ' · ')}</small></span></button>`).join('')).join('');
   if (html !== mineLook) {
     const at = mineEl.contains(document.activeElement) ? document.activeElement.dataset : null, back = at && { ...at };
     mineLook = mineEl.innerHTML = html;
@@ -6478,7 +6478,7 @@ function showFound(netlist, from, picture) {
   found = { netlist, from };
   document.getElementById('diagram-found-parts').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), img = document.createElement('img'), id = document.createElement('div'), val = document.createElement('div');
-    img.src = `assets/thumbs/${p.type}.png?v=24`; img.alt = '';
+    img.src = `assets/thumbs/${p.type}.png?v=26`; img.alt = '';
     id.className = 'id'; id.textContent = p.props.label;
     val.className = 'val'; val.textContent = foundValue(p);
     li.append(img, id, val);
@@ -7996,7 +7996,7 @@ function refreshGuide() {
   if (st.kind === 'intro') {
     const count = new Map();
     for (const t of guide.targets) { const n = guidePartName(t); count.set(n, { n: (count.get(n)?.n ?? 0) + 1, type: t.type }); }
-    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=24" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
+    body = `<p>${st.why}</p><ul class="guide-parts">${[...count].map(([n, c]) => `<li><img src="assets/thumbs/${c.type}.png?v=26" alt="">${c.n > 1 ? `${c.n} × ` : ''}${esc(capital(n))}</li>`).join('')}</ul>`;
   } else if (st.kind === 'place') {
     if (item) {
       const name = INFO[item.type].name;
@@ -8203,7 +8203,7 @@ async function boot() {
   const loader = new GLTFLoader();
   let arrived = 0;
   await Promise.all(TYPES.map(async type => {
-    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=24`);
+    const gltf = await loadPart(loader, `assets/models/${type}.glb?v=26`);
     loadProgress(++arrived / TYPES.length);
     if (HOLE_FIT[type]) fitToHoles(type, gltf.scene);
     gltf.scene.updateMatrixWorld(true);

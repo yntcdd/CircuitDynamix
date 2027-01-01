@@ -1,5 +1,5 @@
-// Firebase project used by CircuitForge 3D (the same project that serves
-// https://circuitforge-3d.web.app). The API key is public by design: it only
+// Firebase project used by CircuitDynamix (the same project that serves
+// https://circuitdynamix.com). The API key is public by design: it only
 // identifies the project, and every read and write is checked by firestore.rules.
 export const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyBP8kigCo_CCD7YZFfx40WdyFhVjgrlNHo',

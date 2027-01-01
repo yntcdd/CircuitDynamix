@@ -11,7 +11,7 @@
   const MODELS = { timer: 'timer555', pot: 'pot', switch: 'switch', capacitor: 'capacitor', resistor: 'resistor', battery: 'battery' };
   let stock;
   const loadModels = (T, Loader, art) => stock || (stock = (async () => {
-    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=24`), out = {};
+    const loader = new Loader(), get = f => loader.loadAsync(`assets/models/${f}.glb?v=26`), out = {};
     await Promise.all(Object.entries(MODELS).map(async ([type, file]) => {
       const { scene } = await get(file).catch(() => new Promise(r => setTimeout(r, 600)).then(() => get(file)));
       if (type === 'timer') scene.scale.z = 1.5 / 1.35;                             // its legs stand a little off the holes

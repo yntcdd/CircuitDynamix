@@ -121,7 +121,7 @@ unsigned long last = 0;
 
 void setup() {
   Serial.begin(9600);
-  Serial.println("CircuitForge serial ready");
+  Serial.println("CircuitDynamix serial ready");
 }
 
 void loop() {

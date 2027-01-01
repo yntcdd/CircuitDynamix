@@ -1,4 +1,4 @@
-# Running and changing CircuitForge 3D
+# Running and changing CircuitDynamix
 
 [Back to the README](../README.md)
 
@@ -34,7 +34,7 @@ The port can be changed by setting `PORT` before starting, for example `set PORT
 
 Accounts, cloud saving, sharing and the gallery use the Firebase project `circuitforge-3d-517302`.
 
-1. In the [Firebase console](https://console.firebase.google.com) open the project, go to **Authentication → Get started**, and enable **Email/Password**, **Google** and **Anonymous** (Anonymous is what lets people share and edit without an account; without it, Share asks them to sign in). Add `circuitforge-3d.web.app` (and `localhost`) under **Settings → Authorized domains**.
+1. In the [Firebase console](https://console.firebase.google.com) open the project, go to **Authentication → Get started**, and enable **Email/Password**, **Google** and **Anonymous** (Anonymous is what lets people share and edit without an account; without it, Share asks them to sign in). Add `circuitdynamix.com`, `www.circuitdynamix.com`, `circuitforge-3d.web.app` (and `localhost`) under **Settings → Authorized domains**.
 2. Publish the security rules and indexes:
    ```
    firebase deploy --only firestore:rules,firestore:indexes
@@ -59,7 +59,7 @@ Differences from running it on Windows:
 
 ### Short address (Firebase)
 
-`firebase.json` serves the static site in `web/` from Firebase Hosting's CDN at **https://circuitforge-3d.web.app**, and rewrites `/api/**` (the diagram reader) to Cloud Run. Deploy the web files with `firebase deploy --only hosting`; deploy the Python server with `gcloud run deploy` when its code changes.
+`firebase.json` serves the static site in `web/` from Firebase Hosting's CDN at **https://circuitdynamix.com** (and still at its first address, https://circuitforge-3d.web.app), and rewrites `/api/**` (the diagram reader) to Cloud Run. Deploy the web files with `firebase deploy --only hosting`; deploy the Python server with `gcloud run deploy` when its code changes.
 To set it up again: `firebase login`, `firebase projects:addfirebase circuitforge-3d-517302`, `firebase hosting:sites:create circuitforge-3d`, then `firebase deploy --only hosting`.
 
 ## Rebuild the 3D models in Blender

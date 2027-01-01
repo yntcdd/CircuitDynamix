@@ -1,8 +1,8 @@
-# CircuitForge 3D
+# CircuitDynamix
 
 Build circuits on a 3D breadboard, switch them on, and see what the current does. It runs in the browser, on a computer or a phone, and you don't need an account.
 
-### [Open the app](https://circuitforge-3d.web.app)
+### [Open the app](https://circuitdynamix.com)
 
 If you like it, please give it a ⭐ star at the top of this page. It helps other people find the project.
 
@@ -10,7 +10,7 @@ If you like it, please give it a ⭐ star at the top of this page. It helps othe
 
 ## What you can do
 
-- **Build on a real layout.** Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied to your desk. There are 400 parts, from resistors and LEDs to logic chips, sensors, motors, batteries and Arduino boards. The [Parts page](https://circuitforge-3d.web.app/parts.html) explains each one and shows its pins.
+- **Build on a real layout.** Every hole, rail and leg matches a real breadboard, so a layout that works here can be copied to your desk. There are 400 parts, from resistors and LEDs to logic chips, sensors, motors, batteries and Arduino boards. The [Parts page](https://circuitdynamix.com/parts.html) explains each one and shows its pins.
 - **Simulate it properly.** The solver uses nodal analysis, the method SPICE uses. Almost every part can burn out if you overload it, short circuits are flagged, and beads show where current flows.
 - **Find mistakes.** **Debug** lists loose wires and parts that can't work, with the reason. **Tidy wires** lays every wire again, straight and neat, without changing the connections.
 - **Write Arduino code.** Run sketches on an Uno, Mega, Nano, Leonardo, ESP32, ESP8266 or Pico while the circuit simulates, with a Serial monitor.
@@ -18,8 +18,8 @@ If you like it, please give it a ⭐ star at the top of this page. It helps othe
 - **Build together.** Share a link and everyone with it works on the same board, live, with chat and voice.
 - **Turn a diagram into a circuit.** Photograph a printed schematic, or open a screenshot or a Tinkercad `.brd` file, and it is wired up on a breadboard beside what you already have.
 - **See it your way.** Switch between 3D, a flat 2D board and a schematic. The app is available in 38 languages.
-- **Learn as you go.** Fifteen guided builds mark where every part and wire goes and check your work. A [twelve-lesson beginner's course](https://circuitforge-3d.web.app/course.html) explains the ideas.
-- **Borrow from others.** Open one of the 36 ready-made projects in the [gallery](https://circuitforge-3d.web.app/gallery.html) or a circuit someone published, or import one next to your own.
+- **Learn as you go.** Fifteen guided builds mark where every part and wire goes and check your work. A [twelve-lesson beginner's course](https://circuitdynamix.com/course.html) explains the ideas.
+- **Borrow from others.** Open one of the 36 ready-made projects in the [gallery](https://circuitdynamix.com/gallery.html) or a circuit someone published, or import one next to your own.
 
 ## Follow a guided build
 
@@ -27,15 +27,15 @@ If you like it, please give it a ⭐ star at the top of this page. It helps othe
 
 Each step is one action, with the exact spot marked on the bench. Stuck? **Do it for me** finishes the step. Good ones to start with:
 
-- [Light your first LED](https://circuitforge-3d.web.app/app.html?tutorial=first-led)
-- [Your first breadboard circuit](https://circuitforge-3d.web.app/app.html?tutorial=breadboard-basics)
-- [Meet the 555 timer](https://circuitforge-3d.web.app/app.html?tutorial=course-555)
+- [Light your first LED](https://circuitdynamix.com/app.html?tutorial=first-led)
+- [Your first breadboard circuit](https://circuitdynamix.com/app.html?tutorial=breadboard-basics)
+- [Meet the 555 timer](https://circuitdynamix.com/app.html?tutorial=course-555)
 
 ## Program an Arduino
 
 ![A mini weather station: an Arduino Uno with a temperature sensor, a screen and a warning LED, and its sketch running in the code editor beside it](docs/screenshots/app.png)
 
-This is the [mini weather station](https://circuitforge-3d.web.app/app.html?example=weather-station) from the gallery. Open it, change the code and press **Run sketch**.
+This is the [mini weather station](https://circuitdynamix.com/app.html?example=weather-station) from the gallery. Open it, change the code and press **Run sketch**.
 
 ## Let a robot build it
 
@@ -80,7 +80,7 @@ To read diagrams from pictures, also run `pip install opencv-python-headless pil
 
 ## More
 
-- [Using CircuitForge 3D](docs/guide.md): controls, wiring, Arduino code, sharing, every common part and how each one is simulated
+- [Using CircuitDynamix](docs/guide.md): controls, wiring, Arduino code, sharing, every common part and how each one is simulated
 - [Running and changing it](docs/development.md): requirements, Firebase and Cloud Run setup, rebuilding the 3D models, project layout, troubleshooting
 - [How to make each part](docs/making-parts.md): modeling style, pinouts, and a reference for every part
 

@@ -1181,7 +1181,7 @@ def battery(k):
     # a black + and a black - on the yellow end, each in a black ring and next to its own terminal
     sx = -2.2 - G
     ink = material("Battery_Body", (0.0185, 0.0212, 0.0242), 0, 0.45)
-    p.add(ink, *[lathe([(1.1, 6.6), (1.36, 6.6), (1.36, 6.65), (1.1, 6.65), (1.1, 6.6)], sx, Y + s * 2.45, 0, seg=56, close=False) for s in (-1, 1)], name="Signs")
+    p.add(ink, *[lathe([(1.25, 6.6), (1.36, 6.6), (1.36, 6.65), (1.25, 6.65), (1.25, 6.6)], sx, Y + s * 2.45, 0, seg=56, close=False) for s in (-1, 1)], name="Signs")
     p.add(ink, *[box(w, d, 0.06, sx, Y + s * 2.45, 6.62) for s, w, d in ((1, 1.3, 0.34), (1, 0.34, 1.3), (-1, 0.34, 1.3))], name="Signs")
     # the logo of the site on both long sides. The print wraps around the battery: upright in front, upside down at the back, like the 9 V seen from there
     logo = bmesh.new()

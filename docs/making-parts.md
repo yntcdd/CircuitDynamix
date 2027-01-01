@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-A part in CircuitForge 3D is five things that must agree: a 3D model, a set of pins, a description, a behavior and a schematic symbol. They share one short id, such as `resistor` or `dht22`, which is used in every file below.
+A part in CircuitDynamix is five things that must agree: a 3D model, a set of pins, a description, a behavior and a schematic symbol. They share one short id, such as `resistor` or `dht22`, which is used in every file below.
 
 ## What a part is made of
 
@@ -218,7 +218,7 @@ Take limits from the datasheet and leave a little room, so a sensible circuit ne
 
 ## Every part
 
-The tables list all 400 parts in the order of the Components panel. **Pins** are the ones the editor uses, in the order explained under “Pin order”. **Size** is the finished model in millimeters, legs included: width × depth × height. What each pin does is in `web/js/pinouts.js` and on the [Parts page](https://circuitforge-3d.web.app/parts.html).
+The tables list all 400 parts in the order of the Components panel. **Pins** are the ones the editor uses, in the order explained under “Pin order”. **Size** is the finished model in millimeters, legs included: width × depth × height. What each pin does is in `web/js/pinouts.js` and on the [Parts page](https://circuitdynamix.com/parts.html).
 
 Datasheet links are for the part or the main chip on the module. No link means none was checked; look one up for your exact version.
 
@@ -654,7 +654,7 @@ The Breadboard Power Supply is listed here too; it is described under Breadboard
 
 | Part | Know this | Pins | Size | How to model it | Docs |
 | --- | --- | --- | --- | --- | --- |
-| 9V Battery `battery` | 9 V | +, − | 56.6 × 40.6 × 21.2 | Polished yellow metal block with the CircuitForge3D logo on its top and both long sides (`python blender/part_art.py battery`) and a black end, on its side, snap cap with a visible gap, two curved wires |  |
+| 9V Battery `battery` | 9 V | +, − | 56.6 × 40.6 × 21.2 | Polished yellow metal block with the CircuitDynamix logo on its top and both long sides (`python blender/part_art.py battery`) and a black end, on its side, snap cap with a visible gap, two curved wires |  |
 | AA Battery Holder `aabattery` | 2 cells, 3 V | −, + | 31.8 × 12.7 × 7.8 | Open black tray, two printed cells, springs |  |
 | 4×AA Battery Pack `aa4` | 4 cells, 6 V | −, + | 31.8 × 25.5 × 6.3 | Same, four cells in alternating directions |  |
 | Coin Cell `coincell` | CR2032, 3 V, little current | −, + | 23 × 23 × 5.4 | Round black holder, shiny cell, metal clip |  |
