@@ -124,6 +124,11 @@ select:focus{border-color:var(--ink);outline:3px solid var(--yellow);outline-off
 .card h3 a{text-decoration:none}.card h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--round)}.card h3 a:focus-visible{outline:none}.card:has(a:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
 .card .about{margin:12px 0 26px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card .go{display:flex;align-items:center;gap:10px;margin-top:auto;font-weight:700}.card .go svg{width:20px;height:20px;transition:transform .3s var(--ease)}
+/* grey cards that keep the place while the circuits load */
+.ghost{display:block;border-radius:6px;background:linear-gradient(100deg,#dfe1dd 40%,#f1f2ef 50%,#dfe1dd 60%) 100% 0/300% 100%;animation:ghost 1.5s linear infinite}@keyframes ghost{to{background-position:0 0}}
+i.ghost{height:.9em;margin:.12em 0}.ghost-card .about{min-height:4.6em}.ghost-card .about .ghost{margin-bottom:.7em}.ghost-card h3 .ghost{height:1.05em}
+@media(max-width:760px){.ghost-card:nth-child(n+3){display:none}}
+@media(prefers-reduced-motion:reduce){.ghost{animation:none}}
 @media(hover:hover){.card:hover .pic img{transform:scale(1.03)}.card:hover .go svg{transform:translateX(4px)}}
 
 /* guided builds, diagram reader */

@@ -7,6 +7,7 @@ const RANGE = {
   ohms: [0.1, 1e10], volts: [0, 1e6], amps: [0, 1e4], uf: [1e-9, 1e6], mh: [1e-9, 1e6],
   light: [0, 100], moisture: [0, 100], level: [0, 100], gas: [0, 100], humidity: [0, 100], force: [0, 100], flame: [0, 100],
   x: [0, 100], y: [0, 100], bend: [0, 90], temp: [-273, 1000], distance: [0, 1000], pressure: [0, 2000], position: [1, 4],
+  value: [0, 99999999],
 };
 const CHOICES = { slide: ['left', 'right'], common: ['anode', 'cathode'] };
 const MODES = ['H', 'L', 'X', 'P'];

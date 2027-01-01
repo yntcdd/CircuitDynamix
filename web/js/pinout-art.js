@@ -85,7 +85,7 @@ const BOARD = {
   pico: { w: 176, color: '#1c7a3c', top: 36, foot: 36, inside: (w, h) => usb(w / 2, -10, 40, 30) + lamp(w / 2 - 34, 26, '#7be495') + button(w / 2 + 24, 60, '#fff') + soic(w / 2 - 20, 66, 3) + smd(w / 2, 92) + cap(w / 2 - 22, 92) + qfp(w / 2, h / 2 + 6, 48, 'RP2040') + xtal(w / 2, h * .7) + soic(w / 2, h * .8, 4) + T(w / 2, h - 24, 'Pico', 16, '#fff', { weight: 800 }) },
 };
 
-const CHIP = { atmega328p: 'ATMEGA328P-PU', timer555: 'NE555P', ic16: 'SN74LS47N', dff7474: 'SN7474N', adder7483: '74LS283N', shift595: '74HC595N', counter4017: 'CD4017BE', l293d: 'L293D', uln2003: 'ULN2003A', lm358: 'LM358P', optocoupler: 'PC817' };
+const CHIP = { atmega328p: 'ATMEGA328P-PU', timer555: 'NE555P', ic16: 'SN74LS47N', dff7474: 'SN7474N', adder7483: '74LS283N', shift595: '74HC595N', counter4017: 'CD4017BE', l293d: 'L293D', uln2003: 'ULN2003A', lm358: 'LM358P', lm393: 'LM393P', optocoupler: 'PC817', lm741: 'LM741CN', lm324: 'LM324N', lm386: 'LM386N', cd4051: 'CD4051BE', hc138: '74HC138' };
 function chip(type) {
   const gates = type === 'ic14', [L, Q] = sides(type), step = gates ? 30 : 24, w = gates ? 150 : 104, h = L.length * step + 10, pins = {}, x0 = 18, y = i => 5 + step / 2 + i * step;
   let s = '';
@@ -165,7 +165,7 @@ function lens(type, fill, dark, light, { len = 64, lens: l, step = 26, xs, ids4 
 const disc = (type, fill, dark, text) => legged(type, 96, 92, S('M34 78C34 92 28 90 28 100M62 78C62 92 68 90 68 100', STEEL, 5) + C(48, 46, 44, fill, `stroke="${dark}" stroke-width="1.5"`) + P('M16 38a34 34 0 0 1 26 -25', 'none', 'stroke="#fff6" stroke-width="5" stroke-linecap="round"') + T(48, 48, text, 20, '#fff', { weight: 700 }), { step: 40, from: 98, len: 46 });
 const drum = (type, sticker) => legged(type, 132, 104, P('M6 24V92a60 17 0 0 0 120 0V24z', BLACK) + P('M6 84v8a60 17 0 0 0 120 0v-8a60 17 0 0 1 -120 0z', '#3d4247') + E(66, 24, 60, 20, '#44494e') + (sticker ? E(62, 24, 38, 12, '#f5f6f6') + T(62, 24, 'REMOVE SEAL', 7, '#555') : E(66, 24, 11, 4.5, '#0d0f10')) + T(110, 24, '+', 17, '#fff', { weight: 800 }), { step: 60, lens: { pos: 48, neg: 34 }, from: 100 });
 const pack = (type, n, one) => leads(type, 230, n * 38 + 20, R(0, 0, 230, n * 38 + 20, BLACK, 5) + R(6, 6, 218, n * 38 + 8, '#17191b', 3) + times(n, i => at(115, 29 + i * 38, one(), i % 2 ? 180 : 0)), { len: 38 });
-const aa = () => R(-104, -10, 8, 20, STEEL_D, 2) + R(-96, -16, 176, 32, '#2c2f32', 5) + R(24, -16, 56, 32, '#d98232', 3) + R(80, -6, 10, 12, STEEL, 2) + R(-96, -12, 176, 5, '#fff3', 2) + T(52, 0, '+', 20, '#26292c', { weight: 800 }) + T(-36, 1, 'AA 1.5 V', 14) + S('M90 -8l5 16l4 -16l4 16', STEEL, 2);
+const aa = () => R(-104, -10, 8, 20, STEEL_D, 2) + R(-96, -16, 176, 32, '#1f5a9e', 5) + R(24, -16, 56, 32, '#c9ced4', 3) + R(80, -6, 10, 12, STEEL, 2) + R(-96, -12, 176, 5, '#fff3', 2) + T(52, 0, '+', 20, '#26292c', { weight: 800 }) + T(-36, 1, 'AA 1.5 V', 14) + S('M90 -8l5 16l4 -16l4 16', STEEL, 2);
 const meter = (type, color, letter, text) => leads(type, 170, 108, R(0, 0, 170, 108, color, 6) + R(9, 9, 152, 90, BLACK, 3) + T(85, 50, '0.00', 38, '#ff5a4a', { more: 'font-family="monospace"' }) + T(148, 84, letter, 15) + T(16, 86, text, 8.5, '#c9cdd0', { anchor: 'start' }));
 
 const LEG = {
@@ -188,8 +188,14 @@ const LEG = {
   bulb: () => legged('bulb', 120, 158, C(60, 48, 44, '#fff6d8', 'stroke="#c9b98a" stroke-width="1.5"') + S('M48 92V60l5 -16l4 8l4 -8l4 8l5 -8l3 16V92', '#8a6d2f', 2) + R(40, 88, 40, 34, STEEL, 3) + times(4, i => R(38, 92 + i * 8, 44, 3, STEEL_D, 1.5)) + R(8, 120, 104, 38, BLACK, 5) + [22, 98].map(x => C(x, 138, 7, GOLD)).join(''), { step: 76 }),
   bridge: () => legged('bridge', 170, 112, P('M18 0H166q4 0 4 4V108q0 4 -4 4H4q-4 0 -4 -4V18z', BLACK) + T(85, 42, 'KBP206', 20, '#e3e6e8') + ['+', '~', '~', '−'].map((c, i) => T(25 + i * 40, 90, c, 20, '#fff', { weight: 800 })).join(''), { step: 40, thick: 7 }),
   ldr: () => legged('ldr', 104, 100, C(52, 50, 48, '#efeae0', EDGE) + S('M24 30v36q0 7 7 7t7 -7V34q0 -8 7 -8t7 8v36q0 8 7 8t7 -8V34q0 -7 7 -7t7 7v34', '#d1604a', 5) + C(12, 50, 4, STEEL) + C(92, 50, 4, STEEL), { step: 50, from: 92 }),
-  tmp36: () => to92('tmp36', 'TMP36', 'GT9Z'), ds18b20: () => to92('ds18b20', '18B20', 'DALLAS'), npn: () => to92('npn', 'NPN', '2N2222'), pnp: () => to92('pnp', 'PNP', '2N3906'), mosfet: () => to92('mosfet', 'NMOS', '2N7000'),
+  lm35: () => to92('lm35', 'LM35', 'DZ'), tmp36: () => to92('tmp36', 'TMP36', 'GT9Z'), ds18b20: () => to92('ds18b20', '18B20', 'DALLAS'), npn: () => to92('npn', 'NPN', '2N2222'), pnp: () => to92('pnp', 'PNP', '2N3906'), mosfet: () => to92('mosfet', 'NMOS', '2N7000'),
   tip120: () => to220('tip120', 'TIP120', '60 V 5 A'), regulator: () => to220('regulator', 'L7805CV', '5 V 1.5 A'), lm317: () => to220('lm317', 'LM317T', 'ADJ 1.5 A'),
+  varistor: () => disc('varistor', '#e7b23b', '#a9791d', '471K'),
+  ferritebead: () => axial('ferritebead', (w, h) => R(74, 8, 52, 34, COAL, 10, EDGE) + S('M74 15h52M74 25h52M74 35h52', '#4a4f54', 2) + T(100, 25, 'FB', 12, '#c9cdd0'), { w: 200, h: 50 }),
+  tvs: () => glass('tvs', BLACK, STEEL_L, '15A'),
+  bicolorled: () => lens('bicolorled', '#e9f0e4', '#9fb09a', '#ffffff', { xs: [28, 52, 76], lens: { r: 44, k: 56, g: 68 } }),
+  irfz44n: () => to220('irfz44n', 'IRFZ44N', 'N-CH 55V'), irf9540: () => to220('irf9540', 'IRF9540', 'P-CH 100V'), tip31: () => to220('tip31', 'TIP31', 'NPN 3A'),
+
   irreceiver: () => legged('irreceiver', 108, 128, R(6, 0, 96, 122, BLACK, 5) + R(0, 112, 108, 16, COAL, 2) + C(54, 58, 34, '#141722') + C(54, 58, 31, '#2a2e4a') + P('M32 50a24 24 0 0 1 16 -16', 'none', 'stroke="#fff5" stroke-width="5" stroke-linecap="round"') + T(54, 13, '1838', 10, '#b8bec3'), { step: 32 }),
   flex: () => legged('flex', 60, 214, R(12, 0, 36, 190, '#c98a4e', 3, EDGE) + times(11, i => R(18, 10 + i * 16, 24, 10, '#33373b')) + S('M15 6V188M45 6V188', STEEL_L, 2) + R(4, 188, 52, 26, BLACK, 2) + T(30, 201, 'FLEX', 9), { step: 33, len: 30 }),
   fsr: () => legged('fsr', 124, 186, P('M50 104V164H74V104z', '#f4f4ee', EDGE) + C(62, 60, 58, '#f4f4ee', EDGE) + C(62, 60, 48, BLACK) + [36, 24, 12].map(r => C(62, 60, r, 'none', `stroke="${STEEL}" stroke-width="2"`)).join('') + S('M56 106V164M68 106V164', STEEL_D, 3) + R(38, 162, 48, 24, BLACK, 2), { step: 33, len: 30 }),
@@ -208,7 +214,7 @@ const LEG = {
   buzzer: () => drum('buzzer'), abuzzer: () => drum('abuzzer', true),
   speaker: () => leads('speaker', 150, 150, C(75, 75, 74, COAL) + C(75, 75, 66, '#1b1d1f') + C(75, 75, 54, '#3f454a') + C(75, 75, 40, '#33383c') + C(75, 75, 22, BLACK) + P('M61 68a18 18 0 0 1 10 -9', 'none', 'stroke="#fff6" stroke-width="4" stroke-linecap="round"') + R(52, 138, 46, 12, GREEN, 2)),
   voltmeter: () => meter('voltmeter', RED, 'V', 'DC VOLTMETER'), ammeter: () => meter('ammeter', '#2d6fd2', 'A', 'DC AMMETER'),
-  battery: () => ({ w: 280, h: 118, s: S('M208 40C214 10 236 22 276 30', RED, 6) + S('M208 46C216 34 240 58 276 74', BLACK, 6) + R(274, 28.3, 12, 3.4, STEEL) + R(274, 72.3, 12, 3.4, STEEL) + R(166, 22, 16, 24, STEEL, 2) + R(166, 74, 16, 24, STEEL, 2) + R(0, 4, 168, 110, BLACK, 8) + R(112, 4, 56, 110, '#c9762a', 5) + R(4, 12, 160, 8, '#fff2', 4) + R(178, 14, 26, 92, '#1b1d1f', 11) + T(56, 60, '9V', 40, '#fff', { weight: 800 }) + T(140, 34, '+', 24, '#fff', { weight: 800 }) + T(140, 86, '−', 24, '#fff', { weight: 800 }), pins: { pos: [286, 30, 'R'], neg: [286, 74, 'R'] } }),
+  battery: () => ({ w: 280, h: 118, s: S('M208 40C214 10 236 22 276 30', RED, 6) + S('M208 46C216 34 240 58 276 74', BLACK, 6) + R(274, 28.3, 12, 3.4, STEEL) + R(274, 72.3, 12, 3.4, STEEL) + R(166, 22, 16, 24, STEEL, 2) + R(166, 74, 16, 24, STEEL, 2) + R(0, 4, 168, 110, '#17191b', 8) + P('M130 4h30a8 8 0 0 1 8 8v94a8 8 0 0 1 -8 8h-30z', '#ffc928') + R(163, 12, 5, 94, '#1b1d1f', 2) + R(178, 14, 26, 92, '#1b1d1f', 11) + T(56, 46, 'CircuitForge', 15, '#f4f4f0', { weight: 800 }) + T(113, 46, '3D', 15, '#ffc928', { weight: 800 }) + T(64, 76, '9V', 26, '#ffc928', { weight: 800 }) + T(148, 34, '+', 22, '#17191b', { weight: 800 }) + T(148, 86, '−', 22, '#17191b', { weight: 800 }), pins: { pos: [286, 30, 'R'], neg: [286, 74, 'R'] } }),
   aabattery: () => pack('aabattery', 2, aa), aa4: () => pack('aa4', 4, aa),
   lipo: () => pack('lipo', 1, () => R(-104, -12, 8, 24, STEEL_D, 2) + R(-96, -18, 184, 36, '#3aa0dc', 6) + R(-96, -13, 184, 6, '#fff5', 3) + R(88, -7, 12, 14, STEEL, 2) + T(-12, 2, 'Li-ion 18650', 14) + T(74, 1, '+', 20, '#fff', { weight: 800 })),
   coincell: () => leads('coincell', 140, 142, C(70, 70, 69, BLACK) + C(70, 70, 60, STEEL) + C(70, 70, 55, STEEL_L) + T(70, 44, '+', 24, '#5a6167', { weight: 800 }) + T(70, 70, 'CR2032', 18, '#5a6167') + T(70, 90, '3 V', 13, '#5a6167') + P('M0 58h22v24H0z', STEEL_D) + P('M118 58h22v24h-22z', STEEL_D) + R(44, 128, 52, 14, BLACK, 2)),
@@ -277,6 +283,46 @@ const MODULE = {
   turbidity: { w: 150, h: 122, title: 'TURBIDITY', art: w => smd(w / 2, 54) + lamp(26, 50, '#ff6b5e') + smd(w - 30, 50, 90) + R(w - 58, 34, 30, 26, '#9fd3e8', 6, EDGE) + C(w - 43, 47, 7, '#fff', EDGE) },
   ph: { w: 270, h: 150, title: 'PH-4502C', art: w => C(44, 64, 38, STEEL) + C(44, 64, 30, COAL) + C(44, 64, 22, '#b9bfc4') + C(44, 64, 8, GOLD) + trim(108, 50, 26) + trim(144, 50, 26) + soic(w - 70, 46, 5, 'TL082') + lamp(w - 70, 80, '#ff6b5e') + cap(w - 36, 64, 90) + smd(w - 36, 80) },
   mpu6050: { w: 200, h: 140, title: 'MPU6050', art: w => qfp(w / 2 - 6, 64, 38, 'MPU') + smd(28, 44) + cap(28, 62) + smd(w - 36, 44) + cap(w - 36, 62) + lamp(w - 36, 84, '#7be495') + T(w / 2, 120, 'GY-521', 9) },
+  acs712: { w: 220, h: 122, title: 'ACS712', art: w => R(w / 2 - 42, 8, 84, 36, '#2f9e4f', 5, EDGE) + C(w / 2 - 18, 25, 10, STEEL) + C(w / 2 + 18, 25, 10, STEEL) + R(w / 2 - 20, 24, 40, 2, GREY) + soic(w / 2 - 65, 72, 4, 'ACS712') + smd(w / 2 + 58, 64) + cap(w / 2 + 58, 82) + T(w / 2 - 20, 106, 'IP+   IP-', 8) },
+  gps: { w: 220, h: 176, title: 'NEO-6M', art: w => R(w / 2 - 48, 30, 96, 92, '#f2f3f2', 7, EDGE) + C(w / 2, 76, 35, STEEL_L, `stroke="${STEEL_D}" stroke-width="2"`) + C(w / 2, 76, 5, GOLD) + C(32, 78, 25, STEEL_D) + C(32, 78, 21, STEEL_L) + T(32, 78, '+', 16, '#5a6167') + R(w / 2 - 62, 140, 30, 14, '#222', 2) + T(w / 2 - 47, 147, 'CHG', 7) + lamp(w / 2 + 54, 146, '#5a8cff') + qfp(w / 2 + 70, 64, 22, '') },
+  laser: { w: 210, h: 122, color: REDB, title: 'KY-008', art: w => C(w / 2 + 12, 62, 34, STEEL_D) + C(w / 2 + 12, 62, 30, '#c6a048', EDGE) + C(w / 2 + 12, 62, 25, '#d9b55a') + C(w / 2 + 12, 62, 14, '#7d1616') + C(w / 2 + 12, 62, 7, '#ff6b5e') + smd(w / 2 + 66, 54) + smd(w / 2 + 66, 70) },
+  tcs34725: { w: 230, h: 130, color: PURPLE, title: 'TCS34725', art: w => C(w / 2 - 18, 68, 31, '#262a2e') + C(w / 2 - 18, 68, 25, '#dfeaf0', 'stroke="#fff" stroke-width="2"') + C(w / 2 - 18, 64, 9, '#fff', 'opacity=".45"') + [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => R(w / 2 - 18 + a * 51 - 10, 68 + b * 31 - 8, 20, 16, '#fff', 2, EDGE)).join('') + qfp(w / 2 + 64, 58, 26, '') + smd(w / 2 + 64, 86) },
+  tds: { w: 160, h: 132, title: 'TDS', art: w => smd(w / 2, 56) + lamp(28, 54, '#ff6b5e') + cap(w - 30, 50) + S(`M${w / 2 + 26} 72v26M${w / 2 + 32} 72v26`, STEEL_L, 3) + C(w / 2 + 29, 104, 6, '#bfe6f5') },
+  vibration: { w: 190, h: 148, title: 'SW-420', art: w => R(w / 2 - 68, 62, 136, 34, '#4aa7d8', 17, EDGE) + R(w / 2 - 68, 66, 136, 7, '#fff4', 3) + C(w / 2 - 70, 79, 17, STEEL) + C(w / 2 + 70, 79, 17, STEEL) + trim(w / 2 + 54, 32) + soic(w / 2 - 48, 36, 4) + lamp(32, 38, '#ff6b5e') + lamp(32, 52) },
+  mhz19: { w: 264, h: 132, color: '#e8e1cf', ink: '#3a3b3f', title: 'MH-Z19B', ty: 14, art: w => R(w / 2 - 86, 26, 172, 72, '#c9ad72', 4, EDGE) + R(w / 2 - 44, 44, 88, 34, '#25292c', 2) + times(8, i => R(w / 2 - 40 + i * 11, 48, 4, 26, '#c8cdd0')) + C(w / 2 - 78, 34, 3, '#8d7a51') + C(w / 2 + 78, 34, 3, '#8d7a51') + T(w / 2, 116, 'NDIR CO2', 8, '#4d4d4d') },
+  pulse: { w: 220, h: 190, color: BLUEB, title: '', art: w => T(w / 2, 62, 'PULSE', 18, '#fff', { weight: 700 }) + C(w / 2 + 52, 42, 13, '#5bd67b') + R(w / 2 - 66, 78, 28, 24, '#2a2d31', 3) + lamp(w / 2 + 64, 150, '#5b8cff') },
+  linefinder: { w: 170, h: 136, title: 'LINE', art: w => R(w / 2 - 30, 38, 60, 28, BLACK, 8) + C(w / 2 - 14, 52, 8.5, '#2a2e4a') + C(w / 2 + 14, 52, 8.5, '#2a2e4a') + soic(w / 2 - 42, 94, 4, 'LM393') + trim(w / 2 + 42, 94, 22) + lamp(28, 92, '#ff6b5e') + lamp(28, 108) },
+  flightcontroller: { w: 264, h: 142, title: 'FLIGHT CTRL', art: w => qfp(w / 2 - 30, 68, 46, 'STM32') + qfp(w / 2 + 36, 58, 24, '') + cap(w / 2 + 66, 48) + smd(w / 2 + 66, 68) + lamp(w / 2 + 64, 94, '#5a8cff') + S(`M${w / 2 - 88} 80l42 -16m-12 5l12 -5l-2 12`, '#fff', 2.2) + R(w / 2 - 70, 6, 44, 22, STEEL, 3, EDGE) },
+  rcreceiver: { w: 234, h: 138, color: BLACKB, title: 'RC RECEIVER', art: w => qfp(w / 2 - 12, 62, 34, '') + lamp(w / 2 + 52, 76, '#ff6b5e') + smd(w / 2 + 52, 96) + S(`M${w / 2 - 64} 30C${w / 2 - 80} 16 ${w / 2 - 46} 12 ${w / 2 - 62} 0M${w / 2 + 64} 30C${w / 2 + 80} 16 ${w / 2 + 46} 12 ${w / 2 + 62} 0`, GOLD, 2.4) },
+  dronemotor: { w: 210, h: 156, title: 'ESC + MOTOR', art: w => at(w / 2, 68, R(-78, -6, 156, 12, '#25292c', 5), 28) + at(w / 2, 68, R(-78, -6, 156, 12, '#25292c', 5), -28) + C(w / 2, 68, 36, '#33373b') + C(w / 2, 68, 30, '#8b1f24') + C(w / 2, 68, 8, STEEL_L) + R(w / 2 - 66, 122, 132, 26, '#174d3a', 4, EDGE) + times(3, i => R(w / 2 - 42 + i * 30, 128, 20, 14, BLACK, 2)) },
+  sht31: { w: 150, h: 112, color: BLUEB, title: 'SHT31', art: w => R(w / 2 - 22, 26, 44, 42, '#f4f5f6', 4, EDGE) + R(w / 2 - 15, 34, 30, 22, '#d7dde1', 2) + C(w / 2, 45, 6, '#98a4aa') + cap(28, 42, 90) + smd(w - 28, 42, 90) },
+  bh1750: { w: 156, h: 112, color: PURPLE, title: 'BH1750', art: w => C(w / 2, 54, 22, '#dfeaf0', 'stroke="#8ea0aa" stroke-width="2"') + C(w / 2, 54, 15, '#f6fbfd') + C(w / 2 - 5, 48, 4, '#fff') + smd(28, 48, 90) + cap(w - 28, 48, 90) },
+  vl53l0x: { w: 180, h: 116, color: PURPLE, title: 'VL53L0X', art: w => R(w / 2 - 58, 28, 70, 46, STEEL, 5, EDGE) + R(w / 2 - 50, 34, 30, 32, COAL, 2) + R(w / 2 + 6, 34, 8, 32, COAL, 2) + C(w / 2 - 35, 50, 8, '#1a1d22') + C(w / 2 - 35, 50, 4, '#54606a') + R(w / 2 + 30, 36, 20, 34, STEEL_L, 3) + cap(w - 28, 52, 90) },
+  max30102: { w: 156, h: 112, color: PURPLE, title: 'MAX30102', art: w => R(w / 2 - 30, 26, 60, 40, '#121416', 5, EDGE) + R(w / 2 - 23, 32, 46, 28, '#22262b', 3) + C(w / 2 - 12, 46, 6, '#7a1b1b') + C(w / 2 + 12, 46, 6, '#4a1a55') + smd(28, 42, 90) + cap(w - 28, 42, 90) },
+  mlx90614: { w: 150, h: 112, color: BLUEB, title: 'MLX90614', art: w => C(w / 2, 52, 27, STEEL_D) + C(w / 2, 52, 24, STEEL_L) + C(w / 2, 52, 17, '#2b3035') + C(w / 2, 52, 11, '#111417') + C(w / 2 - 7, 45, 4, '#fff8') + smd(28, 40, 90) + cap(w - 28, 40, 90) },
+  sgp30: { w: 150, h: 112, color: BLUEB, title: 'SGP30', art: w => R(w / 2 - 18, 30, 36, 34, STEEL, 5, EDGE) + R(w / 2 - 11, 37, 22, 20, STEEL_L, 2) + C(w / 2 + 7, 38, 3, '#666') + smd(28, 42, 90) + cap(w - 28, 42, 90) },
+  hmc5883l: { w: 160, h: 112, color: BLUEB, title: 'HMC5883L', art: w => R(w / 2 - 14, 32, 28, 24, COAL, 3) + C(w / 2 - 8, 38, 2, '#888') + S('M' + (w / 2 - 42) + ' 60l24 -12M' + (w / 2 + 42) + ' 60l-24 -12', '#fff', 1.6) + smd(28, 42, 90) + cap(w - 28, 42, 90) },
+  apds9960: { w: 156, h: 112, color: BLUEB, title: 'APDS9960', art: w => R(w / 2 - 24, 28, 48, 38, '#dfeaf0', 6, EDGE) + R(w / 2 - 18, 34, 36, 26, '#f8fbfc', 4) + C(w / 2, 47, 9, '#20262c') + smd(28, 42, 90) + cap(w - 28, 42, 90) },
+  mq3: { w: 160, h: 164, title: '', art: w => C(w / 2, 62, 50, BLACK) + C(w / 2, 62, 46, STEEL_D) + C(w / 2, 62, 41, STEEL) + '<g opacity=".55">' + times(9, i => S('M' + (w / 2 - 36) + ' ' + (30 + i * 8) + 'H' + (w / 2 + 36) + 'M' + (w / 2 - 32 + i * 8) + ' 28V96', '#6b7278', 1.4)) + '</g>' + trim(w - 20, 122, 20) + T(28, 122, 'MQ-3', 11) },
+  mq7: { w: 160, h: 164, title: '', art: w => C(w / 2, 62, 50, BLACK) + C(w / 2, 62, 46, STEEL_D) + C(w / 2, 62, 41, STEEL) + '<g opacity=".55">' + times(9, i => S('M' + (w / 2 - 36) + ' ' + (30 + i * 8) + 'H' + (w / 2 + 36) + 'M' + (w / 2 - 32 + i * 8) + ' 28V96', '#6b7278', 1.4)) + '</g>' + trim(w - 20, 122, 20) + T(28, 122, 'MQ-7', 11) },
+  uv: { w: 144, h: 112, color: BLUEB, title: 'GUVA-S12SD', art: w => R(w / 2 - 20, 28, 40, 38, '#dfeaf0', 7, EDGE) + R(w / 2 - 14, 34, 28, 26, STEEL_L, 3) + C(w / 2, 47, 7, '#6d82b5') + smd(26, 42, 90) + cap(w - 26, 42, 90) },
+  dust: { w: 220, h: 128, color: BLACKB, title: 'GP2Y1010', art: w => R(w / 2 - 54, 28, 108, 58, COAL, 5, EDGE) + R(w / 2 - 42, 36, 84, 36, STEEL, 4) + R(w / 2 - 34, 42, 28, 24, '#111', 3) + R(w / 2 + 6, 42, 28, 24, '#111', 3) + C(w / 2 - 20, 54, 9, '#3b4a55') + C(w / 2 + 20, 54, 9, '#3b4a55') + T(w / 2, 112, 'SHARP', 8) },
+  ina219: { w: 200, h: 124, color: PURPLE, title: 'INA219', art: w => R(w / 2 - 38, 10, 76, 30, '#2f9e4f', 4, EDGE) + C(w / 2 - 18, 25, 9, STEEL) + C(w / 2 + 18, 25, 9, STEEL) + R(w / 2 - 20, 24, 40, 2, GREY) + soic(w / 2 - 62, 72, 4, 'INA219') + R(w / 2 + 22, 52, 28, 14, '#333', 2) + cap(w / 2 + 58, 60) + smd(w / 2 + 58, 78) },
+  voltagesensor: { w: 180, h: 116, color: BLUEB, title: '25V SENSOR', art: w => R(w / 2 - 30, 8, 60, 28, '#2f9e4f', 4, EDGE) + C(w / 2 - 15, 22, 9, STEEL) + C(w / 2 + 15, 22, 9, STEEL) + R(w / 2 - 52, 56, 34, 16, STEEL_L, 2) + R(w / 2 - 52, 56, 14, 16, '#b07a3a', 2) + T(w / 2 + 22, 52, '30k', 9) + T(w / 2 + 22, 78, '7.5k', 9) + smd(w / 2 + 60, 68) },
+  hx711: { w: 170, h: 126, color: REDB, title: 'HX711', art: w => soic(w / 2 - 20, 58, 8, 'HX711') + R(w / 2 - 70, 14, 48, 20, '#2f9e4f', 3, EDGE) + R(w / 2 - 64, 18, 36, 12, '#111', 2) + cap(w / 2 + 58, 44) + cap(w / 2 + 58, 64) + lamp(w / 2 + 58, 84, '#ff6b5e') },
+  amg8833: { w: 170, h: 122, color: PURPLE, title: 'AMG8833', art: w => R(w / 2 - 30, 24, 60, 54, STEEL, 5, EDGE) + R(w / 2 - 22, 32, 44, 38, COAL, 3) + C(w / 2, 51, 14, STEEL_D) + C(w / 2, 51, 10, '#1b1f23') + smd(28, 42, 90) + cap(w - 28, 42, 90) },
+  ads1115: { w: 260, h: 124, color: PURPLE, title: 'ADS1115', art: w => soic(w / 2 - 10, 62, 4, 'ADS1115') + cap(w / 2 - 64, 44) + cap(w / 2 - 64, 68) + smd(w / 2 + 58, 50) + smd(w / 2 + 58, 70) + lamp(w / 2 + 34, 98, '#ff6b5e') },
+  mcp4725: { w: 160, h: 112, color: PURPLE, title: 'MCP4725', art: w => soic(w / 2 - 10, 54, 3, 'MCP4725') + R(w / 2 + 38, 36, 26, 22, '#333') + C(w / 2 + 51, 47, 6, STEEL) + cap(w / 2 + 51, 74) + smd(28, 42, 90) },
+  tm1637: { w: 220, h: 128, color: BLACKB, title: 'TM1637', art: w => R(w / 2 - 80, 14, 160, 70, '#111315', 4, EDGE) + times(4, i => bigdigit(w / 2 - 58 + i * 38, 26, 0.54, '#ff4a3c')) + smd(w / 2 - 104, 80) + smd(w / 2 + 100, 80) },
+  max7219seg: { w: 320, h: 126, color: BLACKB, title: 'MAX7219', art: w => R(w / 2 - 130, 14, 260, 70, '#111315', 4, EDGE) + times(8, i => bigdigit(w / 2 - 112 + i * 31, 26, 0.42, '#ff4a3c')) + soic(w / 2 - 40, 100, 4, 'MAX7219') + cap(w / 2 + 30, 100) },
+  keypad43: { w: 180, h: 210, color: BLACKB, letters: false, corners: false, art: w => R(6, 6, w - 12, 198, '#33383c', 6) + [...'123456789*0#'].map((k, i) => { const x = w / 2 + (i % 3 - 1) * 48, y = 34 + Math.floor(i / 3) * 46, red = '*0#'.includes(k); return R(x - 20, y - 20, 40, 40, red ? '#cf3830' : '#2a62bd', 5, 'stroke="#fff" stroke-width="1.6"') + T(x, y, k, 18, '#fff', { weight: 800 }); }).join('') },
+  eeprom: { w: 160, h: 118, color: BLUEB, title: 'AT24C256', art: w => soic(w / 2, 54, 4, '24C256') + R(w / 2 - 64, 34, 16, 16, GOLD, 2) + R(w / 2 - 64, 56, 16, 16, GOLD, 2) + R(w / 2 - 64, 78, 16, 16, GOLD, 2) + cap(w / 2 + 56, 48) + smd(w / 2 + 56, 68) },
+  canbus: { w: 220, h: 126, color: BLUEB, title: 'MCP2515 CAN', art: w => soic(w / 2 - 40, 54, 9, 'MCP2515') + soic(w / 2 + 36, 54, 4, 'TJA1050') + xtal(w / 2 - 4, 78) + R(w / 2 - 46, 92, 92, 24, '#2f9e4f', 4, EDGE) + C(w / 2 - 26, 104, 8, STEEL) + C(w / 2 + 26, 104, 8, STEEL) },
+  pn532: { w: 240, h: 142, color: REDB, title: 'PN532 NFC', art: w => [0, 7, 14].map(d => R(24 + d, 16 + d, w - 100 - 2 * d, 92 - 2 * d, 'none', 12, 'stroke="' + (d === 0 ? GOLD : '#c9a24a') + '" stroke-width="2.4"')).join('') + T(24 + (w - 100) / 2, 62, '13.56 MHz', 11) + R(w - 54, 30, 30, 30, STEEL, 4, EDGE) + T(w - 39, 45, 'NFC', 8) },
+  usbttl: { w: 230, h: 124, color: BLUEB, title: 'CH340G', art: w => usb(56, 8, 60, 18) + soic(w / 2 + 10, 54, 8, 'CH340G') + xtal(w / 2 - 54, 44) + lamp(w / 2 + 54, 38, '#ff6b5e') + lamp(w / 2 + 54, 56, '#7be495') + C(w / 2 - 70, 100, 7, '#111') + C(w / 2 - 50, 100, 7, '#111') },
+  ams1117: { w: 160, h: 110, color: BLUEB, title: 'AMS1117 3.3V', art: w => R(w / 2 - 26, 28, 52, 34, COAL, 3) + R(w / 2 - 20, 34, 40, 22, STEEL, 2) + cap(28, 44) + cap(w - 28, 44) + lamp(w / 2, 82, '#7be495') },
+  soilcap: { w: 120, h: 220, clear: 110, title: 'CAP SOIL', ty: 130, art: w => R(w / 2 - 24, 8, 48, 100, GOLD, 4, EDGE) + R(w / 2 - 20, 12, 40, 92, '#1a1d20', 2) + S('M' + (w / 2 - 8) + ' 16V96M' + (w / 2 + 8) + ' 16V96', '#d9b04c', 3) + smd(w / 2, 20) },
+
   adxl335: { w: 150, h: 112, title: 'ADXL335', art: w => qfp(w / 2, 50, 28) + cap(34, 42) + cap(34, 56) + S(`M${w - 44} 62h22m-4 -3l4 3l-4 3M${w - 44} 62v-24m-3 4l3 -4l3 4`, '#fff', 1.6) + T(w - 16, 62, 'X', 9) + T(w - 44, 30, 'Y', 9) },
   rotaryencoder: { w: 150, h: 156, color: BLACKB, art: w => R(w / 2 - 34, 24, 68, 68, GREENB, 3) + R(w / 2 - 30, 20, 60, 72, STEEL, 3) + knob(w / 2, 56, 29) + smd(24, 40, 90) + smd(24, 66, 90) },
   joystick: { w: 170, h: 178, color: BLACKB, art: w => R(w / 2 - 48, 22, 96, 96, STEEL_D, 6) + C(w / 2, 70, 46, '#1b1d1f') + C(w / 2, 70, 33, '#44494e') + C(w / 2, 70, 27, '#363b3f') + R(14, 44, 22, 48, GREEN, 3) },
@@ -296,7 +342,7 @@ const MODULE = {
   microsd: { w: 190, h: 146, title: 'microSD', ty: 13, art: w => R(w / 2 - 38, 24, 76, 70, STEEL, 3, EDGE) + R(w / 2 - 32, 30, 64, 12, STEEL_L, 1) + R(w / 2 - 26, 50, 14, 5, GREY) + R(w / 2 + 12, 50, 14, 5, GREY) + P(`M${w / 2 - 28} 94v8h56v-8z`, BLACK) + soic(26, 56, 4, '', 90) + smd(w - 26, 50) + cap(w - 26, 66) },
   lcd1602: lcd(118, ['Hello,', 'CircuitForge!']), lcd2004: lcd(158, ['Line one', 'Line two', 'Line three', 'Line four']),
   oled096: oled(146, 132), oled130: oled(160, 142), tft24: tft(160, 182), tft35: tft(190, 196),
-  nokia5110: { w: 160, h: 158, color: REDB, art: w => glassy(24, 24, w - 48, 82, ['Nokia', '5110'], { frame: STEEL, back: '#b7c7a3', ink: '#26301f', size: 14 }) },
+  nokia5110: { w: 160, h: 158, color: REDB, art: w => glassy(24, 24, w - 48, 82, ['84×48', 'LCD'], { frame: STEEL, back: '#b7c7a3', ink: '#26301f', size: 14 }) },
   epaper: { w: 170, h: 160, color: '#1d3f91', art: w => R(w / 2 - 20, 2, 40, 12, '#e0862c') + glassy(20, 22, w - 40, 86, ['E-Paper'], { frame: '#fff', back: '#e9e8e2', ink: '#222', size: 18 }) },
   seg4: { w: 300, h: 126, color: BLACKB, letters: false, corners: false, art: w => R(6, 6, w - 12, 100, '#1b1d1f', 3, 'stroke="#fff" stroke-width="2"') + times(4, i => bigdigit(w / 2 + (i - 2) * 62 + 12, 22, .66)) },
   matrix8x8: { w: 300, h: 196, color: BLACKB, letters: false, art: w => R(w / 2 - 80, 10, 160, 160, '#17191b', 3, 'stroke="#fff" stroke-width="2"') + times(64, i => { const c = i % 8, r = i >> 3; return C(w / 2 + (c - 3.5) * 19, 90 + (r - 3.5) * 19, 7.4, ['00000000', '01100110', '11111111', '11111111', '01111110', '00111100', '00011000', '00000000'][r][c] === '1' ? '#ff4a3a' : '#5b3634'); }) },
@@ -318,10 +364,11 @@ function holes(type) {
   const sq = (x, y) => R(x - 3.6, y - 3.6, 7.2, 7.2, '#2b2f33', 1); let s = '', y = rails ? 28 : 22;
   const rail = (sign, c) => { s += R(x0 - 9, y - 8, (cols - 1) * p + 18, 16, c, 8, 'opacity=".28"') + T(12, y, sign, 15, c, { weight: 800 }) + times(cols - 1, i => (i % 6 !== 5 ? sq(x0 + (i + .5) * p, y) : '')); if (rails) pins[sign] ??= [0, y, 'L']; y += p; };
   const half = (name, letters) => { const t = y; s += times(cols, i => R(x0 + i * p - 7.5, t - 8, 15, 4 * p + 16, Y, 7.5, `opacity="${i === 3 ? 1 : .32}"`) + times(5, j => sq(x0 + i * p, t + j * p))) + [...letters].map((c, j) => T(12, t + j * p, c, 10, '#7a8086')).join(''); pins[name] = [0, t + 2 * p, 'L']; y = t + 4 * p; };
-  const pair = far => { s += R(8, y - 14, w - 16, 2, far ? BLUE : RED); rail(far ? '−' : '+', far ? BLUE : RED); rail(far ? '+' : '−', far ? RED : BLUE); s += R(8, y - 6, w - 16, 2, far ? RED : BLUE); };
-  if (rails) { pair(true); y += 12; }
+  // as on a real board: on both edges the + rail comes first, seen from the front
+  const pair = () => { s += R(8, y - 14, w - 16, 2, BLUE); rail('−', BLUE); rail('+', RED); s += R(8, y - 6, w - 16, 2, RED); };
+  if (rails) { pair(); y += 12; }
   half('f–j', 'jihgf'); y += 20; s += R(0, y - 5, w, 12, '#dcdad2'); y += 22; half('a–e', 'edcba');
-  if (rails) { y += 36; pair(false); y += 5; } else y += 22;
+  if (rails) { y += 36; pair(); y += 5; } else y += 22;
   // the tabs that hold on to the next board, in front and on the right
   const tab = d => `<path d="${d}" fill="#f8f7f3" stroke="#c9c7bd" stroke-width="1.5"/>`, long = rails ? [.19, .5, .81] : [.25, .75], short = rails ? [.25, .75] : [.5];
   const tabs = long.map(k => tab(`M${n1(w * k - 7)} ${n1(y - 2)}v2l-5 7h24l-5-7v-2`)).join('') + short.map(k => tab(`M${n1(w - 2)} ${n1(y * k - 7)}h2l7-5v24l-7-5h-2`)).join('');
@@ -331,11 +378,193 @@ const wires = plug => ({ w: 230, h: 92, pins: { 1: [0, 70, 'L'], 2: [230, 70, 'R
 /** boards for soldering: nothing on them is a pin */
 const pads = (w, h, nx, ny, color, ring, more = () => '', skip = () => false) => ({ w, h, pins: {}, s: R(0, 0, w, h, color, 5, EDGE) + more(w, h) + times(nx * ny, i => { const x = w / 2 + (i % nx - (nx - 1) / 2) * 17, r = Math.floor(i / nx), y = h / 2 + (r - (ny - 1) / 2) * 17; return skip(r) ? '' : C(x, y, 5.4, ring) + C(x, y, 2.6, '#fff'); }) + [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]].map(p => mount(...p, 6)).join('') });
 const OTHER = {
+  led1w: () => leads('led1w', 190, 160, C(95, 82, 76, STEEL_D, EDGE) + C(95, 82, 70, STEEL) + C(95, 82, 62, STEEL_L) + P('M95 6l8 8h-16zM95 158l8 -8h-16zM6 82l8 -8v16zM184 82l-8 -8v16z', GOLD) + S('M70 42a56 56 0 0 1 48 0M70 122a56 56 0 0 0 48 0', '#fff', 12, 'opacity=".35"') + C(95, 82, 46, '#f4f5f6', 'stroke="#c3cacf" stroke-width="2"') + C(95, 82, 38, '#ffd84a') + S('M75 62a30 30 0 0 1 22 -14', '#fff', 6, 'opacity=".7"'), { colors: [RED, BLACK], step: 42, len: 38 }),
+  servo360: () => leads('servo360', 170, 140, R(0, 60, 170, 12, '#2d6fd2', 2) + C(11, 66, 3.5, '#fff') + C(159, 66, 3.5, '#fff') + R(24, 38, 122, 102, '#2f7de0', 5) + R(24, 60, 122, 12, '#2566ba') + C(58, 38, 20, '#2566ba') + R(24, 38, 122, 22, '#2f7de0') + R(52, 8, 12, 14, '#f4f5f6') + C(58, 8, 26, '#fafbfb', 'stroke="#aab2b8" stroke-width="3"') + R(38, 84, 94, 40, BLACK, 3) + T(85, 100, '360 SERVO', 11, '#ffb35c') + T(85, 116, 'CONTINUOUS', 8, '#c9cdd0'), { colors: ['#7a4a22', RED, '#ee8a1d'], step: 52, len: 52 }),
+  linearactuator: () => leads('linearactuator', 230, 132, R(0, 44, 112, 48, STEEL, 10, EDGE) + R(18, 50, 82, 34, '#fff8', 8) + R(104, 58, 72, 20, STEEL_L, 8) + R(176, 48, 48, 40, STEEL_D, 8, EDGE) + R(0, 38, 34, 60, COAL, 5) + T(17, 68, '12V', 10, '#fff') + T(92, 68, '4 cm', 11, '#474d52'), { colors: [RED, BLACK], step: 38, len: 40 }),
+  floatswitch: () => leads('floatswitch', 140, 156, R(65, 0, 10, 100, STEEL, 4) + C(71, 64, 30, '#d9e2e5', 'stroke="#8d959c" stroke-width="2"') + E(71, 64, 22, 12, '#b9c6cb', 'stroke="#8d959c" stroke-width="1.8"') + R(52, 110, 38, 36, BLACK, 4) + T(71, 128, 'FLOAT', 8), { colors: [RED, '#2d6fd2'], step: 38 }),
+  lipo2s: () => leads('lipo2s', 230, 124, R(0, 0, 230, 124, BLACK, 6) + R(8, 8, 214, 108, '#2364a3', 4) + R(16, 0, 70, 14, '#f0c22e', 2) + T(115, 46, 'LiPo 2S', 22, '#fff') + T(115, 78, '7.4V 2200mAh', 12, '#dce9f5') + R(168, 20, 26, 84, STEEL, 3, EDGE) + R(172, 26, 18, 72, '#333', 2) + C(181, 38, 5, '#c9cdd0') + C(181, 62, 5, '#c9cdd0') + C(181, 86, 5, '#c9cdd0'), { colors: [BLACK, RED], step: 50 }),
+  lipo3s: () => leads('lipo3s', 230, 124, R(0, 0, 230, 124, BLACK, 6) + R(8, 8, 214, 108, '#284f9a', 4) + R(16, 0, 70, 14, '#f0c22e', 2) + T(115, 46, 'LiPo 3S', 22, '#fff') + T(115, 78, '11.1V 2200mAh', 12, '#dce9f5') + R(168, 20, 26, 84, STEEL, 3, EDGE) + R(172, 26, 18, 72, '#333', 2) + C(181, 38, 5, '#c9cdd0') + C(181, 62, 5, '#c9cdd0') + C(181, 86, 5, '#c9cdd0'), { colors: [BLACK, RED], step: 50 }),
+  usbc: () => leads('usbc', 150, 128, R(16, 30, 118, 68, '#1f4f9a', 6, EDGE) + R(60, 8, 44, 38, STEEL, 8, EDGE) + R(68, 16, 28, 22, COAL, 4) + R(70, 56, 24, 16, STEEL_L, 2) + T(74, 42, 'USB-C', 9) + T(42, 78, '5V', 12), { colors: [BLACK, RED], step: 42 }),
+  waterflow: () => leads('waterflow', 210, 142, R(18, 52, 72, 34, STEEL, 6, EDGE) + R(0, 58, 26, 22, GOLD, 4) + R(86, 58, 26, 22, GOLD, 4) + R(84, 50, 46, 38, BLACK, 6) + C(108, 69, 15, '#39424a', 'stroke="#8d959c" stroke-width="2"') + R(102, 62, 12, 14, '#d8352c', 2) + T(107, 104, 'YF-S201', 9), { colors: [RED, BLACK, '#f0c22e'], step: 40 }),
+
+  gearmotor: () => leads('gearmotor', 190, 146, R(18, 30, 86, 74, '#f0c22e', 8, EDGE) + R(78, 22, 32, 54, STEEL_L, 12, EDGE) + R(0, 34, 40, 36, STEEL, 12, EDGE) + C(132, 70, 56, '#25292c') + C(132, 70, 46, '#f0c22e') + C(132, 70, 16, STEEL_L) + times(5, i => at(132, 70, R(-4, -40, 8, 20, '#e0ae16'), i * 72 - 90)), { colors: [RED, BLACK], step: 38, len: 40 }),
   sevenseg, bargraph: bars, dipswitch: () => levers('dipswitch'), dipswitch8: () => levers('dipswitch8'), pushbutton: push, supply: () => bench('supply'), isource: () => bench('isource'),
   breadboard: () => holes('breadboard'), halfboard: () => holes('halfboard'), miniboard: () => holes('miniboard'), wire: () => wires(false), cable: () => wires(true),
   perfboard: () => pads(280, 172, 14, 8, '#cf9a62', '#b8692e'), protoboard: () => pads(280, 172, 14, 8, '#2461b8', GOLD),
   solderboard: () => pads(350, 200, 19, 9, '#e3c588', STEEL, (w, h) => R(20, 20, w - 40, 7, COPPER, 3) + R(20, h - 27, w - 40, 7, COPPER, 3) + times(19, i => { const x = w / 2 + (i - 9) * 17; return R(x - 4, h / 2 - 72, 8, 60, COPPER, 3) + R(x - 4, h / 2 + 12, 8, 60, COPPER, 3); }), r => r === 4),
 };
+
+
+// ---------------------------------------------------------------- 100 more parts: drawings for the parts pages
+Object.assign(CHIP, {
+  lm339: 'LM339N', lm311: 'LM311N', tl072: 'TL072CP', tl081: 'TL081CP', cd4052: 'CD4052BE', cd4066: 'CD4066BE',
+  hc165: '74HC165N', hc245: '74HC245N', hc573: '74HC573N', uln2803: 'ULN2803A', sn754410: 'SN754410NE',
+  mcp3008: 'MCP3008N', max232: 'MAX232N', max485: 'MAX485N', pcf8574: 'PCF8574N', lm3914: 'LM3914N',
+  op07: 'OP07CP', ds1307: 'DS1307N', tc4427: 'TC4427N',
+});
+
+const modArt = {
+  chip: (label, icon) => w => (icon ?? '') + soic(w / 2, 48, 4, label) + cap(24, 38, 90) + smd(w - 26, 38, 90),
+  gas: (label) => w => C(w / 2, 54, 38, BLACK) + C(w / 2, 54, 35, STEEL_D) + C(w / 2, 54, 31, STEEL) + '<g opacity=".55">' + times(8, i => S(`M${w / 2 - 27} ${26 + i * 8}H${w / 2 + 27}M${w / 2 - 24 + i * 8} 24V84`, '#6b7278', 1.3)) + '</g>' + trim(w - 20, 98, 16) + T(20, 100, label, 10),
+  can: (label, hole = true) => w => R(w / 2 - 27, 24, 54, 44, STEEL, 6, EDGE) + R(w / 2 - 22, 29, 44, 34, STEEL_L, 3) + (hole ? C(w / 2 + 12, 36, 3.5, '#444') : '') + T(w / 2, 53, label, 9, '#4a4f54') + cap(24, 44, 90) + smd(w - 25, 44, 90),
+  white: (label) => w => R(w / 2 - 24, 24, 48, 44, '#f1f3f4', 5, EDGE) + R(w / 2 - 17, 32, 34, 22, '#dfe5e8', 3) + C(w / 2, 44, 7, '#b4c0c6') + T(w / 2, 80, label, 9, '#4a4f54') + cap(24, 44, 90) + smd(w - 25, 44, 90),
+  imu: (label, icon) => w => qfp(w / 2, 54, 34, label) + cap(24, 40) + cap(24, 58) + smd(w - 26, 40) + smd(w - 26, 58) + (icon ?? ''),
+  tof: (label) => w => R(w / 2 - 52, 26, 72, 44, STEEL, 5, EDGE) + R(w / 2 - 45, 32, 32, 32, COAL, 2) + R(w / 2 + 8, 32, 9, 32, COAL, 2) + C(w / 2 - 29, 48, 8, '#1a1d22') + C(w / 2 - 29, 48, 4, '#54606a') + cap(w - 26, 46, 90) + T(w / 2, 86, label, 9, '#fff'),
+  mic: (label) => w => C(w / 2, 56, 30, STEEL_D) + C(w / 2, 56, 27, STEEL) + C(w / 2, 56, 21, '#3b4147') + times(6, i => S(`M${w / 2 - 17} ${48 + i * 4}H${w / 2 + 17}`, '#7b838a', 1.4)) + trim(w - 22, 46, 20) + T(26, 86, label, 9),
+};
+
+const mArt = (title, color, art, o = {}) => ({ w: 160, h: 112, color, title, art, ...o });
+Object.assign(MODULE, {
+  ws2812: { w: 150, h: 100, color: BLACKB, title: 'WS2812B', art: w => R(w / 2 - 24, 22, 48, 48, '#f7f8f8', 5, EDGE) + R(w / 2 - 15, 31, 30, 30, '#fff', 4, EDGE) + C(w / 2, 46, 10, '#ff5a4a') + R(w / 2 - 19, 43, 9, 7, GOLD, 1) + R(w / 2 + 10, 43, 9, 7, GOLD, 1) + cap(26, 40, 90) + smd(w - 26, 40, 90) },
+  relay2: { w: 320, h: 150, color: BLUEB, title: '2 CHANNEL RELAY', corners: true, art: w => R(26, 26, 96, 66, '#2466c4', 5, EDGE) + T(74, 48, '5V RELAY', 12) + T(74, 66, '10A 250V', 9) + R(142, 26, 96, 66, '#2466c4', 5, EDGE) + T(190, 48, '5V RELAY', 12) + T(190, 66, '10A 250V', 9) + R(252, 28, 36, 62, '#2d6fd2', 4) + times(4, i => C(270, 38 + i * 15, 5.5, STEEL)) + soic(42, 102, 4, 'PC817') + soic(84, 102, 4, 'PC817') + lamp(122, 102, '#ff6b5e') + cap(144, 102) },
+  ssr: { w: 170, h: 128, color: BLACKB, title: 'SSR-5DA', art: w => R(w / 2 - 60, 20, 120, 58, '#22262a', 5, EDGE) + R(w / 2 - 54, 28, 108, 38, '#e9ecee', 3) + R(w / 2 - 44, 38, 88, 14, '#dfe3e5', 2) + T(w / 2, 45, 'SSR-25DA', 11, '#3b4147') + [[-46, 22], [46, 22], [-46, 76], [46, 76]].map(([x, y]) => C(w / 2 + x, y, 5, STEEL)).join('') + T(w / 2, 94, '3-32 VDC  5A', 9) + cap(26, 72) + R(w - 46, 62, 22, 14, RED, 2) },
+  tp4056: { w: 176, h: 122, color: BLUEB, title: 'TP4056', art: w => R(w / 2 - 28, 12, 56, 28, STEEL, 4, EDGE) + R(w / 2 - 20, 17, 40, 18, COAL, 3) + soic(w / 2 - 34, 62, 4, 'TP4056') + R(w / 2 + 18, 50, 24, 22, '#3b3f43', 3) + C(w / 2 + 30, 61, 5, STEEL) + cap(w / 2 + 46, 78) + lamp(w / 2 + 54, 48, '#ff6b5e') + lamp(w / 2 + 68, 48, '#7be495') },
+  buckboost: { w: 240, h: 132, color: PURPLE, title: 'XL6009', art: w => can(28, 30, 17) + can(w - 28, 30, 17) + C(138, 44, 26, COPPER) + times(14, i => at(138, 44, R(-1.5, -27, 3, 15, '#7a3f16'), i * 25.7)) + C(138, 44, 10, BLUEB) + trim(84, 64, 22) + soic(112, 74, 4, 'XL6009') + cap(70, 46) },
+  hm10: { w: 190, h: 128, color: BLUEB, title: 'HM-10 BLE', art: w => R(28, 26, w - 56, 52, '#2d8a5c', 4, EDGE) + times(10, i => R(36 + i * (w - 80) / 9, 68, 6, 6, GOLD)) + R(60, 32, w - 120, 38, STEEL, 3, EDGE) + T(w / 2, 52, 'BT 4.0', 10, '#474d52') + lamp(w - 26, 58, '#7be495') },
+  hc06: { w: 190, h: 124, color: GREEN, title: 'HC-06', art: w => R(26, 24, w - 52, 50, '#2d8a5c', 4, EDGE) + times(11, i => R(32 + i * (w - 70) / 10, 66, 6, 6, GOLD)) + R(62, 30, w - 124, 36, STEEL, 3, EDGE) + T(w / 2, 49, 'BC417', 10, '#474d52') + lamp(w - 24, 56, '#ff6b5e') },
+  gsm: { w: 220, h: 150, color: REDB, title: 'SIM800L', art: w => R(w / 2 - 62, 24, 62, 54, STEEL, 5, EDGE) + R(w / 2 - 54, 34, 46, 34, COAL, 3) + T(w / 2 - 31, 52, 'SIM', 11, '#fff') + soic(w / 2 + 44, 48, 5, 'SIM800L') + C(w - 24, 96, 5, GOLD) + times(6, i => R(w - 34, 96 - i * 0, 20, 3, GOLD)) + S(`M${w - 22} 96V44m-8 8l8 -8l8 8M${w - 22} 60h12M${w - 22} 72h12`, STEEL_L, 2.2) + cap(34, 98) + lamp(w / 2, 98, '#7be495') },
+  lora: { w: 230, h: 140, color: BLUEB, title: 'SX1278 LoRa 433 MHz', art: w => R(w / 2 - 36, 22, 72, 48, STEEL, 5, EDGE) + R(w / 2 - 30, 28, 60, 36, STEEL_L, 3) + T(w / 2, 47, 'SX1278', 11, '#474d52') + xtal(30, 42) + cap(30, 66) + C(w - 30, 46, 7, GOLD) + T(w - 30, 64, 'U.FL', 7, '#fff') + lamp(w - 30, 86, '#7be495') },
+  fingerprint: { w: 180, h: 170, color: BLACKB, title: 'R307', art: w => C(w / 2, 72, 42, '#14171a') + C(w / 2, 72, 36, '#e8ecef', 'stroke="#8d959c" stroke-width="3"') + C(w / 2, 72, 28, '#f7fbfd') + times(4, i => S(`M${w / 2 - 22 + i * 5} 58c18 8 30 8 44 0M${w / 2 - 20 + i * 4} 68c18 8 34 8 42 0`, '#8a949a', 1.8)) + lamp(w / 2, 128, '#ff6b5e') + soic(w / 2 - 40, 132, 4, 'DSP') },
+  flash: { w: 200, h: 128, color: PURPLE, title: 'W25Q64', art: w => soic(w / 2, 52, 5, 'W25Q64') + R(w / 2 - 70, 34, 18, 18, GOLD, 2) + R(w / 2 - 70, 58, 18, 18, GOLD, 2) + cap(w / 2 + 58, 44) + smd(w / 2 + 58, 64) + lamp(w / 2 + 40, 86, '#7be495') },
+  mq4: mArt('', BLUEB, modArt.gas('MQ-4')), mq5: mArt('', BLUEB, modArt.gas('MQ-5')), mq8: mArt('', BLUEB, modArt.gas('MQ-8')),
+  sharp: mArt('GP2Y0A21', BLUEB, w => R(w / 2 - 42, 26, 84, 44, '#252a2f', 5, EDGE) + [-20, 20].map(dx => C(w / 2 + dx, 48, 13, '#15191d', `stroke="${STEEL_D}" stroke-width="2.5"`) + C(w / 2 + dx, 48, 7, '#2f3640')).join('') + soic(28, 88, 3) + T(w / 2, 90, 'SHARP  GP2Y0A21', 8)),
+  us100: { w: 220, h: 112, color: BLUEB, title: 'US-100', art: w => [50, w - 50].map(x => C(x, 46, 36, STEEL_D) + C(x, 46, 32, STEEL) + C(x, 46, 24, '#3d4348') + times(5, i => S(`M${x - 18} ${30 + i * 8}H${x + 18}M${x - 16 + i * 8} ${28}V${64}`, '#8d959c', 1.2))).join('') + soic(w / 2, 46, 8) },
+  pms5003: { w: 220, h: 150, color: BLACKB, title: 'PMS5003', art: w => R(w / 2 - 58, 20, 104, 72, '#252a2e', 6, EDGE) + R(w / 2 - 46, 30, 80, 40, '#3c4247', 4) + times(6, i => R(w / 2 - 43 + i * 13, 32, 8, 36, '#17191b')) + R(w / 2 + 44, 32, 16, 40, STEEL, 3) + T(w / 2, 112, 'LASER PM SENSOR', 8) },
+  scd30: mArt('SCD30', GREEN, w => R(w / 2 - 34, 22, 68, 52, '#c9a24a', 6, EDGE) + R(w / 2 - 27, 30, 54, 36, '#e0be6a', 4) + C(w / 2 + 16, 40, 4, '#5b4b26') + T(w / 2, 50, 'SCD30', 11, '#4e3d16') + T(w / 2, 88, 'NDIR CO2', 8)),
+  max6675: mArt('MAX6675', BLUEB, w => R(w / 2 + 32, 30, 34, 36, '#2d6fd2', 4, EDGE) + [[-8, 8], [8, 8], [-8, -8], [8, -8]].map(([dx, dy]) => C(w / 2 + 49 + dx * 1.4, 48 + dy * 1.4, 3, STEEL)).join('') + soic(w / 2 - 26, 50, 4, 'MAX6675') + cap(w / 2 - 30, 78) + T(w / 2, 88, 'K-THERMOCOUPLE', 8)),
+  max31865: mArt('MAX31865', BLUEB, w => R(w / 2 + 38, 28, 36, 38, '#2f9e4f', 4, EDGE) + [[-9, 9], [9, 9], [-9, -9], [9, -9]].map(([dx, dy]) => C(w / 2 + 56 + dx * 1.4, 47 + dy * 1.4, 3, STEEL)).join('') + soic(w / 2 - 28, 50, 4, 'MAX31865') + T(w / 2, 88, 'PT100 / PT1000', 8)),
+  mpu9250: mArt('MPU9250', PURPLE, modArt.imu('MPU')),
+  icm20948: mArt('ICM-20948', PURPLE, modArt.imu('ICM')),
+  ms5611: mArt('MS5611', BLUEB, modArt.can('MS5611')),
+  bmp390: mArt('BMP390', PURPLE, modArt.can('BMP390')),
+  bme680: mArt('BME680', BLUEB, w => R(w / 2 - 27, 22, 54, 52, STEEL, 6, EDGE) + R(w / 2 - 21, 28, 42, 38, STEEL_L, 3) + C(w / 2 - 8, 40, 4, '#444') + T(w / 2, 60, 'BME680', 8, '#4a4f54') + cap(24, 90) + smd(w - 25, 90)),
+  aht20: mArt('AHT20', BLUEB, modArt.white('AHT20')),
+  sht40: mArt('SHT40', PURPLE, modArt.white('SHT40')),
+  tmp117: mArt('TMP117', PURPLE, w => R(w / 2 - 22, 30, 44, 34, '#2a2e33', 4, EDGE) + R(w / 2 - 16, 36, 32, 22, '#42484e', 2) + C(w / 2 - 9, 43, 2.4, '#8d959c') + T(w / 2, 82, 'TMP117', 9, '#4a4f54') + cap(24, 44, 90) + smd(w - 26, 44, 90)),
+  tsl2591: mArt('TSL2591', PURPLE, w => R(w / 2 - 28, 24, 56, 46, '#1c2024', 6, EDGE) + R(w / 2 - 21, 31, 42, 32, '#2f3c4c', 4) + C(w / 2, 47, 11, '#4b6584') + T(w / 2, 86, 'LUX + IR', 8, '#4a4f54') + cap(24, 44, 90) + smd(w - 26, 44, 90)),
+  adxl345: mArt('ADXL345', BLUEB, modArt.imu('ADXL')),
+  vl53l1x: mArt('VL53L1X', PURPLE, modArt.tof('4 m TOF')),
+  as5600: mArt('AS5600', PURPLE, w => qfp(w / 2, 50, 34, 'AS5600') + R(w / 2 - 28, 34, 56, 32, 'none', 16, `stroke="${GOLD}" stroke-width="2" stroke-dasharray="4 4"`) + cap(24, 42) + cap(24, 62) + T(w / 2, 88, 'MAGNETIC ENCODER', 7.5)),
+  rcwl0516: mArt('RCWL-0516', REDB, w => soic(w / 2 - 26, 48, 4, 'RCWL') + R(w / 2 + 18, 28, 40, 40, 'none', 14, `stroke="${GOLD}" stroke-width="2.5"`) + times(3, i => S(`M${w / 2 + 30 + i * 6} 36v24`, GOLD, 2)) + lamp(w / 2 + 34, 82, '#ff6b5e') + T(w / 2, 90, 'RADAR MOTION', 8)),
+  knock: mArt('KNOCK', BLUEB, w => C(w / 2, 52, 34, '#f1f3f4', EDGE) + C(w / 2, 52, 30, STEEL_L) + C(w / 2, 52, 24, '#c9ced3', `stroke="${STEEL_D}" stroke-width="3"`) + T(w / 2, 54, 'KNOCK', 9, '#4a4f54') + trim(w - 22, 92, 18) + soic(28, 90, 3)),
+  max4466: mArt('MAX4466', BLUEB, modArt.mic('MAX4466')),
+  ad8232: mArt('AD8232', BLUEB, w => soic(w / 2 - 32, 50, 5, 'AD8232') + R(w / 2 + 28, 30, 38, 30, STEEL, 4, EDGE) + C(w / 2 + 47, 45, 8, COAL) + T(w / 2 + 47, 66, 'ECG', 8) + cap(w / 2 - 70, 44) + lamp(w / 2 - 68, 64, '#7be495')),
+  tfmini: mArt('TF-LUNA', BLUEB, w => R(w / 2 - 46, 26, 84, 46, STEEL, 6, EDGE) + R(w / 2 - 38, 32, 32, 34, '#2a3038', 3) + R(w / 2 + 4, 32, 32, 34, '#2a3038', 3) + C(w / 2 - 22, 48, 9, '#3b4a55') + C(w / 2 + 20, 48, 9, '#3b4a55') + T(w / 2, 86, 'LIDAR 12 m', 8)),
+  ht16k33: { w: 190, h: 116, color: BLACKB, title: '4-DIGIT 14-SEG', art: w => R(w / 2 - 64, 16, 128, 62, '#111315', 4, EDGE) + times(4, i => T(w / 2 - 45 + i * 30, 50, '8', 38, '#ff4a3c', { weight: 700 })) + soic(w / 2 - 38, 92, 5, 'HT16K33') + cap(34, 88) + smd(w - 32, 88) },
+  tm1638: { w: 310, h: 132, color: BLACKB, title: 'TM1638', art: w => R(w / 2 - 120, 14, 240, 62, '#111315', 4, EDGE) + times(8, i => bigdigit(w / 2 - 105 + i * 28, 24, 0.36, '#ff4a3c')) + soic(w / 2 - 50, 94, 5, 'TM1638') + cap(w / 2 + 22, 94) + times(3, i => C(w / 2 + 60 + i * 26, 96, 8, STEEL) + C(w / 2 + 60 + i * 26, 96, 4, BLACK)) },
+  lcd12864: { w: 250, h: 178, color: GREENB, title: '128 x 64 LCD', art: w => glassy(26, 26, w - 52, 108, ['CircuitForge', '128 x 64'], { frame: '#16191d', back: '#102f56', ink: '#c9ebff', size: 17 }) + R(26, 148, 60, 10, '#c9cdd0', 2) + soic(w / 2, 156, 4, 'ST7920') },
+  lcd1602_3v3: { w: 250, h: 142, color: GREEN, title: '', art: w => glassy(24, 22, w - 48, 90, ['3.3 V LCD', 'Ready!'], { frame: '#1a1d1f', back: '#4d7a1f', ink: '#10240a', size: 15 }) },
+});
+
+const rowPins = (type, w, h) => {
+  const ids = rowOf(type), pins = {}, X = id => ids.indexOf(id) * 22 + 16;
+  ids.forEach((id, i) => { pins[id] = [X(id), h + 10, 'D']; });
+  return pins;
+};
+const moveLever = (cx, cy) => S(`M${cx} ${cy}l16 -26`, STEEL, 7) + C(cx + 16, cy - 26, 8, '#d6dadf', EDGE);
+const dpdtArt = (type, title, centre) => {
+  const pins = {};
+  const L = Object.entries(PINS[type]);
+  L.forEach(([id, p]) => { pins[id] = [60 + (p[0] + 1) * 44, 150 + (p[1] < 0 ? 0 : 26), p[1] < 0 ? 'D' : 'D']; });
+  const s = R(26, 18, 176, 112, '#d9dde0', 10, EDGE) + R(36, 28, 156, 92, '#eef0f2', 8, EDGE) + centre(114, 74) + T(114, 144 - 8, title, 10, '#333')
+    + times(6, i => S(`M${30 + i * 33} 130v20`, STEEL, 6));
+  return { w: 228, h: 184, pins, s };
+};
+const twoLug = (type, title, w, h, art) => {
+  const ids = rowOf(type), pins = {};
+  ids.forEach((id, i) => { pins[id] = [w / 2 + (i - (ids.length - 1) / 2) * 60, h + 22, 'D']; });
+  return { w, h: h + 22, pins, s: art(w) + T(w / 2, h + 8, title, 10) };
+};
+
+Object.assign(OTHER, {
+  jst2: () => {
+    const x = [0, 46, 176, 222], y = 86, s = S('M24 86C58 86 48 34 112 34S166 86 198 86', '#24272b', 9) + S('M24 86C58 86 48 34 112 34S166 86 198 86', RED, 6)
+      + R(0, 36, 84, 72, '#f3f4f4', 6, EDGE) + R(148, 36, 84, 72, '#e8e3cf', 6, EDGE) + [[20, 58], [52, 58], [168, 58], [200, 58]].map(([a, b]) => R(a - 7, b - 4, 14, 8, BLACK, 1)).join('') + T(42, 128, 'JST-XH 2P', 9, '#fff');
+    return { w: 232, h: 150, pins: { p1: [x[0] + 18, y, 'D'], p2: [x[1] + 18, y, 'D'], q1: [x[2] + 18, y, 'D'], q2: [x[3] + 18, y, 'D'] }, s };
+  },
+  alligator: () => {
+    const pins = { r1: [18, 152, 'D'], r2: [70, 152, 'D'], k1: [148, 152, 'D'], k2: [200, 152, 'D'] };
+    const clip = (x, y, c) => R(x - 22, y - 16, 44, 26, STEEL, 8, EDGE) + R(x - 24, y - 10, 26, 22, c, 5, EDGE) + R(x - 12, y - 22, 24, 14, STEEL_D, 5) + S(`M${x - 18} ${y - 22}l8 -8l8 8`, STEEL, 3);
+    const s = S('M18 134C18 82 44 70 70 92', RED, 7) + S('M70 134C70 82 44 70 18 92', RED, 7) + S('M148 134C148 82 174 70 200 92', BLACK, 7) + S('M200 134C200 82 174 70 148 92', BLACK, 7)
+      + clip(34, 120, RED) + clip(58, 120, RED) + clip(164, 120, BLACK) + clip(188, 120, BLACK) + T(46, 34, 'RED LEAD', 9, RED) + T(176, 34, 'BLACK LEAD', 9, '#9aa1a8');
+    return { w: 224, h: 160, pins, s };
+  },
+  fuseholder: () => axial('fuseholder', (w, h) => R(30, 8, w - 60, 34, '#191b1e', 12, EDGE) + R(66, 12, w - 132, 26, '#cfe4ea', 8, `stroke="#7fa0aa"`) + S(`M${w / 2 - 50} 25C${w / 2 - 28} 13 ${w / 2 + 26} 37 ${w / 2 + 50} 25`, COPPER, 2) + R(52, 4, 26, 42, STEEL, 4) + R(w - 78, 4, 26, 42, STEEL, 4) + T(w / 2, 26, 'F5A', 11, '#333')),
+  powerresistor: () => axial('powerresistor', (w, h) => R(44, 2, w - 88, 46, '#f1f0e6', 7, EDGE) + R(50, 8, w - 100, 8, '#fff', 4) + T(w / 2, 28, '10 Ω  5 W', 13, '#33383c')),
+  shunt: () => axial('shunt', (w, h) => R(36, 4, w - 72, 42, '#1d2024', 5, EDGE) + R(58, 12, w - 116, 18, GOLD, 3, EDGE) + R(48, 8, 30, 34, STEEL_L, 3) + R(w - 78, 8, 30, 34, STEEL_L, 3) + T(w / 2, 26, '0.01 ohm', 11, '#fff')),
+  tvsbidir: () => axial('tvsbidir', (w, h) => R(48, 8, w - 96, 34, '#202429', 4, EDGE) + R(42, 5, 18, 40, STEEL, 3) + R(w - 60, 5, 18, 40, STEEL, 3) + T(w / 2, 27, 'SMBJ15CA', 11, '#e8ebed')),
+  crystal32: () => legged('crystal32', 118, 88, R(8, 0, 102, 80, STEEL, 18, EDGE) + R(14, 6, 90, 10, '#fff8', 5) + R(0, 64, 118, 16, STEEL_D, 7) + T(59, 40, '32.768 kHz', 14, '#3e4348'), { step: 60 }),
+  choke: () => legged('choke', 180, 118, S('M58 60C58 22 122 22 122 60C122 98 58 98 58 60', '#3d4348', 18) + times(10, i => S(`M${48 + i * 8} 38l8 26M${48 + i * 8} 82l8 -26`, COPPER, 4)) + T(90, 110, '2 x 10 mH', 10), { step: 34 }),
+  rgbled_ca: () => lens('rgbled_ca', '#eef2f5', '#9aa5ad', '#fff', { lens: { r: 44, g: 44, b: 44, a: 66 }, xs: [27, 41, 57, 73] }),
+  phototransistor: () => lens('phototransistor', '#dfeaf0', '#9fb4c0', '#fff', { lens: { c: 44, e: 66 } }),
+  uvled: () => lens('uvled', '#7a4be8', '#4a2aa0', '#e6dcff', { lens: { cathode: 44, anode: 66 } }),
+  tl431: () => to92('tl431', 'TL431', '2.5 V'),
+  lm7809: () => to220('lm7809', 'L7809CV', '9V 1A'),
+  lm7812: () => to220('lm7812', 'L7812CV', '12V 1A'),
+  jfet: () => to92('jfet', 'JFET', '2N5457'),
+  bd139: () => to220('bd139', 'BD139', 'NPN 1.5A'),
+  tip32: () => to220('tip32', 'TIP32C', 'PNP 3A'),
+  tip122: () => to220('tip122', 'TIP122', 'NPN DARL 5A'),
+  tip127: () => to220('tip127', 'TIP127', 'PNP DARL 5A'),
+  igbt: () => to220('igbt', 'IRG4BC20U', 'IGBT 600V'),
+  toggle6: () => dpdtArt('toggle6', 'TOGGLE DPDT', (cx, cy) => C(cx, cy, 20, STEEL_D) + C(cx, cy, 15, STEEL) + moveLever(cx, cy)),
+  slide6: () => dpdtArt('slide6', 'SLIDE DPDT', (cx, cy) => R(cx - 28, cy - 10, 56, 20, BLACK, 4) + R(cx - 8, cy - 14, 22, 28, '#2d6fd2', 4) + R(cx - 2, cy - 10, 4, 20, '#fff8', 2)),
+  footswitch: () => twoLug('footswitch', 'FOOT SWITCH', 136, 132, w => R(20, 28, w - 40, 68, '#4a4f54', 10, EDGE) + R(34, 18, w - 68, 52, STEEL, 8, EDGE) + times(10, i => R(40 + i * 11, 4, 6, 34, BLACK, 2)) + T(w / 2, 82, 'PRESS', 11, '#fff')),
+  keyswitch: () => twoLug('keyswitch', 'KEY SWITCH', 118, 128, w => C(w / 2, 60, 36, STEEL_D) + C(w / 2, 60, 30, STEEL) + C(w / 2, 60, 22, '#e3e7ea') + C(w / 2, 60, 8, BLACK) + R(w / 2 - 3, 34, 6, 30, BLACK, 2) + T(w / 2, 116, 'ON / OFF', 9)),
+  pushbutton_illum: () => {
+    const pins = { '1a': [24, 150, 'D'], '1b': [74, 150, 'D'], ledp: [124, 150, 'D'], ledn: [174, 150, 'D'], '2a': [224, 150, 'D'], '2b': [274, 150, 'D'] };
+    const s = C(149, 74, 62, STEEL_D) + C(149, 74, 56, STEEL) + C(149, 74, 44, '#35c46a') + C(149, 74, 36, '#22262a') + C(149, 74, 30, '#34393e') + T(149, 140, 'PRESS', 9) + times(6, i => R(pins[Object.keys(pins)[i]][0] - 7, 126, 14, 28, GOLD, 2));
+    return { w: 298, h: 162, pins, s };
+  },
+  relay2: () => ({ ...MODULE.relay2, pins: rowPins('relay2', 320, 150) }),
+  ssr: () => ({ ...MODULE.ssr, pins: rowPins('ssr', 170, 128) }),
+  hm10: () => ({ ...MODULE.hm10, pins: rowPins('hm10', 190, 128) }),
+  hc06: () => ({ ...MODULE.hc06, pins: rowPins('hc06', 190, 124) }),
+  gsm: () => ({ ...MODULE.gsm, pins: rowPins('gsm', 220, 150) }),
+  lora: () => ({ ...MODULE.lora, pins: rowPins('lora', 230, 140) }),
+  fingerprint: () => ({ ...MODULE.fingerprint, pins: rowPins('fingerprint', 180, 170) }),
+  flash: () => ({ ...MODULE.flash, pins: rowPins('flash', 200, 128) }),
+  ws2812: () => ({ ...MODULE.ws2812, pins: rowPins('ws2812', 150, 100) }),
+  lcd12864: () => ({ ...MODULE.lcd12864, pins: rowPins('lcd12864', 250, 178) }),
+  lcd1602_3v3: () => ({ ...MODULE.lcd1602_3v3, pins: rowPins('lcd1602_3v3', 250, 142) }),
+  ht16k33: () => ({ ...MODULE.ht16k33, pins: rowPins('ht16k33', 190, 116) }),
+  tm1638: () => ({ ...MODULE.tm1638, pins: rowPins('tm1638', 310, 132) }),
+  tp4056: () => ({ ...MODULE.tp4056, pins: rowPins('tp4056', 176, 122) }),
+  buckboost: () => ({ ...MODULE.buckboost, pins: rowPins('buckboost', 240, 132) }),
+});
+
+
+Object.assign(LEG, {
+  ptc: () => disc('ptc', '#e0a12e', '#9b6a12', 'PTC'),
+  resnet: () => legged('resnet', 300, 92, R(10, 0, 280, 90, '#d0701e', 5, EDGE) + R(16, 6, 268, 8, '#fff3', 4) + T(150, 46, '8 x 10k', 20, '#fff', { weight: 700 }) + times(8, i => R(30 + i * 33, 84, 8, 8, GOLD)), { step: 30, from: 92 }),
+});
+
+const dualArt100 = (type, label, sub, color) => {
+  const [A, B] = sides(type), n = Math.max(A.length, B.length), step = 22, h = n * step + 12, x0 = 18, w = 122, pins = {};
+  let s = R(x0, 0, w, h, color, 6, EDGE) + traces(w, h);
+  for (const [i, side] of [A, B].entries()) side.forEach(([id], k) => {
+    const y = 8 + k * step; pins[id] = [i ? x0 + w + 18 : 0, y, i ? 'R' : 'L'];
+    s += R(i ? x0 + w - 2 : x0 - 16, y - 3, 18, 6, GOLD, 1) + C(i ? x0 + w - 6 : x0 + 6, y, 3.5, GOLD);
+  });
+  s += R(x0 + 10, 12, w - 20, h - 24, '#252b30', 5, EDGE) + T(x0 + w / 2, h / 2 - 8, label, 12, '#e8ebed', { weight: 700 }) + T(x0 + w / 2, h / 2 + 10, sub, 8, '#a9b0b6');
+  if (type === 'esp01') s += R(x0 + w / 2 - 28, 6, 56, 10, GOLD, 2) + times(5, i => R(x0 + w / 2 - 24 + i * 10, 8, 5, 6, GOLD, 1));
+  return { w: w + 2 * x0, h, pins, s };
+};
+Object.assign(OTHER, {
+  a4988: () => dualArt100('a4988', 'A4988', 'STEPPER DRIVER', REDB),
+  tb6612: () => dualArt100('tb6612', 'TB6612FNG', 'DUAL MOTOR DRIVER', '#5b3b9a'),
+  esp01: () => dualArt100('esp01', 'ESP-01', 'ESP8266 Wi-Fi', '#2364a3'),
+  solenoidvalve: () => leads('solenoidvalve', 220, 150, R(0, 56, 220, 58, '#202428', 12, EDGE) + R(22, 20, 76, 54, '#2d3237', 8, EDGE) + R(30, 12, 60, 22, '#3c4248', 5) + T(60, 56, '12V DC', 13, '#fff') + R(0, 76, 28, 22, GOLD, 4) + R(192, 76, 28, 22, GOLD, 4) + T(150, 84, 'WATER VALVE', 10), { colors: [RED, BLACK], step: 46, len: 44 }),
+  motor_encoder: () => leads('motor_encoder', 240, 132, R(22, 40, 92, 70, '#f0c22e', 8, EDGE) + R(86, 26, 36, 60, STEEL_L, 12, EDGE) + R(0, 44, 44, 40, STEEL, 12, EDGE) + C(160, 74, 58, '#25292c') + C(160, 74, 46, '#f0c22e') + C(160, 74, 16, STEEL_L) + times(5, i => at(160, 74, R(-4, -40, 8, 20, '#e0ae16'), i * 72 - 90)) + R(196, 34, 34, 58, '#2f8a50', 4, EDGE) + T(213, 62, 'ENC', 8), { colors: [RED, BLACK, '#ee8a1d', BLACK, GREEN, BLUE], step: 33, len: 40 }),
+  stepper_nema17: () => leads('stepper_nema17', 180, 152, R(34, 20, 106, 104, '#2b2f33', 6, EDGE) + R(42, 28, 90, 10, '#4a5056', 4) + [[38, 24], [136, 24], [38, 120], [136, 120]].map(([x, y]) => C(x, y, 5, '#17191b')).join('') + C(87, 66, 26, STEEL_D) + C(87, 66, 20, STEEL) + C(87, 66, 8, '#4a4f54') + T(87, 106, 'NEMA 17', 9, '#e8ebed'), { colors: [RED, BLUE, GREEN, BLACK], step: 36, len: 38 }),
+  peristalticpump: () => leads('peristalticpump', 220, 142, R(0, 72, 220, 32, STEEL, 8, EDGE) + R(118, 26, 84, 88, STEEL_D, 8, EDGE) + C(160, 70, 37, '#e9ecef', EDGE) + C(160, 70, 28, '#f8fafb') + times(3, i => C(160 + 15 * Math.cos(i * 2.094), 70 + 15 * Math.sin(i * 2.094), 7, '#9aa4ab')) + T(68, 58, '12V PUMP', 12) + T(160, 122, 'PERISTALTIC', 8), { colors: [RED, BLACK], step: 46, len: 42 }),
+  siren: () => leads('siren', 180, 128, R(58, 20, 86, 82, RED, 18, EDGE) + C(101, 62, 30, '#e14c3d', EDGE) + C(101, 62, 22, BLACK) + times(3, i => R(78, 56 + i * 5, 46, 3, STEEL_L)) + R(44, 94, 114, 24, '#2b3034', 6) + T(48, 116, '110 dB', 9), { colors: [RED, BLACK], step: 40, len: 38 }),
+  lipo4s: () => leads('lipo4s', 230, 128, R(0, 0, 230, 128, BLACK, 6) + R(8, 8, 214, 112, '#2364a3', 4) + R(16, 0, 72, 14, '#f0c22e', 2) + T(115, 46, 'LiPo 4S', 24, '#fff') + T(115, 80, '14.8 V  5000 mAh', 12, '#dce9f5') + times(4, i => R(164 + i * 9, 22, 4, 84, '#2f6fae')), { colors: [BLACK, RED], step: 50 }),
+  lipo6s: () => leads('lipo6s', 230, 128, R(0, 0, 230, 128, BLACK, 6) + R(8, 8, 214, 112, '#284f9a', 4) + R(16, 0, 72, 14, '#f0c22e', 2) + T(115, 46, 'LiPo 6S', 24, '#fff') + T(115, 80, '22.2 V  5000 mAh', 12, '#dce9f5') + times(6, i => R(154 + i * 8, 22, 4, 84, '#3163ad')), { colors: [BLACK, RED], step: 50 }),
+  sla12: () => leads('sla12', 220, 150, R(0, 0, 220, 150, '#2b2f33', 8, EDGE) + R(12, 12, 196, 126, '#3a3f44', 5) + R(26, 22, 168, 42, '#e7e9ea', 4) + T(110, 40, '12 V 7 Ah', 24, '#25292c', { weight: 800 }) + T(110, 60, 'SEALED LEAD-ACID', 9, '#555') + C(44, 108, 12, STEEL) + C(176, 108, 12, STEEL) + T(44, 108, '-', 15, '#333') + T(176, 108, '+', 15, RED), { colors: [BLACK, RED], step: 52 }),
+  wall12v: () => leads('wall12v', 220, 150, R(28, 18, 164, 104, '#22262a', 10, EDGE) + R(44, 32, 132, 40, '#f1f2f2', 4) + T(110, 52, '12V 2A', 22, '#25292c', { weight: 800 }) + R(88, 2, 10, 26, GOLD, 2) + R(122, 2, 10, 26, GOLD, 2) + S('M110 122C142 150 60 152 88 128', BLACK, 6) + T(110, 138, 'AC ADAPTER', 8), { colors: [BLACK, RED], step: 46, len: 38 }),
+  loadcell: () => leads('loadcell', 220, 168, R(28, 18, 164, 132, '#c8ccd0', 8, EDGE) + C(110, 42, 11, '#3a4046') + C(110, 126, 11, '#3a4046') + R(72, 58, 76, 52, '#3d4348', 6, EDGE) + times(4, i => R(82 + (i % 2) * 34, 68 + Math.floor(i / 2) * 20, 24, 12, ['#fff', '#333', RED, GREEN][i], 2)) + T(110, 146, '20 kg', 8), { colors: [RED, BLACK, '#e8e8e8', GREEN], step: 34, len: 40 }),
+});
 
 export const isModule = type => type in MODULE;
 /** the drawing of a part, or null. `step` is how far apart the pins of a module stand, so that the names under them fit */

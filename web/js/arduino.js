@@ -192,7 +192,7 @@ function makeHost(rt) {
     async pulseIn(pin, level, timeout = 1e6) {
       const p = inputPin(pin); if (!p) return 0;
       rt.onSync();
-      const s = rt.attached(p, ['hcsr04']).find(x => x.pin === 'echo');
+      const s = rt.attached(p, ['hcsr04', 'us100']).find(x => x.pin === 'echo');
       if (s) { const us = echo(s.part); await rt.wait(Math.min(us, timeout) / 1000); return level && us <= timeout ? us : 0; }
       const end = rt.now() + Math.min(num(timeout, 1e6), 3e6) / 1000, until = async v => { while (rt.level(p) !== v) { if (rt.now() > end) return false; await rt.tick(); } return true; }, want = level ? 1 : 0;
       if (!(await until(1 - want)) || !(await until(want))) return 0;
@@ -274,7 +274,7 @@ function makeHost(rt) {
       const t = () => { const p = near(wire?.pin ?? 0, ['ds18b20']); if (!p) rt.note(`No powered DS18B20 is wired to pin ${wire?.pin}.`, 'ds18'); return p ? num(p.props.temp, 25) : -127; };
       return { begin() { }, requestTemperatures() { }, setResolution() { }, setWaitForConversion() { }, getDeviceCount: () => (t() === -127 ? 0 : 1), getAddress: () => 1, getTempCByIndex: t, getTempFByIndex: () => F(t()), getTempC: t, getTempF: () => F(t()) };
     },
-    NewPing(trig, pin, max = 500) { const us = () => { rt.onSync(); const s = rt.attached(P(pin), ['hcsr04']).find(x => x.pin === 'echo'), u = s ? echo(s.part) : 0; return u / 57 > max ? 0 : u; }; return { ping: us, ping_cm: () => Math.round(us() / 58.2), ping_in: () => Math.round(us() / 148), ping_median: us, convert_cm: u => Math.round(u / 58.2), convert_in: u => Math.round(u / 148) }; },
+    NewPing(trig, pin, max = 500) { const us = () => { rt.onSync(); const s = rt.attached(P(pin), ['hcsr04', 'us100']).find(x => x.pin === 'echo'), u = s ? echo(s.part) : 0; return u / 57 > max ? 0 : u; }; return { ping: us, ping_cm: () => Math.round(us() / 58.2), ping_in: () => Math.round(us() / 148), ping_median: us, convert_cm: u => Math.round(u / 58.2), convert_in: u => Math.round(u / 148) }; },
     Stepper(steps, ...pins) {
       let rpm = 60, at = 0; for (const p of pins) rt.drive(p, 'L');
       // coils are used in their own order, or behind a driver in the order of the pins, so both usual ways of listing the pins turn the shaft
@@ -287,7 +287,7 @@ function makeHost(rt) {
     Adafruit_NeoPixel(count = 1, pin = 6) {
       let px = Array(count).fill(0), level = 255;
       return {
-        begin() { rt.drive(pin, 'L'); }, show() { rt.onSync(); for (const { part } of rt.attached(P(pin), ['neopixel'])) rt.onPixels?.(part, px.map(c => [16, 8, 0].map(s => ((c >> s) & 255) * level / 255))); },
+        begin() { rt.drive(pin, 'L'); }, show() { rt.onSync(); for (const { part } of rt.attached(P(pin), ['neopixel', 'ws2812'])) rt.onPixels?.(part, px.map(c => [16, 8, 0].map(s => ((c >> s) & 255) * level / 255))); },
         clear() { px.fill(0); }, setBrightness(b) { level = b & 255; }, getBrightness: () => level, numPixels: () => count, updateLength(n) { count = n; px = Array(n).fill(0); }, setPin(p) { pin = p; },
         setPixelColor(i, r, g, b) { if (i >= 0 && i < count) px[i] = g === undefined ? r & 0xffffff : ((r & 255) << 16) | ((g & 255) << 8) | (b & 255); }, getPixelColor: i => px[i] ?? 0,
         fill(c = 0, from = 0, n = 0) { for (let i = from; i < (n ? Math.min(count, from + n) : count); i++) px[i] = c & 0xffffff; },

@@ -26,9 +26,11 @@ write down the exact change they need in main.js and hand it to editor-ui.
 - 60 columns. Rows a–e are one half, f–j the other, with the centre gap between e and f.
 - Each column's a–e holes are connected; each column's f–j holes are connected. Nothing crosses the gap.
 - Four power rails: near + (`Np`), near − (`Nn`), far + (`Fp`), far − (`Fn`). Each rail runs the whole length.
+  As on a real board the + rail is outside in front (z 8.5, − at 7.5) and inside at the back (z −7.5, − at −8.5).
   Rail holes come in groups of five (every sixth column has no rail hole) and stand half a step beside the
-  columns: rail hole N is at x = N − 30, column N at x = N − 30.5. Boards saved with the old, lined-up rails have
-  no `props.rails === 2`; `fixBoards` in `web/js/schematic/geom.js` moves their parts and wires over on opening.
+  columns: rail hole N is at x = N − 30, column N at x = N − 30.5. New boards carry `props.rails: 3`. Older ones have
+  `2` (front rails the other way round) or nothing (rail holes lined up with the columns as well); `fixBoards` in
+  `web/js/schematic/geom.js` moves their parts and wires over on opening, so the circuit stays the same.
 - Tabs in front and on the right, slots behind and on the left (`boardEdges` in `web/js/parts-look.js`). They stand
   outside the size of the board, so boards still lie edge to edge.
 - Hole names: `a1`..`j60`, `Np1`, `Fn12`, etc. Board geometry lives in `web/assets/models/parts.json`.

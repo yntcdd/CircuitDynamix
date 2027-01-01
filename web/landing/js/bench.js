@@ -7,19 +7,12 @@
     .then(([T, o, e, flowing, { tidyWires }, led, look]) => ({ T, flowing, tidyWires, led, look, OrbitControls: o.OrbitControls, Room: e.RoomEnvironment, RoundedBox: roundedBox(T, look) }))
     .catch(e => { lib = null; throw e; }));
 
-  const ROWZ = { '+t': -9, '-t': -8, a: -5.5, b: -4.5, c: -3.5, d: -2.5, e: -1.5, f: 1.5, g: 2.5, h: 3.5, i: 4.5, j: 5.5, '-b': 8, '+b': 9 };
+  const ROWZ = { '-t': -8.5, '+t': -7.5, j: -5.5, i: -4.5, h: -3.5, g: -2.5, f: -1.5, e: 1.5, d: 2.5, c: 3.5, b: 4.5, a: 5.5, '-b': 7.5, '+b': 8.5 };      // the same board as the editor's half-size breadboard
   const pos = h => { const p = CF.parse(h); return [p.col - (p.row.length > 1 ? 15 : 15.5), ROWZ[p.row]]; };      // the holes of a rail stand between the columns
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  /** what is printed on this breadboard of 30 columns */
-  function boardPrint() {
-    const cols = Array.from({ length: 30 }, (_, i) => i + 1), marked = cols.filter(i => i === 1 || i % 5 === 0);
-    return {
-      w: 32, d: 20, holes: cols.flatMap(i => Object.keys(ROWZ).filter(r => !(r.length > 1 && i % 6 === 0)).map(r => [i - (r.length > 1 ? 15 : 15.5), ROWZ[r]])),
-      grooves: [-7, 7], lines: [[-9.62, '#cf3a28', 14.9], [-7.4, '#2b5bbd', 14.9], [7.4, '#2b5bbd', 14.9], [9.62, '#cf3a28', 14.9]],
-      numbers: marked.flatMap(i => [[i, i - 15.5, -6.35], [i, i - 15.5, 6.35]]), letters: [...'abcdefghij'].flatMap(r => [[r, -15.4, ROWZ[r]], [r, 15.4, ROWZ[r]]]),
-    };
-  }
+  const BOARD = { w: 31.99, d: 21.19 };      // as wide and deep as the editor's
+  const allHoles = () => Object.keys(ROWZ).flatMap(r => Array.from({ length: 30 }, (_, i) => r + (i + 1))).filter(CF.parse).map(h => { const [x, z] = pos(h); return { key: h, x, z }; });
   function labelTexture(T, w, h, draw) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -28,6 +21,7 @@
   /* opts: parts, view {az,el, and either target,w,h,shift:[x,y] or fit: the space to leave on every side, as a share of the shorter side}, interactive, traces, flow, onTick(sim), onPart(part), onHole(hole|null), onHover(hole|null) */
   CF.createBench = async function (canvas, opts) {
     const { T, OrbitControls, RoundedBox, Room, tidyWires, flowing: { newFlow, beadCount, stepFlows, beadSize }, led: { ledLight, ledHalo, ledPool, LED_GLOW }, look: art } = await load();
+    const batteryArt = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'landing/images/battery-label.webp?v=2'; });      // without it there is no name on the battery
     const THICK = art.BOARD_THICK, TABLE = -THICK - .02;      // the top of the board is at height 0, and it lies on the table
     // opts.bleed: draw on a bigger sheet laid over the page, so a turned board or a falling battery is never cut off at the edge of
     // its box. The canvas itself stays where it is: it sets the size and takes the pointer, and the sheet lets every click through.
@@ -52,7 +46,7 @@
     const tube = (curve, r, mat, seg = 28) => { const m = new T.Mesh(new T.TubeGeometry(curve, seg, r, 8), mat); m.castShadow = true; return m; };
     const v3 = (x, y, z) => new T.Vector3(x, y, z);
     const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = TABLE; floor.receiveShadow = true;
-    const board = new T.Group(), [base, top] = art.boardMeshes(T, { w: 32.2, d: 20.2, map: art.boardTexture(T, boardPrint()) }); board.add(base, top, ...art.boardEdges(T, { w: 32.2, d: 20.2 }));
+    const board = new T.Group(), [base, top] = art.boardMeshes(T, { ...BOARD, map: art.boardTexture(T, art.boardPrint({ ...BOARD, holes: allHoles() })) }); board.add(base, top, ...art.boardEdges(T, BOARD));
     // the board, its parts and the battery stand on a plate that can be spun round; what lies on the table stays where it is
     const PIVOT = 6, plate = new T.Group(), circuit = new T.Group(); plate.position.x = PIVOT; circuit.position.x = -PIVOT; plate.add(circuit); circuit.add(board); scene.add(plate, floor);
     const root = new T.Group(), marks = new T.Group(); circuit.add(root, marks);
@@ -111,27 +105,26 @@
     // the snap lead on the end of the 9 V battery, the same shape as the editor's (blender/remodel_parts.py): hard black plastic with
     // round, notched ends. Between it and the battery is the metal: on the cap six-sided for + and round for -, on the battery the other way round
     const CAP_GAP = 1.7, CAP_R = 2.65, BAT_Y = 3.3 - THICK;
-    function snapCap(g, X, Z) {
-      const outline = (cut, waist, lip) => {
+    function snapCap(g, X, Z, over) {      // over: the battery is turned over, with + on the near side
+      const outline = (cut, waist) => {
         const s = new T.Shape(), pts = [], E = 2.15, R = CAP_R;
         [1, -1].forEach(k => {                 // right end going up, then left end coming down
           for (let d = -90; d <= 90; d += 2) { const r = R - (Math.abs(d) >= 32 && Math.abs(d) <= 62 ? cut : 0), a = d * Math.PI / 180; pts.push([k * (E + r * Math.cos(a)), k * r * Math.sin(a)]); }
           const side = [[1.45, R], [1.4, R - waist]];
-          if (k > 0) side.push([1.1, R - waist], [1.1, R + lip], [.7, R + lip], [.7, R - waist], [-.7, R - waist], [-.7, R + lip], [-1.1, R + lip], [-1.1, R - waist]);      // a small lip each side of the wires
           side.push([-1.4, R - waist], [-1.45, R]); side.forEach(([x, y]) => pts.push([k * x, k * y]));
         });
         pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return s;
       };
       const cap = new T.Group(); cap.position.set(X, BAT_Y, Z); cap.rotation.y = -Math.PI / 2; g.add(cap);      // its back looks at the board, + is on the far side
       const plastic = std('#212224', .4), nickel = std('#d6d2c8', .22, 1);
-      cap.add(mesh(new T.ExtrudeGeometry(outline(.42, .14, .2), { depth: .86, bevelEnabled: false }), plastic),
-        mesh(new T.ExtrudeGeometry(outline(0, .05, 0), { depth: .24, bevelEnabled: true, bevelSize: .05, bevelOffset: -.05, bevelThickness: .06, bevelSegments: 2 }), plastic, 0, 0, .9));
+      cap.add(mesh(new T.ExtrudeGeometry(outline(.42, .14), { depth: .86, bevelEnabled: false }), plastic),
+        mesh(new T.ExtrudeGeometry(outline(0, .05), { depth: .24, bevelEnabled: true, bevelSize: .05, bevelOffset: -.05, bevelThickness: .06, bevelSegments: 2 }), plastic, 0, 0, .9));
       [[[[0, .05], [1.5, .05], [1.5, -.1], [1.3, -.16], [1.42, -.8], [1.6, -1], [1.58, -1.12], [1.44, -1.14], [1.22, -.98], [1.15, -.5], [0, -.5]], -2.45, 6],
         [[[0, .05], [1.6, .05], [1.6, -.1], [1.24, -.16], [1.12, -.3], [1.12, -1.05], [1, -1.15], [0, -1.15]], 2.45, 40],
         [[[0, -1.75], [1.5, -1.75], [1.5, -1.58], [1, -1.52], [.94, -1.2], [1, -.8], [0, -.75]], -2.45, 40],
         [[[0, -1.75], [1.7, -1.75], [1.7, -1.58], [1.36, -1.52], [1.42, -1.08], [1.56, -.92], [1.42, -.84], [1.2, -1], [0, -1.1]], 2.45, 6]].forEach(([prof, x, seg]) => {
         const geo = new T.LatheGeometry(prof.map(([r, h]) => new T.Vector2(r, h)), seg), flat = seg === 6 ? geo.toNonIndexed() : geo; if (seg === 6) flat.computeVertexNormals();
-        const m = mesh(flat, nickel, x, 0, 0); m.rotation.x = Math.PI / 2; nickel.side = T.DoubleSide; cap.add(m);
+        const m = mesh(flat, nickel, over ? -x : x, 0, 0); m.rotation.x = Math.PI / 2; nickel.side = T.DoubleSide; cap.add(m);
       });
     }
 
@@ -155,7 +148,7 @@
       const strip = h => { const { row, col, rail } = CF.parse(h); return rail ? Array.from({ length: 30 }, (_, i) => row + (i + 1)).filter(CF.parse) : [...(row <= 'e' ? 'abcde' : 'fghij')].map(r => r + col); };
       const end = h => { const all = strip(h); return { spots: all.map(k => { const [x, z] = pos(k); return { x, y: 0, z, key: k }; }), now: all.indexOf(h) }; };
       rest.forEach(({ box }, id) => { if (box) solid.push({ id, onBoard: true, x1: box.min.x, x2: box.max.x, z1: box.min.z, z2: box.max.z, top: box.max.y }); });
-      const plan = tidyWires({ boards: [{ x1: -16.1, x2: 16.1, z1: -10.1, z2: 10.1 }], topY: 0, parts: solid, legs, wires: parts.filter(p => p.type === 'wire').map(p => ({ id: p.id, a: end(p.a), b: end(p.b) })) });
+      const plan = tidyWires({ boards: [{ x1: -BOARD.w / 2, x2: BOARD.w / 2, z1: -BOARD.d / 2, z2: BOARD.d / 2 }], topY: 0, parts: solid, legs, wires: parts.filter(p => p.type === 'wire').map(p => ({ id: p.id, a: end(p.a), b: end(p.b) })) });
       lanes = new Map([...plan].map(([id, r]) => [id, [[r.a.x, -.1, r.a.z], ...(r.joints.length ? r.joints : [r.a, r.b].map(s => ({ ...s, y: LOW }))).map(j => [j.x, j.y, j.z]), [r.b.x, -.1, r.b.z]]]));
     }
 
@@ -181,16 +174,34 @@
           const c = bent((lanes.get(p.id) || [[ax, -.1, az], [ax, LOW, az], [bx, LOW, bz], [bx, -.1, bz]]).map(q => v3(...q)));
           g.add(tube(c, .2, std(CF.WIRE[p.color], .45), Math.round(c.getLength() * 4) + 32)); path = c;
         } else if (p.type === 'battery') {
-          const col = std('#25282b', .45), X = 18.7, Z = .4, B = X + CAP_GAP; // lies beside the board with its snap cap towards it
-          g.add(mesh(new RoundedBox(13, 6.6, 10, 3, .5), col, B + 9.5, BAT_Y, Z), mesh(new RoundedBox(4.4, 6.62, 10.02, 3, .5), M.copper, B + 2.2, BAT_Y, Z));
-          snapCap(g, X, Z);
-          const lab = new T.Mesh(new T.PlaneGeometry(8.6, 8.6), std('#fff', .5, 0, { transparent: true })); lab.rotation.x = -Math.PI / 2; lab.position.set(B + 9.6, BAT_Y + 3.32, Z); g.add(lab);
-          let shown;
-          update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map?.dispose(); lab.material.map = labelTexture(T, 430, 430, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 170px "Familjen Grotesk",sans-serif'; c.fillText(+p.volts.toFixed(1) + ' V', 245, 275); c.font = '600 110px sans-serif'; c.fillText('+', 45, 110); c.fillText('−', 45, 400); }); lab.material.needsUpdate = true; };
-          // a thin red and a thin black wire leave the middle of the cap's long side, one to each rail of the board
+          // + is on the side of its lead: when that one goes further to the front than the black one, the battery is turned over, so the two never cross
+          const back = az <= bz, plusY = back ? 205 : 695;
+          const X = 18.7, Z = .4, B = X + CAP_GAP, mid = B + 8;          // lies beside the board with its snap cap towards it
+          // black, with a yellow end where its terminals are: the colour changes along its length, at TIP from that end
+          const TIP = 3.5, INK = '#17191b', GOLD = '#ffc928', shell = new RoundedBox(16, 6.6, 10, 3, .5), at = shell.attributes.position, uv = shell.attributes.uv;
+          for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 16 + .5, .5);
+          const two = (c, w, h, end) => { c.fillStyle = INK; c.fillRect(0, 0, w, h); c.fillStyle = GOLD; c.fillRect(end < 0 ? 0 : w - TIP * 100 + 50, 0, TIP * 100 - 50, h); };
+          const skin = labelTexture(T, 1600, 8, c => { c.fillStyle = INK; c.fillRect(0, 0, 1600, 8); c.fillStyle = GOLD; c.fillRect(0, 0, TIP * 100, 8); });
+          g.add(mesh(shell, std('#fff', .5, 0, { map: skin }), mid, BAT_Y, Z), mesh(new T.BoxGeometry(.12, 5.5, 8.9), std('#212224', .5), B - .01, BAT_Y, Z));      // and a black plate under its terminals
+          snapCap(g, X, Z, !back);
+          // the print is the editor's (blender/part_art.py): its top 900 px lie on the battery, the two strips of 560 px under them go on its long sides
+          const print = (w, h, draw) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), std('#fff', .5, 0, { map: labelTexture(T, w * 100, h * 100, draw) })); m.receiveShadow = true; g.add(m); return m; };
+          const side = end => c => { two(c, 1500, 560, end); if (batteryArt) c.drawImage(batteryArt, 0, end < 0 ? 1460 : 900, 1500, 560, 0, 0, 1500, 560); };
+          const top = c => {
+            two(c, 1500, 900, -1); if (batteryArt) c.drawImage(batteryArt, 0, 0, 1190, 900, 310, 0, 1190, 900);
+            c.fillStyle = INK; c.fillRect(65, plusY - 18, 120, 36); c.fillRect(107, plusY - 60, 36, 120); c.fillRect(65, 882 - plusY, 120, 36);                 // + and −, beside their terminals
+            c.fillStyle = GOLD; c.beginPath(); [[.62, 0], [0, .56], [.34, .56], [.18, 1], [.84, .38], [.48, .38], [.86, 0]].forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](680 + x * 148, 510 + y * 185)); c.fill();
+            c.font = 'italic 900 215px "Segoe UI Black","Arial Black","Familjen Grotesk",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(+p.volts.toFixed(1) + 'V', 840, 612);
+          };
+          print(15, 5.6, side(-1)).position.set(mid, BAT_Y, Z + 5.006);
+          const far = print(15, 5.6, side(1)); far.position.set(mid, BAT_Y, Z - 5.006); far.rotation.y = Math.PI;
+          const lab = print(15, 9, top); lab.rotation.x = -Math.PI / 2; lab.position.set(mid, BAT_Y + 3.306, Z);
+          let shown = p.volts;
+          update = () => { if (shown === p.volts) return; shown = p.volts; lab.material.map.dispose(); lab.material.map = labelTexture(T, 1500, 900, top); lab.material.needsUpdate = true; };
+          // a thin red and a thin black wire leave the cap, each next to its own terminal, one to each rail of the board
           const lead = (off, up, hx, hz, colr) => { const o = v3(X - .5, BAT_Y + CAP_R - .5, Z + off), c = new T.CubicBezierCurve3(o, v3(o.x, up, o.z - 1.5), v3(hx + .3, up, hz), v3(hx, -.1, hz)); const t = tube(c, .23, std(CF.WIRE[colr], .45), 56); t.userData.lead = { curve: c, color: CF.WIRE[colr] }; g.add(t); return c; };
-          // the one that goes to the back of the board starts at the back too and arches over the other, so they never cross
-          const back = az <= bz, plus = lead(back ? -.42 : .42, back ? 10 : 7.6, ax, az, 'red'), minus = lead(back ? .42 : -.42, back ? 7.6 : 10, bx, bz, 'black');
+          // the one that goes to the back of the board starts at the back too and arches over the other
+          const plus = lead(back ? -1.1 : 1.1, back ? 10 : 7.6, ax, az, 'red'), minus = lead(back ? 1.1 : -1.1, back ? 7.6 : 10, bx, bz, 'black');
           // out of the + terminal to the board, then from the board back into the - terminal
           path = { runs: 2, getLength: () => plus.getLength() + minus.getLength(), getPointAt(t, v) { return t < .5 ? plus.getPointAt(t * 2, v) : minus.getPointAt(2 - t * 2, v); } };
         } else if (p.type === 'resistor') {
@@ -364,7 +375,7 @@
     function mark(nets = [], pins = []) {
       marks.clear();
       const add = (x, z, w, h, m) => { const q = new T.Mesh(markGeo, m); q.rotation.x = -Math.PI / 2; q.position.set(x, .04, z); q.scale.set(w, h, 1); q.raycast = () => { }; marks.add(q); };
-      nets.forEach(n => /^[+-]/.test(n) ? add(0, ROWZ[n], 29.6, .8, markMat.strip) : add(+n.slice(1) - 15.5, n[0] === 'T' ? -3.5 : 3.5, .8, 4.9, markMat.strip));
+      nets.forEach(n => /^[+-]/.test(n) ? add(0, ROWZ[n], 29.6, .8, markMat.strip) : add(+n.slice(1) - 15.5, n[0] === 'T' ? 3.5 : -3.5, .8, 4.9, markMat.strip));
       pins.forEach(h => add(...pos(h), .72, .72, markMat.pin)); dirty = true;
     }
     let selected = null, box = null;
@@ -538,6 +549,13 @@
       cam.updateMatrixWorld(); const d = v3(-16 - PIVOT, -THICK / 2, 10).applyAxisAngle(v3(0, 1, 0), atRest ? 0 : plate.rotation.y), p = d.clone().add(v3(PIVOT, 0, 0)), az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
       return { ...pixels(p), az: Math.atan2(d.x * Math.sin(az) + d.z * Math.cos(az), -(d.x * Math.cos(az) - d.z * Math.sin(az))) };
     }
+    /** how far down the page the table is, in pixels inside the canvas: along the front of the circuit, as seen from here. Left and right of the circuit it goes on as it is at its ends */
+    function tableAt(x) {
+      cam.updateMatrixWorld(); const at = [[-17, 11], [17, 11], [-17, -11], [17, -11], [17.5, 6.5], [37.5, 6.5], [37.5, -5.5]].map(([a, b]) => pixels(v3(a, TABLE, b))).sort((a, b) => a.x - b.x), front = [];
+      for (const p of at) { while (front.length > 1) { const [a, b] = front.slice(-2); if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0) break; front.pop(); } front.push(p); }
+      if (x <= front[0].x) return front[0].y; const i = front.findIndex(p => p.x >= x); if (i < 0) return front.at(-1).y;
+      const a = front[i - 1], b = front[i]; return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+    }
     function robotShow(createRobot, { nameOf, pace, longest, onBuilt }) {
       const LIFT = -TABLE, holder = new T.Group(), bat = parts.find(p => p.type === 'battery'), glow = [], list = new Map([['board', { type: 'breadboard', model: board }]]), wires = new Map(), leads = new Map();
       holder.position.y = -LIFT; scene.position.y = LIFT; scene.add(holder);
@@ -556,6 +574,8 @@
       let flick = null;
       if (sw) { const lev = built.get(sw.id).g.getObjectByName('lever'), at = x => lev.parent.localToWorld(v3(x, lev.position.y + .3, 0)), k = lev.userData.way / 2; flick = { from: at(-k), to: at(k) }; }
       const robot = createRobot({ scene: holder, sun, parts: list, wires, isBoard: t => t === 'breadboard', leadOf: w => { const id = [...leads.keys()].find(k => wires.get(k) === w); return id === undefined ? null : { p: list.get(leads.get(id)), end: 0 }; }, nameOf, pace, longest, flick });
+      const night = () => { robot.night(document.documentElement.classList.contains('dark')); dirty = true; wake(); };
+      night(); new MutationObserver(night).observe(document.documentElement, { attributeFilter: ['class'] });
       let shots = [], w = 0, h = 0, done = false, lit = false, clock = 0, act = null, next = null, wait = 0, swing = null;
       /** it arrives looking another way than it stood here: first it turns, and only then it goes on. az: as seen by the reader, 0 is towards them */
       const face = az => {
@@ -631,7 +651,7 @@
     const ro = new ResizeObserver(() => { resize(); }), io = new IntersectionObserver(es => { const was = seen; seen = es[es.length - 1].isIntersecting; if (seen && !was) show?.greet?.(); dirty = true; wake(); });
 
     const api = {
-      sim, setParts, setView, mark, select, stand, dropIn, endIntro, robotShow, spin, whirl, corner,
+      sim, setParts, setView, mark, select, stand, dropIn, endIntro, robotShow, spin, whirl, corner, tableAt,
       refresh() { sim.load(parts); findSteady(); built.forEach(b => b.update?.()); dirty = true; tick = 0; },
       /** where the lever of a switch is, or a place on the rim of a knob that goes round with it, in pixels inside the canvas. The place is at the front when the knob stands at `front` */
       handle(id, front = 0) {

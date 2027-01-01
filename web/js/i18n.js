@@ -140,7 +140,7 @@ function translateText(node) {
 }
 
 function translateAttrs(el) {
-  if (el.closest(SKIP)) return;
+  if ((el.localName === 'textarea' && !el.matches('.notranslate,[translate="no"]') ? el.parentElement ?? el : el).closest(SKIP)) return;   // what somebody types stays, but the hint in the box is ours
   for (const attr of ATTRS) {
     const value = el.getAttribute(attr);
     if (!value || !value.trim()) continue;
@@ -182,7 +182,7 @@ function translateSkeleton(el) {
 function translateTree(node) {
   if (node.nodeType === 3) { translateText(node); return; }
   if (node.nodeType !== 1) return;
-  if (node.matches?.(SKIP)) return;
+  if (node.matches?.(SKIP)) { if (node.localName === 'textarea') translateAttrs(node); return; }
   translateAttrs(node);
   translateSkeleton(node);
   for (const child of node.childNodes) translateTree(child);

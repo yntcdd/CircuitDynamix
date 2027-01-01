@@ -150,7 +150,7 @@ def board(key, b):
 
 
 def breadboard(name, cols, half_w, half_d, rails, numbers, S=56):
-    """row letters, column numbers and the red and blue lines, printed on ivory plastic"""
+    """row letters, column numbers and the red and blue lines, printed on ivory plastic, to be read with column 1 at the top"""
     W, H = int(half_w * 2 * S), int(half_d * 2 * S)
     X, Y = (lambda x: (x + half_w) * S), (lambda y: (half_d - y) * S)
     im = Image.new("RGB", (W, H), (240, 238, 230))
@@ -158,18 +158,21 @@ def breadboard(name, cols, half_w, half_d, rails, numbers, S=56):
     grey = (92, 94, 98)
     for k, y in zip("abcdefghij", (-5.5, -4.5, -3.5, -2.5, -1.5, 1.5, 2.5, 3.5, 4.5, 5.5)):
         for sx in (-1, 1):
-            words(im, k, X(sx * (half_w - 0.72)), Y(y), 0.62 * S, grey, 90 if False else 0, "arial.ttf")
+            words(im, k, X(sx * (half_w - 0.72)), Y(y), 0.66 * S, grey, 90, "arial.ttf")
     for n, x in numbers:
         for sy in (-1, 1):
-            words(im, str(n), X(x), Y(sy * 6.28), 0.56 * S, grey, 0, "arial.ttf")
+            words(im, str(n), X(x), Y(sy * 6.2), 0.56 * S, grey, 90, "arial.ttf")
     if rails:
         red, blue = (206, 44, 40), (38, 78, 190)
-        for sy in (-1, 1):
-            for off, c in ((6.86, red), (9.14, blue)):
-                d.line([(X(-half_w + 1), Y(sy * off)), (X(half_w - 1), Y(sy * off))], fill=c, width=int(S * 0.12))
-        for y, c, t in ((-7.5, red, "+"), (-8.5, blue, "\u2212"), (7.5, red, "+"), (8.5, blue, "\u2212")):
+        # from the front to the back: +, -, a to e, f to j, +, - . Each line runs on the outside of its pair of rails
+        for y, line, c, t in ((-8.5, -9.07, red, "+"), (-7.5, -6.95, blue, "\u2212"), (7.5, 6.95, red, "+"), (8.5, 9.07, blue, "\u2212")):
+            d.line([(X(-half_w + 1.25), Y(line)), (X(half_w - 1.25), Y(line))], fill=c, width=int(S * 0.12))
+            y += (line - y) * 0.4
             for sx in (-1, 1):
-                words(im, t, X(sx * (half_w - 0.72)), Y(y), 0.95 * S, c)
+                x, y_, l, w = X(sx * (half_w - 0.72)), Y(y), 0.4 * S, 0.1 * S      # thick bars, to be read from far away
+                d.rectangle([x - w, y_ - l, x + w, y_ + l], fill=c)
+                if t == "+":      # the print is turned a quarter round
+                    d.rectangle([x - w, y_ - l, x + w, y_ + l], fill=c)
     im.save(f"{OUT}/{name}.png")
 
 
@@ -221,9 +224,9 @@ def labels():
 
     # one AA cell, wrapped round (left edge at the back)
     W, H = 1024, 512
-    im = Image.new("RGB", (W, H), (28, 29, 33))
+    im = Image.new("RGB", (W, H), (31, 90, 158))
     d = ImageDraw.Draw(im)
-    d.rectangle([W * 0.68, 0, W, H], fill=(198, 122, 52))
+    d.rectangle([W * 0.68, 0, W, H], fill=(201, 206, 212))
     d.rectangle([W * 0.665, 0, W * 0.68, H], fill=(238, 238, 232))
     for k in (0.25, 0.75):
         words(im, "AA", W * 0.42, H * k, 150, (244, 244, 240))
@@ -271,16 +274,66 @@ def labels():
     im.save(f"{OUT}/keypad.png")
 
 
+def battery_art():
+    """the 9 V battery, black with a yellow end where its terminals are. One under the other: its top (900 px) and its two long
+    sides (560 px each; on the second the terminals are on the left). The home page draws the same picture, without the voltage
+    and the signs, which it writes itself"""
+    k, W, TOP, SIDE, END = 2, 1500, 900, 560, 1200     # drawn twice as big, then made smaller; the yellow starts at END
+    YELLOW, INK, WHITE = (255, 201, 40), (23, 25, 27), (244, 244, 240)
+    HEAVY = "seguibli.ttf"
+
+    def face(h, left=False):
+        im = Image.new("RGB", (W * k, h * k), INK)
+        ImageDraw.Draw(im).rectangle([0, 0, (W - END) * k, h * k] if left else [END * k, 0, W * k, h * k], fill=YELLOW)
+        return im
+
+    def name(im, cx, cy, width):
+        size = 40
+        while font(size * k, HEAVY).getlength("CircuitForge3D") < width * k:
+            size += 1
+        f = font(size * k, HEAVY)
+        d, x = ImageDraw.Draw(im), cx * k - f.getlength("CircuitForge3D") / 2
+        for text, colour in (("CircuitForge", WHITE), ("3D", YELLOW)):
+            d.text((x, cy * k), text, font=f, fill=colour, anchor="lm")
+            x += f.getlength(text)
+
+    def bolt(im, x, y, h, colour):
+        pts = [(0.62, 0), (0.0, 0.56), (0.34, 0.56), (0.18, 1.0), (0.84, 0.38), (0.48, 0.38), (0.86, 0)]
+        ImageDraw.Draw(im).polygon([((x + px * h * 0.8) * k, (y + py * h) * k) for px, py in pts], fill=colour)
+
+    for file, whole in ((f"{OUT}/battery_label.png", True), (os.path.join(HERE, "..", "web/landing/images/battery-label.webp"), False)):
+        top = face(TOP)
+        name(top, 600, 350, 1040)
+        d = ImageDraw.Draw(top)
+        if whole:
+            bolt(top, 400, 510, 185, YELLOW)
+            d.text((555 * k, 602 * k), "9V", font=font(215 * k, HEAVY), fill=YELLOW, anchor="lm")
+            for y, plus in ((205, True), (695, False)):   # beside the two terminals
+                d.rounded_rectangle([1315 * k, (y - 18) * k, 1435 * k, (y + 18) * k], 5 * k, fill=INK)
+                if plus:
+                    d.rounded_rectangle([1357 * k, (y - 60) * k, 1393 * k, (y + 60) * k], 5 * k, fill=INK)
+        im = Image.new("RGB", (W * k, (TOP + 2 * SIDE) * k))
+        im.paste(top, (0, 0))
+        for i, left in enumerate((False, True)):
+            side = face(SIDE, left)
+            name(side, 900 if left else 600, 272, 1040)
+            im.paste(side, (0, (TOP + i * SIDE) * k))
+        im = im.resize((W, TOP + 2 * SIDE), Image.LANCZOS)
+        im.save(file, **({"quality": 88} if file.endswith("webp") else {}))
+
+
 if __name__ == "__main__":
     want = sys.argv[1:]
     for key, b in BOARDS.items():
         if not want or key in want:
             board(key, b)
+    if not want or "battery" in want:
+        battery_art()
     if not want or "other" in want:
         col = lambda c: -29.5 + c
         nums = [(n, col(n - 1)) for n in [1] + list(range(5, 61, 5))]
         breadboard("bb_full", range(60), 31, 10.5, True, nums)
-        breadboard("bb_half", range(30), 16, 10.6, True, [(n, -14.5 + n - 1) for n in [1] + list(range(5, 31, 5))], 64)
+        breadboard("bb_half", range(30), 16, 10.6, True, [(n, -14.5 + n - 1) for n in range(1, 31)], 64)
         breadboard("bb_mini", range(17), 10, 6.5, False, [], 64)
         grain()
         labels()

@@ -10,6 +10,7 @@ const { clamp, lerp } = THREE.MathUtils, EL = 0.42;                     // how f
  * sections: the sections it passes, in order, the last one being where it works; spot(): { x, y, h } its place there, in pixels from the
  * top left of the page's <main>, once that is known; onArrive(az), onLeave(): it hands over to the robot of that section and back, with the way it looks; busy(): that robot is at work;
  * turner: { grip(atRest): { x, y, az } the corner of the first circuit that it pushes (now, or when the circuit does not turn), or null, turn(angle): turns that circuit, whirl(): lets it spin on by itself,
+ *   table(x): how far down the page the table is there, in front of the circuit: it lands on that when it is dropped,
  *   settle(): parts that are still falling are in place at once, start: once its parts are in place: { waiting: it has not been switched on yet, lever(): where its switch is, on(): switches it on } }
  * title: the heading it sits on until the reader scrolls, or until the circuit has been ready for 2 seconds
  */
@@ -22,6 +23,8 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200), sun = new THREE.DirectionalLight('#fff', 2.5), figure = createFigure();
   sun.position.set(-10, 30, 22); cam.position.set(0, 60 * Math.sin(EL), 60 * Math.cos(EL)); cam.lookAt(0, 0, 0);
   const shade = new THREE.Mesh(new THREE.CircleGeometry(3.1, 40), new THREE.MeshBasicMaterial({ color: '#17191b', transparent: true, opacity: 0.2 })); shade.rotation.x = -Math.PI / 2; shade.scale.y = 0.8;
+  const night = () => { const on = document.documentElement.classList.contains('dark'); figure.night(on); shade.material.color.set(on ? '#000' : '#17191b'); shade.material.opacity = on ? 0.45 : 0.2; };
+  night(); new MutationObserver(night).observe(document.documentElement, { attributeFilter: ['class'] });
   scene.add(sun, new THREE.HemisphereLight('#fff', '#d9d5c8', 0.6), shade);
   const MID = TALL * 0.46, roll = new THREE.Group(), side = new THREE.Vector3(); roll.position.y = MID; scene.add(roll); const inner = new THREE.Group(); inner.position.y = -MID; roll.add(inner); inner.add(figure.duck);      // it turns over around its middle
 
@@ -189,7 +192,7 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
   function letGo() {
     hit.classList.remove('held'); const on = press; press = null; if (toss?.mode !== 'held') return on;
     const v = Math.hypot(toss.vx, toss.vy), most = Math.min(1, 1700 / (v || 1));
-    Object.assign(toss, { mode: 'fall', t: 0, vx: toss.vx * most, vy: toss.vy * most, ledge: me.y - WAIST * me.h + below(toss.angle) * me.h < way[0].y });
+    Object.assign(toss, { mode: 'fall', t: 0, vx: toss.vx * most, vy: toss.vy * most, feet: me.y - WAIST * me.h + below(toss.angle) * me.h });
   }
   hit.addEventListener('pointerdown', e => { if (e.button || press) return; e.preventDefault(); hit.setPointerCapture(e.pointerId); press = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now() }; });
   hit.addEventListener('pointermove', e => { if (press?.id !== e.pointerId) return; press.x = e.clientX; press.y = e.clientY; if (toss?.mode !== 'held' && Math.hypot(press.x - press.x0, press.y - press.y0) > 4) grab(); });
@@ -212,7 +215,8 @@ export function createWalker({ main, sections, stage, spot, onArrive, onLeave, b
       T.spin += (r.x * fy + r.y * T.ax) / (r.x * r.x + r.y * r.y + 0.09 * h * h) * dt; T.spin = clamp(T.spin * Math.exp(-dt * 2.2), -13, 13); T.angle += T.spin * dt;
       const q = turnBy(-T.hold.x * h, -T.hold.y * h, T.angle); cx = x + q.x; cy = y + q.y;
     } else {
-      const ground = T.ledge && way[0].y + m.top < innerHeight ? way[0].y : Math.min(m.height, innerHeight - m.top) - 12, edge = 0.3 * h;
+      // in the first section it lands on the table: in front of the circuit, or straight below the hand where that is nearer to the reader. Anywhere else, at the bottom of the window
+      const last = Math.min(m.height, innerHeight - m.top) - 12, edge = 0.3 * h, ground = T.feet < way[0].y ? Math.min(way[0].y, last, Math.max(T.feet, turner?.table ? turner.table(cx) + h * 0.05 : way[0].y)) : last;
       if (T.mode === 'fall') {
         T.vy = Math.min(1500, T.vy + WEIGHT * dt); cx += T.vx * dt; cy += T.vy * dt; T.angle += T.spin * dt;
         if (cy + below(T.angle) * h >= ground) {

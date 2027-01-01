@@ -2,6 +2,7 @@
 // download as a video or a picture. It borrows the editor's scene and hands it back untouched.
 import * as THREE from 'three';
 import { createRobot } from './robot.js';
+import { KINDS } from './robot-figure.js';
 import { createBackdrop, COLORS, PLACES, isLook } from './backdrops.js';
 
 const HIGH = 30;                      // how far above its place a piece starts
@@ -51,13 +52,13 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   pickLevel.onchange = () => { level = pickLevel.value; if (level === 'high') toast('High graphics can make a video stutter on slower computers. If it does, choose Medium or Low.', 'warn', 8000); try { localStorage.setItem(KEEP_LEVEL, level); } catch { /* private window */ } };
   // ---- what stands behind the circuit: a colour or a place
   const KEEP_LOOK = 'circuitforge.videoBackground', backdrop = createBackdrop({ scene, sun, camera, pmrem }), looks = $('animate-looks'), lookButton = $('animate-back'), ownColor = $('animate-color');
-  const FARTHEST = controls.maxDistance, SWAY = 0.5;      // in a place the camera swings to both sides, so that the best part of the photo stays in the picture
+  const FARTHEST = controls.maxDistance, SWAY = 0.5;      // in a place the camera swings to both sides, so that the best part of it stays in the picture
   try { const kept = localStorage.getItem(KEEP_LOOK); if (isLook(kept)) backdrop.look = kept; } catch { /* private window */ }
   const swatch = (look, name) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.look = look; b.title = name; b.setAttribute('aria-label', name); return b; };
   $('animate-colors').prepend(...Object.entries(COLORS).map(([c, name]) => { const b = swatch(c, name); b.style.background = c; return b; }));
   $('animate-places').append(...Object.entries(PLACES).map(([id, name]) => {
     const b = swatch(id, name), pic = document.createElement('img'), text = document.createElement('span');
-    pic.src = `assets/backdrops/${id}.webp?v=2`; pic.alt = ''; pic.width = 132; pic.height = 74; pic.loading = 'lazy'; text.textContent = name; b.removeAttribute('title'); b.append(pic, text); return b;
+    pic.src = `assets/backdrops/${id}.webp?v=3`; pic.alt = ''; pic.width = 132; pic.height = 74; pic.loading = 'lazy'; text.textContent = name; b.removeAttribute('title'); b.append(pic, text); return b;
   }));
   const markLook = () => {
     looks.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === backdrop.look));
@@ -76,10 +77,11 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   }
   /** in a place the camera stays near enough for the table to fill the picture */
   function lookFrom() { if (!on || !backdrop.place) controls.maxDistance = FARTHEST; }
-  /** waits for the photo of a place; says so if it cannot be had */
+  /** waits for a place; says so if it cannot be had */
   async function isThere() {
     const look = backdrop.look, ok = await backdrop.ready;
     if (!ok && on && look === backdrop.look) toast('This place could not be loaded. Check your connection, or choose a color.', 'warn', 8000);
+    if (ok && on && backdrop.place && !robot) turnSun?.();
     return ok && on;
   }
   let waiting = false;
@@ -195,12 +197,12 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
 
   /** in a place the camera is lower and looks over the circuit, so that the place is in the picture too */
   function frameInPlace(box, corners, half) {
-    const mid = box.getCenter(new THREE.Vector3()), target = new THREE.Vector3(), v = new THREE.Vector3(), rise = camera.aspect < 1 ? 0.28 : 0.2, out = Math.sqrt(1 - rise * rise);
+    const mid = box.getCenter(new THREE.Vector3()), target = new THREE.Vector3(), v = new THREE.Vector3(), rise = camera.aspect < 1 ? 0.2 : 0.12, out = Math.sqrt(1 - rise * rise);
     const ways = [-3, -2, -1, 0, 1, 2, 3].map(k => {
       const a = MIDDLE + k * SWAY / 3, back = new THREE.Vector3(Math.sin(a) * out, rise, Math.cos(a) * out), right = new THREE.Vector3().crossVectors(camera.up, back).normalize();
       return { back, right, up: new THREE.Vector3().crossVectors(back, right) };
     });
-    const aim = d => target.set(mid.x, box.min.y + d * 0.135, mid.z);
+    const aim = d => target.set(mid.x, box.min.y + d * 0.19, mid.z);
     const fits = d => { aim(d); return ways.every(({ back, right, up }) => corners.every(p => { v.copy(p).sub(target); const far = d - v.dot(back), y = v.dot(up) / far / half; return far > 1 && Math.abs(v.dot(right)) / far < half * camera.aspect * 0.9 && y > -0.88 && y < 0.45; })); };
     let lo = 10, hi = FARTHEST;
     for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; if (fits(d)) hi = d; else lo = d; }
@@ -212,20 +214,56 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     // the shadows reach as far as the circuit
     const wide = Math.max(70, box.getSize(v).length() / 2 + 20), S = sun.shadow.camera;
     Object.assign(S, { left: -wide, right: wide, top: wide, bottom: -wide, far: 200 + wide * 2 }); S.updateProjectionMatrix();
-    sun.position.copy(backdrop.sunAt).multiplyScalar(Math.max(1, wide / 62)).add(mid); sun.target.position.copy(mid); sun.target.updateMatrixWorld();
+    turnSun = () => { sun.position.copy(backdrop.sunAt).multiplyScalar(Math.max(1, wide / 62)).add(mid); sun.target.position.copy(mid); sun.target.updateMatrixWorld(); };
+    turnSun();
   }
   const MIDDLE = -0.12;
+  let turnSun = null;
   let swing = 0;
   // the light as the editor has it; a place changes it, and so does the robot, which puts it back by itself
   const lit = { pos: sun.position.clone(), aim: sun.target.position.clone(), cam: ['left', 'right', 'top', 'bottom', 'far'].map(k => [k, sun.shadow.camera[k]]) };
   function lightBack() { sun.position.copy(lit.pos); sun.target.position.copy(lit.aim); sun.target.updateMatrixWorld(); for (const [k, x] of lit.cam) sun.shadow.camera[k] = x; sun.shadow.camera.updateProjectionMatrix(); }
+
+  // ---- which robot builds: the one on legs or the one that flies. A click on it, or the button, changes it, also while it works
+  const KEEP_KIND = 'circuitforge.robot', kindButton = $('animate-kind'), HINT = $('animate-hint').textContent;
+  let kind = 'robot', down = null;
+  try { if (KINDS[localStorage.getItem(KEEP_KIND)]) kind = localStorage.getItem(KEEP_KIND); } catch { /* private window */ }
+  const otherKind = () => Object.keys(KINDS).find(k => k !== kind);
+  function showKind() {
+    kindButton.hidden = !robot;
+    kindButton.textContent = kind === 'robot' ? 'Switch to the drone' : 'Switch to the robot';
+    $('animate-hint').textContent = robot ? 'Click the robot to change it. Right-drag to turn, drag to move, scroll to zoom' : HINT;
+  }
+  function swapKind() {
+    if (!robot) return;
+    kind = otherKind(); robot.become(kind); pose(); showKind();
+    try { localStorage.setItem(KEEP_KIND, kind); } catch { /* private window */ }
+  }
+  kindButton.onclick = swapKind;
+  const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
+  /** is the robot under the pointer? A finger needs more room than its thin arms and legs give, so its whole box counts */
+  const box = new THREE.Box3(), hitAt = new THREE.Vector3();
+  function overRobot(e) {
+    if (!robot || rec) return false;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(spot.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+    return !!ray.ray.intersectBox(box.setFromObject(robot.duck), hitAt);
+  }
+  canvas.addEventListener('pointerdown', e => { down = on && e.button === 0 && e.isPrimary && overRobot(e) ? { x: e.clientX, y: e.clientY, touched } : null; }, true);
+  canvas.addEventListener('pointerup', e => {
+    const d = down; down = null;
+    if (!d || !on || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+    touched = d.touched;                                       // a click is not a hand on the camera: it goes on by itself
+    swapKind();
+  });
 
   function open(withRobot = false) {
     if (on) return;
     if (!parts.size) { toast('Put some parts on the bench first, then press Animate.'); return; }
     button = $(withRobot ? 'btn-robot' : 'btn-animate');
     before();
-    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, powerWire, leadOf, nameOf }); sway = 0; }
+    if (withRobot) { robot = createRobot({ scene, sun, parts, wires, isBoard, powerWire, leadOf, nameOf, kind }); sway = 0; }
+    showKind();
     saved = { pos: camera.position.clone(), target: controls.target.clone() };
     on = true; touched = false;
     document.body.classList.add('animating');
@@ -239,7 +277,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     if (!on) return;
     stopVideo(false);
     settle();
-    robot?.remove(); robot = null;
+    robot?.remove(); robot = null; showKind();
     on = false; list = [];
     backdrop.clear(); lightBack(); lookFrom();
     document.body.classList.remove('animating');
@@ -294,7 +332,6 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
   }
 
   $('btn-animate').onclick = () => open();
-  $('btn-robot').onclick = () => open(true);
   $('animate-done').onclick = close;
   $('animate-replay').onclick = () => { stopVideo(false); replay(); };
   $('animate-video').onclick = () => (rec ? startVideo() : whenThere(startVideo));
@@ -315,7 +352,7 @@ export function createAnimate({ parts, wires, camera, controls, canvas, render, 
     /** the colour behind the circuit, or null in a place, which has a floor and a light of its own */
     get color() { return backdrop.place ? null : backdrop.color; },
     get light() { return backdrop.light; },
-    open, close, size,
+    open, close, size, overRobot,
     touch() { touched = true; },
     /** before the picture is drawn */
     tick(dt) {

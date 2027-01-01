@@ -5,29 +5,29 @@
   const L = (a, b, color, id) => ({ type: 'led', a, b, color, id });
   const BAT = (volts = 9) => ({ type: 'battery', a: '+t29', b: '-t29', volts, id: 'bat' });
 
-  const first = [BAT(), W('+t9', 'a9', 'red'), R('b9', 'b15', 330, 'r1'), L('c15', 'c17', 'red', 'led1'), W('a17', '-t17')];
+  const first = [BAT(), W('+t9', 'j9', 'red'), R('i9', 'i15', 330, 'r1'), L('h15', 'h17', 'red', 'led1'), W('j17', '-t17')];
   const wigwag = [
     BAT(), W('+t2', '+b2', 'red'), W('-t3', '-b3'),
-    { type: 'timer', at: 'f13', id: 'u1' },
-    W('+t13', 'a13', 'red'), W('j13', '-b13'), W('j16', '+b16', 'red'),
-    R('+t14', 'a14', 1000, 'r1'), R('b14', 'b20', 68000, 'rt'), W('d20', 'd15', 'orange'), W('c15', 'h14', 'blue'),
-    { type: 'capacitor', a: 'i14', b: 'i12', uF: 10, id: 'c1' }, W('j12', '-b11'),
-    R('g15', 'g21', 470, 'r3'), L('f21', 'f23', 'red', 'led1'), W('j23', '-b23'),
-    W('j15', 'j25', 'green'), L('h27', 'h25', 'blue', 'led2'), R('+b27', 'j27', 470, 'r4')
+    { type: 'timer', at: 'e13', id: 'u1' },
+    W('+t13', 'j13', 'red'), W('a13', '-b13'), W('a16', '+b16', 'red'),
+    R('+t14', 'i14', 1000, 'r1'), R('j14', 'j20', 68000, 'rt'), W('g20', 'g15', 'orange'), W('h15', 'c14', 'blue'),
+    { type: 'capacitor', a: 'b14', b: 'b12', uF: 10, id: 'c1' }, W('a12', '-b11'),
+    R('d15', 'd21', 470, 'r3'), L('e21', 'e23', 'red', 'led1'), W('a23', '-b23'),
+    W('a15', 'a25', 'green'), L('d27', 'd25', 'blue', 'led2'), R('+b27', 'b27', 470, 'r4')
   ];
   const parallel = [BAT(), W('-t2', '-b2'),
-    W('+t3', 'a3', 'red'), R('b3', 'b7', 470, 'r1'), L('c7', 'c9', 'green', 'led1'), L('d9', 'd11', 'green', 'led2'), W('a11', '-t11'),
-    W('+t15', 'a15', 'red'), R('b15', 'b19', 470, 'r2'), L('c19', 'c21', 'yellow', 'led3'), W('a21', '-t21'),
-    W('e15', 'f15', 'orange'), R('g15', 'g19', 470, 'r3'), L('h19', 'h21', 'yellow', 'led4'), W('j21', '-b21')];
-  const dimmer = [BAT(), W('-t9', 'a9'), { type: 'pot', at: 'c9', ohms: 1000, pos: .75, id: 'pot' }, W('a11', '+t11', 'red'),
-    R('b10', 'b16', 330, 'r1'), L('c16', 'c18', 'yellow', 'led1'), W('a18', '-t17')];
+    W('+t3', 'j3', 'red'), R('i3', 'i7', 470, 'r1'), L('h7', 'h9', 'green', 'led1'), L('g9', 'g11', 'green', 'led2'), W('j11', '-t11'),
+    W('+t15', 'j15', 'red'), R('i15', 'i19', 470, 'r2'), L('h19', 'h21', 'yellow', 'led3'), W('j21', '-t21'),
+    W('f15', 'e15', 'orange'), R('d15', 'd19', 470, 'r3'), L('c19', 'c21', 'yellow', 'led4'), W('a21', '-b21')];
+  const dimmer = [BAT(), W('-t9', 'j9'), { type: 'pot', at: 'h9', ohms: 1000, pos: .75, id: 'pot' }, W('j11', '+t11', 'red'),
+    R('i10', 'i16', 330, 'r1'), L('h16', 'h18', 'yellow', 'led1'), W('j18', '-t17')];
   // the same with a slide switch between the battery and the rail; the robot flicks it when everything is in place
-  const switched = [{ ...BAT(), a: 'a29' }, { type: 'switch', a: 'c26', b: 'c29', on: false, id: 'sw' }, W('+t26', 'a26', 'red'), ...parallel.slice(1)];
+  const switched = [{ ...BAT(), a: 'j29' }, { type: 'switch', a: 'h26', b: 'h29', on: false, id: 'sw' }, W('+t26', 'j26', 'red'), ...parallel.slice(1)];
   // the first circuit of the page: the same two flashing LEDs, with a slide switch behind the battery and a knob in the place of the timing resistor
   const hero = [
-    { ...BAT(), a: 'a29' }, { type: 'switch', a: 'c26', b: 'c29', on: true, id: 'sw' }, W('+t26', 'a26', 'red'),
-    ...wigwag.slice(1).filter(p => p.id !== 'rt' && p.a !== 'd20'),
-    { type: 'pot', at: 'a19', ohms: 250000, pos: .272, id: 'pot' }, W('b14', 'e19', 'orange'), W('d15', 'e20', 'white')      // a hole further from the chip, so its two wires fit flat between them
+    { ...BAT(), a: 'j29' }, { type: 'switch', a: 'h26', b: 'h29', on: true, id: 'sw' }, W('+t26', 'j26', 'red'),
+    ...wigwag.slice(1).filter(p => p.id !== 'rt' && p.a !== 'g20'),
+    { type: 'pot', at: 'j19', ohms: 250000, pos: .272, id: 'pot' }, W('j14', 'f19', 'orange'), W('g15', 'f20', 'white')      // a hole further from the chip, so its two wires fit flat between them
   ];
   const circuits = [{ id: 'hero', parts: hero }, { id: 'first', parts: first }, { id: 'wigwag', parts: wigwag }, { id: 'parallel', parts: parallel }, { id: 'switched', parts: switched }, { id: 'dimmer', parts: dimmer }];
 
@@ -70,13 +70,13 @@
     { id: 'divider', title: 'Splitting a voltage', level: 'Intermediate', mins: 8, circuit: 'dimmer', view: { target: [-2, 1, -4], az: .2, el: .7, w: 18, h: 11 },
       about: 'Get any voltage you want from two resistances.',
       steps: [
-        { t: 'A resistor with a tap', p: 'A potentiometer is one resistor with a movable contact. The contact splits it into two, and the voltage there depends on the ratio.', ctl: [{ kind: 'range', part: 'pot', key: 'pos', label: 'Knob', min: 0, max: 1, step: .01, unit: '%' }], read: ['v:a10', 'led1'] },
-        { t: 'Loads change the answer', p: 'With nothing attached, halfway gives half the battery voltage: 4.5 V. Here the LED draws current from the tap and pulls it lower. Set the knob to 50% and compare.', ctl: [{ kind: 'range', part: 'pot', key: 'pos', label: 'Knob', min: 0, max: 1, step: .01, unit: '%' }], read: ['v:a10', 'led1'] }] },
+        { t: 'A resistor with a tap', p: 'A potentiometer is one resistor with a movable contact. The contact splits it into two, and the voltage there depends on the ratio.', ctl: [{ kind: 'range', part: 'pot', key: 'pos', label: 'Knob', min: 0, max: 1, step: .01, unit: '%' }], read: ['v:j10', 'led1'] },
+        { t: 'Loads change the answer', p: 'With nothing attached, halfway gives half the battery voltage: 4.5 V. Here the LED draws current from the tap and pulls it lower. Set the knob to 50% and compare.', ctl: [{ kind: 'range', part: 'pot', key: 'pos', label: 'Knob', min: 0, max: 1, step: .01, unit: '%' }], read: ['v:j10', 'led1'] }] },
     { id: 'timer', title: 'Making a 555 keep time', level: 'Advanced', mins: 12, circuit: 'wigwag', view: { target: [1, 1, .5], az: .25, el: .85, w: 25, h: 16 },
       about: 'How a capacitor and a resistor become a clock.',
       steps: [
-        { t: 'Watch the capacitor', p: 'It charges through the timing resistor. At two thirds of the supply the 555 flips and starts draining it; at one third it flips back.', read: ['v:g14'] },
-        { t: 'Change the tempo', p: 'More resistance means the capacitor fills more slowly. The period is about 0.69 × (R1 + 2R2) × C, with R1 = 1 kΩ and C = 10 µF.', ctl: [{ kind: 'range', part: 'rt', key: 'ohms', label: 'Timing resistor', min: 33000, max: 220000, step: 1000, unit: 'Ω' }], read: ['v:g14', 'rate'] }] }
+        { t: 'Watch the capacitor', p: 'It charges through the timing resistor. At two thirds of the supply the 555 flips and starts draining it; at one third it flips back.', read: ['v:d14'] },
+        { t: 'Change the tempo', p: 'More resistance means the capacitor fills more slowly. The period is about 0.69 × (R1 + 2R2) × C, with R1 = 1 kΩ and C = 10 µF.', ctl: [{ kind: 'range', part: 'rt', key: 'ohms', label: 'Timing resistor', min: 33000, max: 220000, step: 1000, unit: 'Ω' }], read: ['v:d14', 'rate'] }] }
   ];
   circuits.forEach(c => c.parts = root.CF.clean(c.parts));
   Object.assign(root.CF, { circuits, lessons, byId: id => circuits.find(c => c.id === id), blinkRate: r => 1.44 / ((1000 + 2 * r) * 10e-6) });

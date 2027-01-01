@@ -38,7 +38,7 @@
   function holes(p) {
     if (p.type === 'timer') {
       const c = parse(p.at).col;
-      return ['f' + c, 'f' + (c + 1), 'f' + (c + 2), 'f' + (c + 3), 'e' + (c + 3), 'e' + (c + 2), 'e' + (c + 1), 'e' + c]; // pins 1..8
+      return ['e' + c, 'e' + (c + 1), 'e' + (c + 2), 'e' + (c + 3), 'f' + (c + 3), 'f' + (c + 2), 'f' + (c + 1), 'f' + c]; // pins 1..8
     }
     if (p.type === 'pot') { const { row, col } = parse(p.at); return [0, 1, 2].map(i => row + (col + i)); }
     return [p.a, p.b];

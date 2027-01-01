@@ -15,13 +15,17 @@ const inFives = (type, key) => !isRail(key) || columnOn(type, key) % 6 !== 0;
 const inside = (type, key, h) => (type === 'miniboard' ? Math.abs(h.x + 0.5) <= 8 + 1e-6 && Math.abs(h.z) < 6 : type === 'halfboard' ? columnOn(type, key) >= 1 && columnOn(type, key) <= 30 : true);
 export const hasHole = (type, key, h) => inside(type, key, h) && inFives(type, key);
 /** the rail holes of the half breadboard that fall in the gaps of the full one */
-export const HALF_RAILS = [18, 24, 30, 36, 42].flatMap(c => [['Fp', -7.5, '+ rail (far)'], ['Fn', -8.5, '- rail (far)'], ['Np', 7.5, '+ rail (near)'], ['Nn', 8.5, '- rail (near)']]
+export const HALF_RAILS = [18, 24, 30, 36, 42].flatMap(c => [['Fp', -7.5, '+ rail (far)'], ['Fn', -8.5, '- rail (far)'], ['Np', 8.5, '+ rail (near)'], ['Nn', 7.5, '- rail (near)']]
   .map(([group, z, label]) => ({ key: group + c, x: c - 30, z, group, label })));
 /** On a real breadboard the holes of the rails do not line up with the columns: each stands between two of them. Here they used to stand right
- *  behind the columns. A board with rails: 2 has them where they belong; in a circuit saved before that they are still half a step to the left. */
+ *  behind the columns. And on both edges the + rail is on the same side of the - rail: outside in front, inside at the back. Here the front was the
+ *  mirror image of the back. props.rails says how a board was drawn when its circuit was saved: 3 is right, 2 has its front rails the other way
+ *  round, and without it the rail holes are half a step to the left as well. */
+export const RAILS_NOW = 3;
 export const hasRails = type => type === 'breadboard' || type === 'halfboard';
-const RAIL_STEP = 0.5, oldRails = b => hasRails(b.type) && b.props?.rails !== 2;
-const spotOn = (b, key, h) => (isRail(key) && oldRails(b) ? { x: h.x - RAIL_STEP, z: h.z } : h);
+const RAIL_STEP = 0.5, oldRails = b => hasRails(b.type) && !(b.props?.rails >= 2), oldFront = b => hasRails(b.type) && !(b.props?.rails >= 3);
+const OTHER_FRONT = { Np: 'Nn', Nn: 'Np' }, inFront = key => /^N[pn]/.test(key), otherFront = key => OTHER_FRONT[key.slice(0, 2)] + key.slice(2);
+const spotOn = (b, key, h) => (!isRail(key) || !oldFront(b) ? h : { x: h.x - (oldRails(b) ? RAIL_STEP : 0), z: inFront(key) ? 16 - h.z : h.z });
 
 // the editor measures its own models; every other page uses the same numbers from geom-data.js
 let GEOM = {
@@ -88,7 +92,7 @@ export function holeNear(board, p, tol = 0.3) {
  * stands in a rail hole that is gone moves along the same rail to a free hole beside it, so everything stays connected as it was.
  * @param canBend whether the legs of this type of part can be moved one by one
  */
-export const fixBoards = (state, canBend) => fixRails(fixHalfRails(fixMini(state), canBend), canBend);
+export const fixBoards = (state, canBend) => fixFront(fixRails(fixHalfRails(fixMini(state), canBend), canBend), canBend);
 
 /** What stands in the last column that the mini breadboard no longer has: everything on the board moves one column over, or, when the first
  *  column is in use as well, the board becomes a half breadboard, which has all of those columns. */
@@ -187,22 +191,54 @@ function fixRails(state, canBend = () => false) {
       for (const [pin, key] of legs) if (isRail(key)) moved[pin] = { ...leaning(moved[pin], o.x, o.y), ...(moved[pin]?.dx || moved[pin]?.dz ? {} : { auto: true }) };
       parts[i] = { ...p, props: { ...p.props, legs: moved } };
     });
-    // the bends of a wire straight above and in line with the old hole come along, but not the one above its other end
-    for (const w of wires) {
-      if (!w.joints?.length) continue;
-      const ends = ['a', 'b'].filter(k => w[k]?.kind === 'hole' && w[k].board === b.id && isRail(w[k].hole)); if (!ends.length) continue;
-      const joints = w.joints.map(j => ({ ...j }));
-      for (const k of ends) {
-        const from = holePos(b, w[k].hole), ep = w[k === 'a' ? 'b' : 'a'], home = ep?.kind === 'hole' && parts.find(p => p.id === ep.board), to = home && holePos(home, ep.hole);
-        for (const j of k === 'a' ? joints : [...joints].reverse()) {
-          if (Math.abs((j.x - from.x) * v.x + (j.z - from.y) * v.y) / RAIL_STEP > 0.05 || (to && Math.hypot(j.x - to.x, j.z - to.y) < 0.05)) break;
-          Object.assign(j, by(j));
-        }
-      }
-      w.joints = joints;
-    }
+    for (const w of wires) bendsAlong(w, parts, ep => ep.board === b.id && isRail(ep.hole) && v);
   }
   return { ...state, parts: parts.map(p => (boards.some(b => b.id === p.id) ? { ...p, props: { ...p.props, rails: 2 } } : p)), wires };
+}
+/** The bends of a wire straight above and in line with a hole that moves come along, but not the one above its other end.
+ *  go(end): how far the hole of that end moves, as { x, y }, if it does. The boards in parts are still the old ones. */
+function bendsAlong(w, parts, go) {
+  if (!w.joints?.length) return;
+  const at = ep => { const home = ep?.kind === 'hole' && parts.find(p => p.id === ep.board); return home && holePos(home, ep.hole); }, joints = w.joints.map(j => ({ ...j }));
+  for (const k of ['a', 'b']) {
+    const v = w[k]?.kind === 'hole' && go(w[k]); if (!v) continue;
+    const from = at(w[k]), to = at(w[k === 'a' ? 'b' : 'a']), len = Math.hypot(v.x, v.y);
+    for (const j of k === 'a' ? joints : [...joints].reverse()) {
+      if (Math.abs((j.x - from.x) * v.x + (j.z - from.y) * v.y) / len > 0.05 || (to && Math.hypot(j.x - to.x, j.z - to.y) < 0.05)) break;
+      j.x = +(j.x + v.x).toFixed(3); j.z = +(j.z + v.y).toFixed(3);
+    }
+  }
+  w.joints = joints;
+}
+
+/** The two rails in front change places. Whatever stands in them moves along with its rail, so everything stays connected as it was, and red still
+ *  carries +: a wire goes to its hole by itself, a part with all its legs in one rail moves as a whole, and a leg that can be bent is bent over.
+ *  When something on a board can do neither, all of it stays where it is and its wires go to the hole that is now under them: the same circuit,
+ *  with the colours of those two rails the other way round. */
+function fixFront(state, canBend = () => false) {
+  const boards = (state.parts ?? []).filter(oldFront);
+  if (!boards.length) return state;
+  const parts = [...state.parts], wires = (state.wires ?? []).map(w => ({ ...w }));
+  for (const b of boards) {
+    const step = key => { const t = turn({ x: 0, z: key[1] === 'p' ? 1 : -1 }, b.rot ?? 0); return { x: t.x, y: t.y }; }, moved = new Map();
+    let stuck = false;
+    parts.forEach((p, i) => {
+      if (isBreadboard(p.type)) return;
+      const legs = Object.keys(pinsOf(p.type)).map(pin => [pin, holeNear(b, pinPos(p, pin))]), front = legs.filter(l => l[1] && inFront(l[1]));
+      if (!front.length) return;
+      if (!legs.every(l => l[1])) { stuck = true; return; }                            // it stands on two boards, or half beside this one
+      if (front.length === legs.length && new Set(front.map(l => l[1].slice(0, 2))).size === 1) { const v = step(front[0][1]); moved.set(i, { ...p, x: +(p.x + v.x).toFixed(3), z: +(p.z + v.y).toFixed(3) }); return; }
+      if (!canBend(p.type)) { stuck = true; return; }
+      const bent = { ...p.props?.legs };
+      for (const [pin, key] of front) { const v = step(key), o = turn({ x: v.x, z: v.y }, -(p.rot ?? 0)); bent[pin] = leaning(bent[pin], o.x, o.y); }
+      moved.set(i, { ...p, props: { ...p.props, legs: bent } });
+    });
+    const here = ep => ep?.kind === 'hole' && ep.board === b.id && inFront(ep.hole);
+    if (stuck) { for (const w of wires) for (const k of ['a', 'b']) if (here(w[k])) w[k] = { ...w[k], hole: otherFront(w[k].hole) }; continue; }
+    for (const [i, p] of moved) parts[i] = p;
+    for (const w of wires) bendsAlong(w, parts, ep => here(ep) && step(ep.hole));
+  }
+  return { ...state, parts: parts.map(p => (boards.some(b => b.id === p.id) ? { ...p, props: { ...p.props, rails: RAILS_NOW } } : p)), wires };
 }
 /** a leg moved x and z further, in its part's own space */
 const leaning = (leg, x, z) => ({ ...leg, dx: Math.round(((leg?.dx ?? 0) + x) * 2) / 2, dz: Math.round(((leg?.dz ?? 0) + z) * 2) / 2 });

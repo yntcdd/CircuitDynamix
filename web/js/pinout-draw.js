@@ -105,7 +105,7 @@ function labelled(type, art, list, names, onlyNumber) {
     });
   }
   const over = art.over ?? 18;                                             // connectors stick out of the top of a board
-  return { d: svg(l - 3, Math.min(t, -over) - 3, r - l + 6, b - Math.min(t, -over) + 6, art.s + s), kinds: new Set(pins.flatMap(p => p.tags.map(x => x[1]))), pwm: pins.some(p => p.pwm) };
+  return { d: svg(l - 3, Math.min(t, -over) - 3, r - l + 6, b - Math.min(t, -over) + 6, `<g class="art">${art.s}</g>${s}`), kinds: new Set(pins.flatMap(p => p.tags.map(x => x[1]))), pwm: pins.some(p => p.pwm) };
 }
 
 /** what the colours mean, only for parts where that says something */

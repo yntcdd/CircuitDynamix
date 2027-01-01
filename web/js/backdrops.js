@@ -1,5 +1,5 @@
-// What stands behind the circuit on the Animate screen: one plain colour, or a real place: a photo all round (web/assets/backdrops, made by
-// tools/backdrops/make.py), the light that was there, and a table or a piece of ground under the circuit that catches its shadows.
+// What stands behind the circuit on the Animate screen: one plain colour, or a place modelled at life size in Blender (blender/places.py
+// makes web/assets/backdrops), with its light worked out beforehand, and a table under the circuit that catches its shadows.
 import * as THREE from 'three';
 
 export const COLORS = { '#ffc928': 'Yellow', '#ffffff': 'White', '#d3d8da': 'Grey', '#8ecbf0': 'Light blue', '#8fd0a0': 'Green', '#f6a9bd': 'Pink', '#8d78d8': 'Purple', '#1d2228': 'Black' };
@@ -14,40 +14,80 @@ export function onScreen(hex) {
   return c.set(c.r + add, c.g + add, c.b + add);
 }
 
-/* The places. face: which part of the photo is straight ahead (0 to 1 from its left side); lift: how far the photo is moved up, in degrees; wider: how much wider the lens of the photo is than that of
-   the circuit, so that more of the place is in the picture;
-   ground: the picture on the table or the ground, tile: how many bench units it covers, soft: the ground goes over into the photo without an edge;
-   plain: the colour while the photo loads; light: as in main.js; sun: its colour and where it comes from */
-const SETS = {
-  office: { face: .14, lift: 0, wider: 1.5, ground: 'wood', tile: 170, tint: [1.9, 1.75, 1.6], plain: '#cfc8be', light: { hemi: 0, sun: 2.1, env: .55, bg: 0, lamp: 0, rim: 0 }, sun: ['#fff4e6', -40, 44, -44] },
-  workshop: { face: .5, lift: 0, wider: 1.8, ground: 'wood', tile: 150, tint: [1.3, 1.2, 1.1], plain: '#b3a88f', light: { hemi: 0, sun: 2.1, env: .55, bg: 0, lamp: 0, rim: 0 }, sun: ['#fff0d2', 30, 44, -46] },
-  forest: { face: .55, lift: 0, wider: 1.6, ground: 'earth', tile: 110, tint: [.5, .47, .4], soft: true, plain: '#6d7a58', light: { hemi: 0, sun: 2.2, env: .5, bg: 0, lamp: 0, rim: 0 }, sun: ['#fff3d6', 44, 44, -40] },
-  fantasy: { face: .4, lift: 0, wider: 1.7, ground: 'rock', tile: 130, tint: [.5, .5, .56], soft: true, plain: '#3f4468', light: { hemi: 0, sun: 1.1, env: .45, bg: .35, lamp: 0, rim: 0 }, sun: ['#c4ccff', 24, 42, -50], flies: 90 },
-};
-const FOLDER = 'assets/backdrops/';
+const FOLDER = 'assets/backdrops/', CM = 1 / .254;       // the places are modelled in centimetres; a bench unit is a tenth of an inch
+const PLAIN = { office: '#cfc8be', workshop: '#b3a88f', forest: '#8f9c7c', fantasy: '#2c3358' };      // the colour until the place is there
 
-/** the photo, always as far away as can be; its colours come through the tone mapping unchanged (see onScreen) */
-function photoDome(map, spec) {
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
-    uniforms: { map: { value: map }, turn: { value: spec.face - .25 }, lift: { value: THREE.MathUtils.degToRad(spec.lift) }, wider: { value: spec.wider } },
-    vertexShader: `uniform float lift, wider; varying vec3 way;
+/** the file blender/places_kit.py writes: a description, then the points of every piece, packed */
+async function model(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url);
+  const data = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), long = new Uint32Array(data, 0, 1)[0];
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, long))), at = 4 + long;
+  // every column was stored as the steps from one point to the next, high bytes apart from low ones; the graphics card wants 4 bytes at a time
+  const get = (Kind, [from, n, columns], wide = columns) => {
+    const bytes = new Uint8Array(data, at + from, n * columns * Kind.BYTES_PER_ELEMENT), out = new Kind(n * wide), all = n * columns, size = Kind.BYTES_PER_ELEMENT;
+    for (let c = 0; c < columns; c++) {
+      let sum = 0;
+      for (let i = 0, q = c * n; i < n; i++, q++) {
+        let step = bytes[q];
+        for (let b = 1; b < size; b++) step |= bytes[q + all * b] << (8 * b);
+        out[i * wide + c] = sum += step;
+      }
+    }
+    return out;
+  };
+  for (const p of head.parts) {
+    const g = p.geometry = new THREE.BufferGeometry(), set = (name, a, size, whole, Attribute = THREE.BufferAttribute) => g.setAttribute(name, new Attribute(a, size, whole));
+    set('position', get(Uint16Array, p.pos, 4), 4, true); set('normal', get(Int8Array, p.nor, 4), 4, true);
+    if (p.uv) set('uv', get(Uint16Array, p.uv), 2, false, THREE.Float16BufferAttribute);
+    if (p.uv1) set('lit', get(Uint16Array, p.uv1), 2, true); else set('lit', get(Uint8Array, p.col, 4), 4, true);
+    g.setIndex(new THREE.BufferAttribute(get(p.wide ? Uint32Array : Uint16Array, p.idx), 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), .9);
+  }
+  return head;
+}
+
+/** a material whose light was worked out beforehand (light: its picture, or null when the corner points have it); it only still mirrors what is around */
+function litMaterial(d, light, head, pictures) {
+  const picture = d.tex && pictures[d.tex];
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(...d.color), roughness: d.rough, metalness: d.metal, side: light ? THREE.FrontSide : THREE.DoubleSide });
+  if (picture) { [m.map, m.normalMap, m.roughnessMap] = picture; m.roughness = Math.min(1, d.rough * 1.6); m.normalScale.setScalar(d.bump); }
+  if (d.alpha < 1) { m.transparent = true; m.opacity = d.alpha; m.depthWrite = false; }
+  const haze = head.haze ?? ['#ffffff', 1e6, 2e6];
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { lightPicture: { value: light }, hazeColor: { value: new THREE.Color(haze[0]) }, hazeFrom: { value: new THREE.Vector2(haze[1], haze[2]) }, cm: head.cm });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 lit; varying vec4 vLit; varying float vFar; uniform float cm;`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvLit = lit; vFar = length(mvPosition.xyz) / cm;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLit; varying float vFar; uniform sampler2D lightPicture; uniform vec3 hazeColor; uniform vec2 hazeFrom;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        vec3 stored = ${light ? 'texture2D(lightPicture, vLit.xy).rgb' : 'vLit.rgb'}; stored *= stored * ${head.top.toFixed(1)};
+        reflectedLight.directDiffuse = vec3(0.); reflectedLight.directSpecular = vec3(0.); reflectedLight.indirectDiffuse = stored * material.diffuseColor;
+        reflectedLight.indirectSpecular *= min(1., dot(stored, vec3(.33)) * ${light ? '2.2' : '.7'});`)
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor, (1. - exp(-max(0., vFar - hazeFrom.x) / hazeFrom.y)));');
+  };
+  m.customProgramCacheKey = () => `place${!!light}${head.top}`;
+  return m;
+}
+
+/** something that shines by itself; a crystal is brighter where a side faces the eye */
+function glowMaterial(d, head, twoSided) {
+  const haze = head.haze ?? ['#ffffff', 1e6, 2e6];
+  return new THREE.ShaderMaterial({
+    side: twoSided ? THREE.DoubleSide : THREE.FrontSide, uniforms: { color: { value: new THREE.Color(...d.glow) }, hazeColor: { value: new THREE.Color(haze[0]) }, hazeFrom: { value: new THREE.Vector2(haze[1], haze[2]) }, cm: head.cm },
+    vertexShader: 'varying vec3 vWay, vSide; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vWay = p.xyz; vSide = normalMatrix * normal; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `uniform vec3 color, hazeColor; uniform vec2 hazeFrom; uniform float cm; varying vec3 vWay, vSide;
       void main() {
-        way = position;
-        vec3 p = mat3(viewMatrix) * position;
-        p.yz = mat2(cos(lift), sin(lift), -sin(lift), cos(lift)) * p.yz;
-        gl_Position = projectionMatrix * vec4(p, 1.0);
-        gl_Position.xy /= wider; gl_Position.z = gl_Position.w * .99999;
+        float face = ${d.facet ? 'pow(abs(dot(normalize(vSide), normalize(vWay))), 1.4) * 1.25 + .22' : '1.'};
+        gl_FragColor = vec4(mix(color * face, hazeColor, (1. - exp(-max(0., length(vWay) / cm - hazeFrom.x) / hazeFrom.y)) * .75), 1.);
       }`,
-    fragmentShader: `uniform sampler2D map; uniform float turn; varying vec3 way;
-      void main() {
-        vec3 d = normalize(way);
-        vec3 c = texture2D(map, vec2(fract(atan(d.z, d.x) * .15915494 + .5 + turn), .5 - asin(clamp(d.y, -1., 1.)) * .31830989)).rgb;
-        float top = max(c.r, max(c.g, c.b));
-        if (top > .76) c *= (.0576 / (1. - min(top, .96)) + .52) / top;
-        float low = min(c.r, min(c.g, c.b));
-        gl_FragColor = vec4(c + (low >= .04 ? .04 : sqrt(low / 6.25) - low), 1.);
-      }`,
+  });
+}
+
+/** the sky, always as far away as can be */
+function skyDome([top, side, low]) {
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { top: { value: new THREE.Color(...top) }, side: { value: new THREE.Color(...side) }, low: { value: new THREE.Color(...low) } },
+    vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w * .99999; }',
+    fragmentShader: 'uniform vec3 top, side, low; varying vec3 way; void main() { float h = normalize(way).y; gl_FragColor = vec4(h < 0. ? mix(side, low, min(1., -h * 14.)) : mix(side, top, smoothstep(0., .7, h)), 1.); }',
   }));
   dome.frustumCulled = false; dome.renderOrder = -10;
   return dome;
@@ -86,16 +126,16 @@ export function createBackdrop({ scene, sun, camera, pmrem }) {
   const loaded = new Map();            // place -> promise of its pictures; the last place looked at stays in the memory of the graphics card
   let look = '#ffc928', set = null, files = null, spec = null, color = onScreen(look), time = 0, room = null, ready = Promise.resolve(true);
 
-  async function photo(url) {
-    const blob = await (await fetch(url).then(r => { if (!r.ok) throw new Error(url); return r; })).blob(), small = Math.min(innerWidth, innerHeight) < 700;      // phones have less memory
-    const t = new THREE.Texture(await createImageBitmap(blob, small ? { resizeWidth: 4096, resizeHeight: 2048, resizeQuality: 'high' } : {}));
-    t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  /** the light of one group of shapes, as a picture */
+  async function lightPicture(url) {
+    const t = await new THREE.TextureLoader().loadAsync(url);
+    t.anisotropy = 4;
     return t;
   }
-  async function lightOf(url, face) {
-    const buf = await fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }), from = new Uint16Array(buf), W = 128, H = 64, to = new Uint16Array(from.length), by = Math.round((face - .25) * W) + W;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 4; k++) to[((H - 1 - y) * W + x) * 4 + k] = from[(y * W + (x + by) % W) * 4 + k];      // turned like the photo
-    const t = new THREE.DataTexture(to, W, H, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, undefined, undefined, THREE.LinearFilter, THREE.LinearFilter);
+  /** the light that falls on the circuit from all sides */
+  async function lightOf(url) {
+    const data = await fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); });
+    const t = new THREE.DataTexture(new Uint16Array(data), 128, 64, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, undefined, undefined, THREE.LinearFilter, THREE.LinearFilter);
     t.needsUpdate = true;
     const env = pmrem.fromEquirectangular(t); t.dispose();
     return env;
@@ -105,10 +145,24 @@ export function createBackdrop({ scene, sun, camera, pmrem }) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (isColor) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
+  async function fetchPlace(place) {
+    const at = FOLDER + place, [head, env, near, far] = await Promise.all([model(`${at}-model.bin`), lightOf(`${at}-light.bin`), lightPicture(`${at}-near-light.webp`), lightPicture(`${at}-room-light.webp`)]);
+    const names = [...new Set(Object.values(head.mats).map(m => m.tex).filter(Boolean))], pictures = {};
+    await Promise.all(names.map(async n => { pictures[n] = await Promise.all([texture(`${FOLDER}${n}-diff.webp`, true), texture(`${FOLDER}${n}-nor.webp`), texture(`${FOLDER}${n}-rough.webp`)]); }));
+    head.cm = { value: CM };
+    const group = new THREE.Group(), body = new THREE.Group(), kept = new Map(), lights = { near, room: far, leaf: null };
+    for (const p of head.parts) {
+      const d = head.mats[p.mat], key = `${p.group} ${p.mat}`;
+      if (!kept.has(key)) kept.set(key, d.glow ? glowMaterial(d, head, p.group === 'leaf') : litMaterial(d, lights[p.group], head, pictures));
+      const mesh = new THREE.Mesh(p.geometry, kept.get(key)); mesh.scale.setScalar(p.big); mesh.position.set(...p.lo);
+      body.add(mesh);
+    }
+    body.rotation.x = -Math.PI / 2; group.add(body);
+    return { head, env, group, dispose() { env.dispose(); near.dispose(); far.dispose(); Object.values(pictures).flat().forEach(t => t.dispose()); for (const m of kept.values()) m.dispose(); for (const p of head.parts) p.geometry.dispose(); } };
+  }
   function load(place) {
     if (!loaded.has(place)) {
-      const s = SETS[place], g = FOLDER + s.ground;
-      const all = Promise.all([photo(`${FOLDER}${place}-photo.webp`), lightOf(`${FOLDER}${place}-light.bin`, s.face), texture(`${g}-diff.webp`, true), texture(`${g}-nor.webp`), texture(`${g}-rough.webp`)]);
+      const all = fetchPlace(place);
       loaded.set(place, all);
       all.catch(() => loaded.delete(place));      // tried again next time
     }
@@ -116,54 +170,41 @@ export function createBackdrop({ scene, sun, camera, pmrem }) {
   }
   function forget(place) {
     const p = loaded.get(place); if (!p) return;
-    loaded.delete(place); p.then(l => l.forEach(x => x.dispose())).catch(() => {});
+    loaded.delete(place); p.then(l => l.dispose()).catch(() => {});
   }
   function clear() {
-    if (set) { scene.remove(set); set.traverse(o => { if (o.isPoints) o.material.map.dispose(); o.geometry?.dispose(); o.material?.dispose(); }); }
+    if (set) { scene.remove(set); set.remove(files.group); set.traverse(o => { if (o.isPoints) o.material.map.dispose(); o.geometry?.dispose(); o.material?.dispose(); }); }
     set = null; spec = null; scene.environment = was.env; sun.color.copy(was.sun);
     if (camera.far !== was.far) { camera.far = was.far; camera.updateProjectionMatrix(); }
   }
 
   function build() {
     clear();
-    const { box, dist } = room, [map, env, diff, nor, rough] = files, mid = box.getCenter(new THREE.Vector3());
-    spec = SETS[look]; set = new THREE.Group(); set.add(photoDome(map, spec));
-    const mat = new THREE.MeshStandardMaterial({ map: diff, normalMap: nor, roughnessMap: rough, color: new THREE.Color(...spec.tint) });
-    let geo;
-    if (spec.soft) {
-      const size = Math.max(dist, box.max.x - mid.x, box.max.z - mid.z);
-      geo = new THREE.CircleGeometry(size * 1.5, 72).rotateX(-Math.PI / 2); mat.transparent = true;
-      mat.onBeforeCompile = s => {
-        s.uniforms.reach = { value: size };
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 fromMiddle;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfromMiddle = position.xz;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 fromMiddle; uniform float reach;')
-          // the uneven edge follows the light and dark of the ground itself
-          .replace('#include <map_fragment>', '#include <map_fragment>\nfloat away = length(fromMiddle) / reach + (dot(diffuseColor.rgb, vec3(.33)) - .2) * .5; diffuseColor.a *= 1. - smoothstep(.72, 1.25, away);');
-      };
-      geo.translate(mid.x, 0, mid.z);
-    } else {                                    // a long table: its far edge is just behind the circuit
-      const back = box.min.z - dist * .24, front = box.max.z + dist * .9, half = Math.max(dist * 2.2, box.max.x - box.min.x), thick = dist * .05;
-      geo = new THREE.BoxGeometry(half * 2, thick, front - back).translate(mid.x, -thick / 2, (front + back) / 2);
-    }
-    const at = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;      // the picture lies on it at its real size, whatever the size of the table
-    for (let i = 0; i < at.count; i++) uv.setXY(i, (n.getX(i) > .5 || n.getX(i) < -.5 ? at.getZ(i) : at.getX(i)) / spec.tile, (Math.abs(n.getY(i)) > .5 ? -at.getZ(i) : at.getY(i)) / spec.tile);
-    const ground = new THREE.Mesh(geo, mat); ground.position.y = -.03; ground.receiveShadow = true; set.add(ground);
-    if (spec.flies) { const f = fireflies(spec.flies), k = dist / 100; f.scale.setScalar(k); f.position.set(mid.x, 0, mid.z); f.material.size = 3 * k; set.add(f); }
+    const { box, dist } = room, { head, env, group } = files, mid = box.getCenter(new THREE.Vector3());
+    spec = head; set = new THREE.Group();
+    // life size, unless the circuit is larger than the free spot on the table
+    const cm = CM * Math.max(1, (box.max.x - box.min.x) / CM / head.free[0], (box.max.z - box.min.z) / CM / head.free[1]);
+    head.cm.value = cm; group.scale.setScalar(cm); group.position.set(mid.x, -.03, mid.z);
+    set.add(skyDome(head.sky), group);
+    // the shadows of the circuit; everything else on the table has its own in the stored light
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(head.free[0] * 1.9, head.free[1] * 2.2).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: head.shade ?? .45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    shade.scale.setScalar(cm); shade.position.set(mid.x, -.025, mid.z); shade.receiveShadow = true; set.add(shade);
+    if (head.flies) { const f = fireflies(head.flies), k = cm * 1.6; f.scale.setScalar(k); f.position.set(mid.x, 0, mid.z); f.material.size = 2.2 * k; set.add(f); }
     for (const f of room.feet) set.add(contact(f));
-    scene.add(set); scene.environment = env.texture; sun.color.set(spec.sun[0]);
-    camera.far = Math.max(was.far, dist * 8); camera.updateProjectionMatrix();
+    scene.add(set); scene.environment = env.texture; sun.color.set(head.sun[0]);
+    camera.far = Math.max(was.far, head.far * cm); camera.updateProjectionMatrix();
   }
 
   return {
     get look() { return look; },
-    set look(v) { if (v === look) return; clear(); if (PLACES[look]) forget(look); files = null; look = v; ready = Promise.resolve(true); color = onScreen(PLACES[v] ? SETS[v].plain : v); },
+    set look(v) { if (v === look) return; clear(); if (PLACES[look]) forget(look); files = null; look = v; ready = Promise.resolve(true); color = onScreen(PLAIN[v] ?? v); },
     /** a place, not a colour */
     get place() { return Object.hasOwn(PLACES, look); },
-    /** the colour behind the circuit: also of a place, until its photo is there; null when it is */
+    /** the colour behind the circuit: also of a place, until it is there; null when it is */
     get color() { return set ? null : color; },
-    get light() { return spec?.light ?? null; },
+    get light() { return spec ? { hemi: 0, sun: spec.power, env: spec.around ?? 1, bg: 0, lamp: 0, rim: 0 } : null; },
     /** where the light comes from in this place */
-    get sunAt() { return this.place ? new THREE.Vector3(...SETS[look].sun.slice(1)) : null; },
+    get sunAt() { return this.place ? new THREE.Vector3(...(spec ?? files?.head)?.sun.slice(1) ?? [-40, 44, 30]) : null; },
     /** true once everything is there, false if it could not be loaded */
     get ready() { return ready; },
     clear() { clear(); room = null; },

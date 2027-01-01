@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECTS } from './projects.mjs';
-import { reordered, hasHole, hasRails, HALF_RAILS } from '../../web/js/schematic/geom.js';
+import { reordered, hasHole, hasRails, HALF_RAILS, RAILS_NOW } from '../../web/js/schematic/geom.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE = process.env.APP ?? 'http://localhost:8000';
@@ -56,7 +56,7 @@ function layOut(p, PINS) {
   const holes = HOLES.filter(h => p.base && hasHole(p.base, h.key, h));
   const at = (x, z) => holes.find(h => Math.abs(h.x - x) < 0.3 && Math.abs(h.z - z) < 0.3);
   const used = new Set();
-  if (p.base) parts.push({ id: 1, type: p.base, x: 0, z: 0, rot: 0, props: hasRails(p.base) ? { rails: 2 } : {} });
+  if (p.base) parts.push({ id: 1, type: p.base, x: 0, z: 0, rot: 0, props: hasRails(p.base) ? { rails: RAILS_NOW } : {} });
   let id = 2;
   for (const [name, type, x, z, rot = 0, props = {}] of p.off ?? []) { ids.set(name, id); where.set(name, { x, z }); parts.push({ id: id++, type, x, z, rot, props }); }
   for (const [name, type, row, col, rot = 0, props = {}] of p.on ?? []) {

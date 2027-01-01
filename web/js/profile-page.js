@@ -8,13 +8,13 @@ import { authDialog, profileDialog } from './platform/panels.js';
 import { listMyCircuits } from './platform/cloud.js';
 import { listPublishedBy } from './platform/gallery.js';
 import { presenceColor } from './platform/collab.js';
+import { SIGNED_IN_KEY } from './platform/config.js';
 import { cloudEnabled, toMillis } from './platform/firebase.js';
 import { listLocal } from './platform/local.js';
 import { PREBUILT_3D } from './gallery-3d-map.js';
 import { startI18n } from './i18n.js';
 
 startI18n();
-document.body.classList.toggle('dark', localStorage.getItem('circuitforge3d.dark') === '1');
 
 const $ = id => document.getElementById(id);
 const head = $('prof-head'), main = $('prof-main'), accountBtn = $('btn-account');
@@ -179,6 +179,7 @@ async function show() {
   }
 }
 
+if (new URLSearchParams(location.search).has('signin')) { history.replaceState(null, '', location.pathname); if (!localStorage.getItem(SIGNED_IN_KEY)) authDialog(app); }
 accountBtn.addEventListener('click', () => { if (!user) authDialog(app); else if (wanted && wanted !== user.uid) location.href = 'profile.html'; });
 if (cloudEnabled()) {
   watchAuth(async u => {

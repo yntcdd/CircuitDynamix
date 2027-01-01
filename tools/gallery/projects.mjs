@@ -256,7 +256,7 @@ void loop() {
     check: P => P.oled.powered && P.led.on && Math.abs(parseFloat(/([\d.]+) mA/.exec(P.oled.shown)[1]) - P.led.current * 1000) < 0.6,
   },
   {
-    id: 'touch-lamp', title: 'NeoPixel touch lamp', category: 'Beginner',
+    id: 'touch-lamp', title: 'RGB strip touch lamp', category: 'Beginner',
     about: 'No code needed. Touch the sensor and the light strip comes on, powered from a USB adapter. Select the touch sensor to press it, or the strip to pick another colour.',
     base: 'halfboard',
     off: [['usb', 'usbpower', -24, 2, 0]],
@@ -665,7 +665,7 @@ void loop() {
   },
   {
     id: 'sound-meter', title: 'Raspberry Pi Pico sound meter', category: 'Beginner',
-    about: 'A Raspberry Pi Pico listens with a sound sensor and draws the loudness as a bar on a Nokia phone screen. Select the sensor and make some noise with the slider.',
+    about: 'A Raspberry Pi Pico listens with a sound sensor and draws the loudness as a bar on a small 84×48 screen. Select the sensor and make some noise with the slider.',
     base: 'halfboard',
     off: [['usb', 'usbpower', -24, 2, 0]],
     on: [['pico', 'pico', 'd', 17, 0], ['mic', 'sound', 'c', 34, 0, { level: 70 }], ['lcd', 'nokia5110', 'c', 41, 0, { text: 'SOUND 70%\n#######' }], ['r', 'resistor', 'h', 34, 0, { ohms: 330 }], ['led', 'led', 'f', 38, 2, { color: 'yellow' }]],

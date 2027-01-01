@@ -41,7 +41,7 @@ const groups = PART_GROUPS.map(([name, types]) => {
     // closed at first: a click on the row opens the rest
     const li = el('li'), more = el('details'), row = el('summary'), pic = el('img'), name = el('div'), body = el('div', 'pg-more'), what = el('div'), how = el('div');
     li.id = type;
-    pic.src = `assets/thumbs/${type}.png?v=10`; pic.alt = ''; pic.loading = 'lazy'; pic.width = 120; pic.height = 90;
+    pic.src = `assets/thumbs/${type}.png?v=19`; pic.alt = ''; pic.loading = 'lazy'; pic.width = 120; pic.height = 90;
     name.append(el('h3', '', INFO[type].name), el('p', 'spec', INFO[type].spec));
     row.append(pic, name);
     what.append(el('h4', '', 'What it does'), el('p', '', PART_ABOUT[type]));
@@ -58,8 +58,13 @@ const groups = PART_GROUPS.map(([name, types]) => {
   return { box, link, items, name };
 });
 
+// the number of parts in the library, under the title
+const partsCount = document.getElementById('parts-count');
+const showPartsCount = () => { partsCount.textContent = done.size === 1 ? t('1 part') : t('{0} parts', done.size); };
+showPartsCount();
+
 draw();
-addEventListener('circuitforge:lang', draw);
+addEventListener('circuitforge:lang', () => { draw(); showPartsCount(); });
 
 const fit = () => { fold.open = !small.matches; };
 small.addEventListener('change', fit); fit();

@@ -21,6 +21,21 @@ export function roundedBoxGeometry(T, w, h, d, seg, r) {
 // =================================================================== breadboard
 export const RAIL_RED = '#cf3a28', RAIL_BLUE = '#2b5bbd';
 
+/** what is printed on a breadboard w by d: its holes [{ key, x, z }], the letters of its rows, the numbers of its columns, and the rails. mid: the x of its middle */
+export function boardPrint({ w, d, mid = 0, holes }) {
+  const inner = holes.filter(h => Math.abs(h.z) < 7), xs = [...new Set(inner.map(h => h.x - mid))].sort((a, b) => a - b), end = xs.at(-1) + .92;
+  const print = { w: w - .4, d: d - .4, holes: holes.map(h => [h.x - mid, h.z]), letters: [...new Map(inner.map(h => [h.key[0], h.z]))].flatMap(([r, z]) => [[r, -end, z], [r, end, z]]) };
+  if (inner.length === holes.length) return print;                                   // a mini board has no rails
+  const count = xs.length;                                                           // a half board has every number, a full one every fifth, as real ones do
+  print.numbers = xs.map((x, i) => [i + 1, x]).filter(([n]) => count <= 30 || n === 1 || n % 5 === 0).flatMap(([n, x]) => [[n, x, -6.2], [n, x, 6.2]]);
+  print.grooves = [-6.68, 6.68];
+  // from the front to the back: +, -, a to e, f to j, +, -. Each line runs on the outside of its pair of rails
+  const rails = [['+', 8.5, 9.07], ['−', 7.5, 6.95], ['+', -7.5, -6.95], ['−', -8.5, -9.07]].map(([sign, z, line]) => [sign, z, line, sign === '+' ? RAIL_RED : RAIL_BLUE]);
+  print.lines = rails.map(([, , line, color]) => [line, color, end - .62]);
+  print.letters.push(...rails.flatMap(([sign, z, line, color]) => [-end, end].map(x => [sign, x, z + (line - z) * .4, color])));
+  return print;
+}
+
 /**
  * The printed top of a breadboard, w by d units, its middle at 0,0.
  * holes: [x, z] · numbers and letters: [text, x, z] · lines: [z, color, half length] · grooves: z
@@ -41,8 +56,15 @@ export function boardTexture(T, { w, d, holes, numbers = [], letters = [], lines
     g.fillStyle = '#2c2d2d'; g.fillRect(l, t, s, s);
     g.fillStyle = '#0f1010'; g.fillRect(l, t, s, s * .4);
   }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `500 ${.52 * U}px sans-serif`;
-  for (const [text, x, z, color = '#7b7d7a'] of [...numbers, ...letters]) { g.fillStyle = color; g.fillText(text, X(x), Y(z)); }
+  // everything is printed a quarter turn round, to be read with column 1 at the top
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [text, x, z, color = '#5d5f5d'] of [...numbers, ...letters]) {
+    g.save(); g.translate(X(x), Y(z)); g.rotate(-Math.PI / 2); g.fillStyle = color;
+    const l = .62 * U, t = .13 * U;                                                 // the signs of the rails are thick bars, so they can be read from far away
+    if (text === '+' || text === '−') { g.fillRect(-l / 2, -t / 2, l, t); if (text === '+') g.fillRect(-t / 2, -l / 2, t, l); }
+    else { g.font = `500 ${(typeof text === 'number' ? .5 : .62) * U}px sans-serif`; g.fillText(text, 0, .03 * U); }
+    g.restore();
+  }
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16;
   return t;
@@ -173,7 +195,7 @@ export function legGeometry(T, points) {
  * The red and the black lead of the 9 V battery: root is where each comes out of the cap, tip where it ends when nobody has moved it.
  * All in the battery's own space; the cap is at x 0 and the battery itself lies behind it, on the side of the lower x.
  */
-export const LEADS = { pos: { root: [.5, 5.45, 4.7], tip: [4.507, 7.549, -5.75], metal: 'Lead_Red' }, neg: { root: [.5, 5.45, 5.3], tip: [4.507, 7.549, -3.85], metal: 'Lead_Black' } };
+export const LEADS = { pos: { root: [.5, 5.45, 3.9], tip: [4.507, 7.549, -5.75], metal: 'Lead_Red' }, neg: { root: [.5, 5.45, 6.1], tip: [4.507, 7.549, -3.85], metal: 'Lead_Black' } };
 const LEAD_LONG = 18, LEAD_WAY = [.9594, .2822], LEAD_LOW = .35;      // how far a tip can reach, the way it points when it is not moved, and its height on the table
 /** the closest place to [x, y, z] that a lead can reach without going through the battery */
 export function leadReach({ root }, [x, y, z]) {

@@ -66,6 +66,7 @@
       let wide = innerWidth, wait; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(wait); wait = setTimeout(() => b.setView(view()), 150); });
       const canvas = $('#heroCanvas'), main = $('#main');
       turner.grip = atRest => { const p = b.corner(atRest), c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top, az: p.az }; };
+      turner.table = x => { const c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return b.tableAt(x - c.left + m.left) + c.top - m.top; };
       turner.turn = angle => { b.endIntro(); b.spin(angle); }; turner.whirl = () => b.whirl(); turner.settle = () => b.endIntro();
       const onPage = p => { const c = canvas.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: p.x + c.left - m.left, y: p.y + c.top - m.top }; };
       controls.board = {
@@ -200,7 +201,7 @@
       return el('article', { className: 'card' }, el('div', { className: 'pic' }, src ? el('img', { src, alt: '', loading: 'lazy' }) : null),
         el('p', { className: 'kind', textContent: kind(c) }), el('h3', {}, el('a', { textContent: c.title, href: href(c) })), el('p', { className: 'about', textContent: c.brief ?? c.description ?? '' }), go);
     }
-    const draw = () => ($('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card)), rise($$('#grid .card')));      // 3D pictures first
+    const draw = () => ($('#grid').removeAttribute('aria-busy'), $('#grid').replaceChildren(...[...all].sort((a, b) => !!still[b.id] - !!still[a.id] || b.publishedAt - a.publishedAt).slice(0, small.matches ? 2 : 3).map(card)), rise($$('#grid .card')));      // 3D pictures first
     small.addEventListener('change', () => all.length && draw());
     async function start() {
       try {

@@ -4,6 +4,9 @@
 
 - [How to use](#how-to-use)
 - [Animate and download](#animate-and-download)
+- [Dark mode](#dark-mode)
+- [Working without internet](#working-without-internet)
+- [Real life](#real-life)
 - [Guided builds](#guided-builds)
 - [Write your own tutorial](#write-your-own-tutorial)
 - [Arduino code](#arduino-code)
@@ -48,15 +51,32 @@ Click **■ Stop simulation** or press `Esc` to go back to building.
 
 Press **Animate** in the top bar to see your circuit on its own, with its pieces falling into place: breadboards first, then components, then wires. It lights up once the last one lands.
 
-Press **Animate with robot** to watch a robot build it instead. It takes each part from a rack with its hands, puts it in place and draws the wires with wire pens, one colour at a time. This takes at most about half a minute, however large the circuit is.
+Press **Robot**, then the button for your own circuit, to watch a robot build it instead. It takes each part from a rack with its hands, puts it in place and draws the wires with wire pens, one colour at a time. This takes at most about half a minute, however large the circuit is.
 
+- Click the robot, or the button beside it, to change between the yellow robot and a white drone. Both work the same way, and your choice is remembered.
 - Move around it exactly as in the editor: right-drag to turn, drag to move, scroll to zoom, or use **W A S D** and **Q** / **E**. On a touch screen, drag with one finger to turn and two to move.
 - **Download video** records the pieces falling and one turn around the circuit, usually 12 to 17 seconds. You can turn it yourself while it records. Keep the tab open until it finishes. The file is MP4 or WebM, depending on your browser.
 - **Download picture** saves what you see as a PNG.
-- **Background** changes what is behind the circuit: one of eight colours, a colour of your own, or a place: an office, an electronics workshop, a forest or a fantasy land. The places are real photos, and their light falls on the circuit. In a place the camera swings from side to side instead of going all the way round. Your choice is remembered.
+- **Background** changes what is behind the circuit: one of eight colours, a colour of your own, or a place: an office, an electronics workshop, a forest or a fantasy land. The places are 3D models, and their light falls on the circuit. In a place the camera swings from side to side instead of going all the way round. Your choice is remembered.
 - Downloads are drawn with **High graphics**, whatever the editor is set to. High may lag on slower computers: choose Medium or Low next to the resolution if a video comes out jerky.
 - The file name says how it was made, for example `My circuit 1920x1080 16-9 high graphics.mp4`.
 - **Done** or `Esc` goes back to the editor. Animate never changes your circuit.
+
+### Let the robot make a circuit
+
+Press **Robot** and say what you want, such as "a night light" or "a fan that starts when it is hot". The robot picks the parts, wires them, writes the Arduino code and builds it next to what is already on the table. One Undo takes it away again. It knows common sensors, buttons and knobs, and LEDs, buzzers, servos, fans and screens; it understands English, French and Chinese words. It works from fixed rules inside the browser ([`robot-builder.js`](../web/js/robot-builder.js)), so nothing you type is sent anywhere, and it says so when it does not understand or cannot use a part.
+
+## Dark mode
+
+The moon in the header of every page turns dark mode on, and the sun turns it off. In the editor it is **Dark mode** in the gear menu. It is one choice for the whole site, kept in your browser.
+
+## Working without internet
+
+After the first visit the browser keeps a copy of the site (about 50 MB, not when it is set to save data). From then on the editor, robot, gallery and course open without a connection. **Save for offline use** in the gear menu also keeps the 3D backgrounds, about 20 MB more. Signing in, sharing and building together still need the internet.
+
+## Real life
+
+CircuitForge 3D is for learning and experiments. A circuit that works here may not work in real life: real parts differ, wires come loose, and the simulation leaves out heat, noise and some limits. Check every part, value and wire before you build it, and never connect it to a wall outlet.
 
 ## Guided builds
 
@@ -269,7 +289,7 @@ The parts list has more than 90 parts, including sensors, displays, relays, regu
 
 | | Part | What it does |
 |---|---|---|
-| <img src="../web/assets/thumbs/breadboard.png" width="110" alt="Breadboard"> | **Breadboard** | Full size: 60 columns, rows a–e and f–j, plus power rails whose holes sit between the columns, as on a real board. Tabs and slots around the edge. Up to 4 boards can be used at once. |
+| <img src="../web/assets/thumbs/breadboard.png" width="110" alt="Breadboard"> | **Breadboard** | Full size: 60 columns, rows a–e and f–j, plus power rails whose holes sit between the columns, as on a real board. On both long edges the + rail comes first and the − rail behind it, seen from the front. Tabs and slots around the edge. Up to 4 boards can be used at once. |
 | <img src="../web/assets/thumbs/arduino.png" width="110" alt="Arduino Uno"> | **Arduino Uno** | USB-powered 5 V board: D0–D13 and A0–A5, each switchable HIGH/LOW/floating, plus 5V, 3V3, GND and VIN pins. |
 | <img src="../web/assets/thumbs/battery.png" width="110" alt="9V battery"> | **9V Battery** | 9 V with 1.5 Ω inside, like a real one. |
 | <img src="../web/assets/thumbs/supply.png" width="110" alt="Power supply"> | **Power Supply** | Bench supply: 3.3, 5, 6, 9, 12, 20 or 24 V. The screen shows voltage and current. |

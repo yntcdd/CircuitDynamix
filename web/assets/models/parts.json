@@ -76,14 +76,14 @@
    {
     "key": "Np1",
     "x": -29.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn1",
     "x": -29.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -174,14 +174,14 @@
    {
     "key": "Np2",
     "x": -28.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn2",
     "x": -28.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -272,14 +272,14 @@
    {
     "key": "Np3",
     "x": -27.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn3",
     "x": -27.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -370,14 +370,14 @@
    {
     "key": "Np4",
     "x": -26.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn4",
     "x": -26.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -468,14 +468,14 @@
    {
     "key": "Np5",
     "x": -25.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn5",
     "x": -25.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -636,14 +636,14 @@
    {
     "key": "Np7",
     "x": -23.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn7",
     "x": -23.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -734,14 +734,14 @@
    {
     "key": "Np8",
     "x": -22.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn8",
     "x": -22.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -832,14 +832,14 @@
    {
     "key": "Np9",
     "x": -21.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn9",
     "x": -21.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -930,14 +930,14 @@
    {
     "key": "Np10",
     "x": -20.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn10",
     "x": -20.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1028,14 +1028,14 @@
    {
     "key": "Np11",
     "x": -19.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn11",
     "x": -19.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1196,14 +1196,14 @@
    {
     "key": "Np13",
     "x": -17.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn13",
     "x": -17.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1294,14 +1294,14 @@
    {
     "key": "Np14",
     "x": -16.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn14",
     "x": -16.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1392,14 +1392,14 @@
    {
     "key": "Np15",
     "x": -15.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn15",
     "x": -15.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1490,14 +1490,14 @@
    {
     "key": "Np16",
     "x": -14.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn16",
     "x": -14.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1588,14 +1588,14 @@
    {
     "key": "Np17",
     "x": -13.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn17",
     "x": -13.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1756,14 +1756,14 @@
    {
     "key": "Np19",
     "x": -11.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn19",
     "x": -11.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1854,14 +1854,14 @@
    {
     "key": "Np20",
     "x": -10.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn20",
     "x": -10.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -1952,14 +1952,14 @@
    {
     "key": "Np21",
     "x": -9.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn21",
     "x": -9.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2050,14 +2050,14 @@
    {
     "key": "Np22",
     "x": -8.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn22",
     "x": -8.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2148,14 +2148,14 @@
    {
     "key": "Np23",
     "x": -7.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn23",
     "x": -7.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2316,14 +2316,14 @@
    {
     "key": "Np25",
     "x": -5.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn25",
     "x": -5.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2414,14 +2414,14 @@
    {
     "key": "Np26",
     "x": -4.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn26",
     "x": -4.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2512,14 +2512,14 @@
    {
     "key": "Np27",
     "x": -3.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn27",
     "x": -3.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2610,14 +2610,14 @@
    {
     "key": "Np28",
     "x": -2.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn28",
     "x": -2.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2708,14 +2708,14 @@
    {
     "key": "Np29",
     "x": -1.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn29",
     "x": -1.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2876,14 +2876,14 @@
    {
     "key": "Np31",
     "x": 1.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn31",
     "x": 1.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -2974,14 +2974,14 @@
    {
     "key": "Np32",
     "x": 2.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn32",
     "x": 2.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3072,14 +3072,14 @@
    {
     "key": "Np33",
     "x": 3.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn33",
     "x": 3.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3170,14 +3170,14 @@
    {
     "key": "Np34",
     "x": 4.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn34",
     "x": 4.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3268,14 +3268,14 @@
    {
     "key": "Np35",
     "x": 5.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn35",
     "x": 5.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3436,14 +3436,14 @@
    {
     "key": "Np37",
     "x": 7.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn37",
     "x": 7.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3534,14 +3534,14 @@
    {
     "key": "Np38",
     "x": 8.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn38",
     "x": 8.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3632,14 +3632,14 @@
    {
     "key": "Np39",
     "x": 9.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn39",
     "x": 9.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3730,14 +3730,14 @@
    {
     "key": "Np40",
     "x": 10.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn40",
     "x": 10.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3828,14 +3828,14 @@
    {
     "key": "Np41",
     "x": 11.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn41",
     "x": 11.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -3996,14 +3996,14 @@
    {
     "key": "Np43",
     "x": 13.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn43",
     "x": 13.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4094,14 +4094,14 @@
    {
     "key": "Np44",
     "x": 14.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn44",
     "x": 14.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4192,14 +4192,14 @@
    {
     "key": "Np45",
     "x": 15.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn45",
     "x": 15.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4290,14 +4290,14 @@
    {
     "key": "Np46",
     "x": 16.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn46",
     "x": 16.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4388,14 +4388,14 @@
    {
     "key": "Np47",
     "x": 17.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn47",
     "x": 17.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4556,14 +4556,14 @@
    {
     "key": "Np49",
     "x": 19.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn49",
     "x": 19.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4654,14 +4654,14 @@
    {
     "key": "Np50",
     "x": 20.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn50",
     "x": 20.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4752,14 +4752,14 @@
    {
     "key": "Np51",
     "x": 21.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn51",
     "x": 21.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4850,14 +4850,14 @@
    {
     "key": "Np52",
     "x": 22.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn52",
     "x": 22.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -4948,14 +4948,14 @@
    {
     "key": "Np53",
     "x": 23.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn53",
     "x": 23.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -5116,14 +5116,14 @@
    {
     "key": "Np55",
     "x": 25.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn55",
     "x": 25.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -5214,14 +5214,14 @@
    {
     "key": "Np56",
     "x": 26.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn56",
     "x": 26.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -5312,14 +5312,14 @@
    {
     "key": "Np57",
     "x": 27.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn57",
     "x": 27.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -5410,14 +5410,14 @@
    {
     "key": "Np58",
     "x": 28.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn58",
     "x": 28.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },
@@ -5508,14 +5508,14 @@
    {
     "key": "Np59",
     "x": 29.0,
-    "z": 7.5,
+    "z": 8.5,
     "group": "Np",
     "label": "+ rail (near)"
    },
    {
     "key": "Nn59",
     "x": 29.0,
-    "z": 8.5,
+    "z": 7.5,
     "group": "Nn",
     "label": "- rail (near)"
    },

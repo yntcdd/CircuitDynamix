@@ -14,7 +14,7 @@ import { putLocal, newLocalId } from './platform/local.js';
 import { GALLERY_CATEGORIES } from './platform/config.js';
 import { GALLERY_EXAMPLES } from './gallery_examples.js';
 import { thumbSvg } from './schematic/layout.js';
-import { startI18n } from './i18n.js';
+import { startI18n, t } from './i18n.js';
 import * as preview3d from './gallery-3d.js';
 import { PREBUILT_3D } from './gallery-3d-map.js';
 
@@ -23,7 +23,6 @@ startI18n();
 const $ = id => document.getElementById(id);
 const grid = $('gal-grid'), searchEl = $('gal-search'), sortEl = $('gal-sort'), catsEl = $('gal-cats'), accountBtn = $('btn-account');
 
-document.body.classList.toggle('dark', localStorage.getItem('circuitforge3d.dark') === '1');
 
 // the built-in examples, each with its schematic thumbnail generated from the real circuit
 const BUILTINS = GALLERY_EXAMPLES.map(e => ({ ...e, thumb: thumbSvg(e.state) }));
@@ -316,8 +315,15 @@ function drawPreviews() {
   for (const el of elements) previewObserver.observe(el);
 }
 
+/** the number of projects in the gallery, under the title */
+const galleryCount = document.getElementById('gal-count');
+function showGalleryCount() {
+  galleryCount.textContent = all.length === 1 ? t('1 project') : t('{0} projects', all.length);
+}
+
 function draw() {
   grid.removeAttribute('aria-busy');
+  showGalleryCount();
   const list = visible();
   if (!list.length) {
     if (previewObserver) { previewObserver.disconnect(); previewObserver = null; }

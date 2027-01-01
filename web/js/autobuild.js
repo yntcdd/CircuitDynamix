@@ -712,9 +712,9 @@ export function autobuild(netlist, layout, opts = {}) {
             const pol = typeof owners[pr] === 'number' ? railPol(owners[pr]) : null;
             if (!pol || (typeof owners[po] === 'number' && railPol(owners[po]))) continue;
             for (const half of ['bot', 'top']) {
-              const row = half === 'bot' ? (pol === 'n' ? 'b' : 'c') : (pol === 'n' ? 'i' : 'h');
+              const far = (half === 'bot') === (pol === 'p'), row = half === 'bot' ? (far ? 'b' : 'c') : (far ? 'i' : 'h');      // the outer rail: + in front, - at the back
               const g = (half === 'bot' ? 'N' : 'F') + pol;
-              const passG = pol === 'n' ? (half === 'bot' ? 'Np' : 'Fp') : null;      // the + rail it lies across
+              const passG = far ? (half === 'bot' ? 'Nn' : 'Fp') : null;      // the inner rail it lies across
               for (let col = 1; col <= COLS; col++) {
                 const desc = `r:${bi}:${col}:${half}:${pr}`;
                 if (want && want.desc !== desc) continue;
@@ -1269,7 +1269,7 @@ export function autobuild(netlist, layout, opts = {}) {
   // ---------- 6. ids + parts
   const partId = new Map();
   let nextId = 1;
-  const stateParts = boards.map(b => ({ id: nextId++, type: 'breadboard', x: b.x, z: b.z, rot: 0, props: { rails: 2 } }));
+  const stateParts = boards.map(b => ({ id: nextId++, type: 'breadboard', x: b.x, z: b.z, rot: 0, props: { rails: 3 } }));
   boards.forEach((b, i) => { b.id = stateParts[i].id; });
   for (const p of placed) {
     const id = nextId++;

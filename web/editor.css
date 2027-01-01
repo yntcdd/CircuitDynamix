@@ -395,6 +395,12 @@ body.readonly #debug-fix { display: none; }
 #diagram-dialog.found #diagram-drop, #diagram-dialog.found #diagram-scan, #diagram-dialog.found #diagram-sample { display: none; }
 #diagram-found:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 #diagram-found > img { width: 100%; max-height: 46vh; object-fit: contain; border: 1px solid var(--border); border-radius: 5px; background: #fff; }
+body.dark #diagram-drop { background: var(--field); border-color: #6b7377; }
+/* the small diagrams of saved and published circuits: pale lines on black in dark mode */
+body.dark img.thumb[src^="data:image/svg"] { background: #f7f9fc; border-color: transparent; filter: invert(.91) hue-rotate(180deg); }
+/* a diagram on white paper is turned round in dark mode: light lines on black, each colour still itself */
+body.dark #diagram-found > img { background: var(--field); }
+body.dark #diagram-dialog.on-paper :is(#diagram-preview, .scan-pic img, #diagram-found-pic) { filter: invert(.91) hue-rotate(180deg); }
 #diagram-found > img[hidden] { display: none; }
 #diagram-found > img[hidden] + .found-list, #diagram-found-notes { grid-column: 1 / -1; }
 .found-list { border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
@@ -471,7 +477,7 @@ body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transf
 #animate-bar button:hover { background: #eceeed; }
 #animate-bar #animate-video { background: #ffc928; border-color: #ffc928; }
 #animate-bar #animate-video:hover { background: #f2ba0f; }
-#animate-bar.recording #animate-shape, #animate-bar.recording #animate-size, #animate-bar.recording #animate-graphics, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-back, #animate-bar.recording #animate-picture { display: none; }
+#animate-bar.recording #animate-shape, #animate-bar.recording #animate-size, #animate-bar.recording #animate-graphics, #animate-bar.recording #animate-kind, #animate-bar.recording #animate-replay, #animate-bar.recording #animate-back, #animate-bar.recording #animate-picture { display: none; }
 #animate-bar #animate-back[aria-expanded=true] { background: #17191b; border-color: #17191b; color: #fff; }
 #animate-looks { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: grid; gap: 8px; width: max-content; max-width: 100%; max-height: calc(100vh - 160px); overflow: auto; padding: 14px; font-size: 14px; color: #17191b; background: #fff; border: 1px solid #d5d9d9; border-radius: 5px; box-shadow: 0 8px 24px rgba(23, 25, 27, .16); }
 #animate-looks[hidden] { display: none; }
@@ -486,8 +492,19 @@ body.animating #toasts { top: 20px; bottom: auto; left: 50%; right: auto; transf
 #animate-places img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #eceeed; }
 @media (max-width: 660px) { #animate-places { grid-template-columns: 1fr 1fr; } }
 #animate-note { padding: 0 8px; font-size: 14px; color: #17191b; font-variant-numeric: tabular-nums; }
-#animate-note:empty { display: none; }
+#animate-note:empty, #animate-kind[hidden] { display: none !important; }
 @media (max-width: 560px) { body.animating #viewport canvas { top: 0; } #animate-shape { flex: 1 1 100%; } #animate-size, #animate-graphics { flex: 1 1 40%; min-width: 0; } #animate-bar button { flex: 1 1 40%; padding: 0 10px; } #animate-note { flex-basis: 100%; text-align: center; } }
+/* the same screen in dark mode: black around the video, and dark buttons */
+body.dark.animating, body.dark.animating #viewport { background: #0c0d0e; }
+body.dark :is(#animate-bar, #animate-looks) { background: #212427; border-color: #3d4246; color: #f4f5f5; box-shadow: var(--shadow); }
+body.dark #animate-bar :is(button, select) { background: #17191b; border-color: #4b5256; color: #f4f5f5; }
+body.dark #animate-bar button:hover { background: #33383c; }
+body.dark #animate-bar :is(#animate-shape button[aria-pressed=true], #animate-back[aria-expanded=true]) { background: #f4f5f5; border-color: #f4f5f5; color: #17191b; }
+body.dark #animate-bar #animate-video { background: #ffc928; border-color: #ffc928; color: #17191b; }
+body.dark #animate-bar #animate-video:hover { background: #f2ba0f; }
+body.dark #animate-bar #animate-looks :is([aria-pressed=true], .on) { outline-color: #ffc928; }
+body.dark #animate-places img { background: #33383c; }
+body.dark :is(#animate-note, #animate-hint) { color: #b3babd; }
 /* the way out of the 2D and schematic views, always in sight */
 #btn-back3d { position: fixed; z-index: 6; top: calc(var(--topbar-h) + 14px); left: calc(var(--l) + 14px); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 12px; border: 0; border-radius: 5px; background: #17191b; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
 #btn-back3d:hover { background: #3a3f43; }
@@ -530,6 +547,15 @@ body.dark #btn-back3d { background: #ffc928; color: #17191b; }
 .person-card .person-see { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid #d5d8d7; border-radius: 5px; background: #fff; color: #17191b; font: 600 14px/1 var(--body); cursor: pointer; }
 .person-card a:focus-visible, .person-card .person-see:focus-visible { outline: 3px solid #1a4fd0; outline-offset: 2px; }
 @media (hover: hover) { .person-circuit:hover { background: #eceeed; } .person-card .person-more:hover { background: #3a3f43; } .person-card .person-see:hover { background: #eceeed; } }
+
+body.dark .person-card { background: var(--panel); border-color: var(--border); color: var(--text); box-shadow: var(--shadow); }
+body.dark .person-card :is(.person-top div > span, p) { color: var(--muted); }
+body.dark .person-card .person-now { color: var(--text); }
+body.dark .person-circuits { border-color: var(--border); }
+body.dark .person-card .person-see { background: var(--field); border-color: #4b5256; color: var(--text); }
+body.dark .person-card .person-more { background: #ffc928; color: #17191b; }
+body.dark .person-card :is(a, .person-see):focus-visible, body.dark .presence .person:focus-visible { outline-color: var(--focus); }
+@media (hover: hover) { body.dark .person-circuit:hover, body.dark .person-card .person-see:hover { background: var(--blue-soft); } body.dark .person-card .person-more:hover { background: #f2b90f; } }
 
 /* signing up: the name comes ready-made, with a button for another one */
 .dbox .new-account { width: 100%; min-height: 40px; margin-top: 12px; }
@@ -775,3 +801,31 @@ body.tutor-open #inspector { display: none; }
   .tw-row button, .tw-foot button, .tw-part > button { min-height: 44px; }
   body.tutor-open .info-btn, body.walking #project-show { display: none; }
 }
+
+/* ---- the robot's dialog: what should it build? */
+#robot-dialog { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(20, 30, 45, .35); }
+#robot-dialog.hidden, #robot-mine[hidden] { display: none; }
+#robot-dialog .dbox { max-height: calc(100% - 32px); overflow-y: auto; }
+#robot-form label, .robot-label { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+#robot-wish { display: block; width: 100%; padding: 10px 12px; resize: vertical; font: 400 16px/1.4 var(--body); color: inherit; background: transparent; border: 1px solid #8b9295; border-radius: 5px; }
+#robot-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+#robot-ideas .chip { min-height: 36px; padding: 6px 12px; font-size: 14px; text-align: left; }
+#robot-mine { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(128, 136, 140, .4); font-size: 14px; }
+#robot-mine button { min-height: 40px; }
+@media (max-width: 560px) { #robot-dialog .dbox { width: 100%; height: 100%; max-height: none; border-radius: 0; } #robot-ideas .chip { min-height: 44px; } #robot-dialog .dbtns button, #robot-mine button { flex: 1 1 100%; min-height: 48px; } #robot-dialog .dbtns > span { display: none; } }
+
+/* ---- without internet */
+.offline-pill { align-self: center; margin-left: 10px; padding: 3px 8px; font-size: 12px; font-weight: 600; color: #17191b; background: #ffc928; border-radius: 4px; }
+.offline-pill[hidden], #offline-box[hidden], #btn-offline[hidden] { display: none !important; }
+#offline-box { grid-column: 1 / -1; width: 100%; }
+#offline-state { padding: 2px 10px 8px; font-size: 13px; line-height: 1.4; background: linear-gradient(#ffc928, #ffc928) 10px 100% / calc((100% - 20px) * var(--saved, 0)) 3px no-repeat; }
+#btn-offline { width: 100%; }
+
+/* ---- what works here may not work in real life */
+#real-life { position: fixed; z-index: 8; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; width: max-content; max-width: min(720px, calc(100% - 140px)); padding: 14px 16px; font-size: 14px; line-height: 1.45; color: #17191b; background: #ffc928; border-radius: 6px; box-shadow: 0 6px 24px rgba(20, 30, 45, .25); }
+#real-life[hidden] { display: none; }
+#real-life p { margin: 0; }
+#real-life button { flex: none; min-height: 44px; padding: 0 16px; font: 600 14px/1 var(--body); color: #fff; background: #17191b; border: 0; border-radius: 5px; cursor: pointer; }
+p.real-life { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+#settings-menu p.real-life { grid-column: 1 / -1; margin: 0; padding: 4px 10px; }
+@media (max-width: 760px) { #real-life { max-width: calc(100% - 24px); width: auto; left: 12px; right: 12px; transform: none; flex-direction: column; align-items: stretch; gap: 10px; } }

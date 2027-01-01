@@ -108,9 +108,11 @@ circuitsimulation/
 ├─ schematic_generic.py       general schematic reader
 ├─ glyph_reader.py            letter/number template matcher
 ├─ tinkercad_import.py        Tinkercad .brd importer
-├─ tools/backdrops/make.py   the photos, light and ground of the Animate screen, from Poly Haven (CC0)
+├─ tools/backdrops/          the wood, earth, rock and bark textures of the Animate places, from Poly Haven (CC0)
+├─ tools/stamp.mjs           run after changing web files: version numbers, and offline.json for offline use
 ├─ tools/ocr_windows.ps1      OCR with the engine built into Windows
 ├─ blender/
+│  ├─ places.py, places_kit.py  the places behind the circuit, with their light baked in
 │  ├─ remodel_parts.py        builds every part, exports GLB + thumbnails
 │  ├─ kit.py                  the shape tools it uses
 │  ├─ part_pins.json          where the pins of every part are
